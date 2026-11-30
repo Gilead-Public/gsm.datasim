@@ -53,8 +53,8 @@ jobs:
             f { sub(/#.*/, ""); print; if (/\)/) exit }
           ' $files \
             | sed 's/).*//' \
-            | grep -oE '"[^"]+"' \
-            | tr -d '"' \
+            | grep -oE "\"[^\"]+\"|'[^']+'" \
+            | tr -d "\"'" \
             | LC_ALL=C sort -u > "$RUNNER_TEMP/packages.txt"
           if [ ! -s "$RUNNER_TEMP/packages.txt" ]; then
             echo "::error::No packages found in .bundle_packages."
