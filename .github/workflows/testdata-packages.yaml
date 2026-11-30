@@ -34,25 +34,32 @@ jobs:
         with:
           ref: data-index
           path: .data-index
-      # Evaluates only the `.bundle_packages <-` assignment, with base R, so no
-      # package installs are needed.
+      # Reads the quoted strings inside the `.bundle_packages <- c(...)`
+      # assignment as plain text, so R is not needed on the runner.
       - name: Read .bundle_packages
-        shell: Rscript {0}
+        shell: bash
         run: |
-          is_def <- function(e) {
-            is.call(e) && identical(e[[1]], as.name("<-")) &&
-              identical(e[[2]], as.name(".bundle_packages"))
-          }
-          files <- list.files("R", "[.][Rr]$", full.names = TRUE)
-          defs <- unlist(lapply(files, function(f) {
-            Filter(is_def, as.list(parse(f, keep.source = FALSE)))
-          }))
-          if (length(defs) != 1) {
-            stop("Expected one .bundle_packages definition in R/, found ", length(defs), ".")
-          }
-          pkgs <- eval(defs[[1]][[3]], baseenv())
-          stopifnot(is.character(pkgs), length(pkgs) > 0, !anyNA(pkgs))
-          writeLines(sort(unique(pkgs)), file.path(Sys.getenv("RUNNER_TEMP"), "packages.txt"))
+          set -euo pipefail
+          def_re='^[[:space:]]*[.]bundle_packages[[:space:]]*<-[[:space:]]*c[(]'
+          files=$(grep -lE "$def_re" R/*.R R/*.r 2>/dev/null || true)
+          n=$(grep -hcE "$def_re" $files /dev/null | awk '{s += $1} END {print s + 0}')
+          if [ "$n" != 1 ]; then
+            echo "::error::Expected one .bundle_packages definition in R/, found $n."
+            exit 1
+          fi
+          # From the `c(` line to the first closing paren, ignoring comments.
+          awk -v re="$def_re" '
+            $0 ~ re { f = 1; sub(/^[^(]*\(/, "") }
+            f { sub(/#.*/, ""); print; if (/\)/) exit }
+          ' $files \
+            | sed 's/).*//' \
+            | grep -oE '"[^"]+"' \
+            | tr -d '"' \
+            | LC_ALL=C sort -u > "$RUNNER_TEMP/packages.txt"
+          if [ ! -s "$RUNNER_TEMP/packages.txt" ]; then
+            echo "::error::No packages found in .bundle_packages."
+            exit 1
+          fi
       - name: Update packages.json
         shell: bash
         working-directory: .data-index
