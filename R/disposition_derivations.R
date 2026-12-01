@@ -58,6 +58,13 @@ apply_disposition_derivations <- function(data, endDate) {
     columns <- names(df)[vapply(df, function(x) {
       inherits(x, "Date") || inherits(x, "POSIXt")
     }, logical(1))]
+    event_columns <- switch(
+      domain,
+      Raw_VISIT = "visit_dt",
+      Raw_OverallResponse = "rs_dt",
+      character(0)
+    )
+    columns <- union(columns, intersect(event_columns, names(df)))
     columns <- setdiff(columns, "mincreated_dts")
     if (domain == "Raw_SUBJ") {
       columns <- intersect(
