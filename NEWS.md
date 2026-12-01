@@ -1,3 +1,11 @@
+# gsm.datasim (development version)
+
+- Both raw-data generation paths now add upstream study disposition fields on
+  every snapshot, including unenrolled participants. The simulation follows the
+  draft gsm.roadmap#61 date-precedence examples without defining metric
+  denominators; `drv_withdrawn_dt` remains the provisional withdrawal date name
+  pending DWG confirmation (#169).
+
 # gsm.datasim v2.2.0
 
 This minor release makes gsm.datasim the source of the shared gsm test data: it builds the bundles that gsm.core serves, and publishes them automatically.
