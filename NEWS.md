@@ -1,4 +1,9 @@
-# gsm.datasim (development version)
+# gsm.datasim (in development)
+
+- Both raw-data generation paths now add upstream study disposition fields on
+  every snapshot, including unenrolled participants. The simulation follows the
+  draft gsm.roadmap#61 date-precedence examples without defining metric
+  denominators.
 
 # gsm.datasim v2.2.0
 

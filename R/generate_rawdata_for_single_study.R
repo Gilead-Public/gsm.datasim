@@ -433,6 +433,10 @@ generate_snapshots_from_combined_specs <- function(
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
     }
+    data$Raw_SUBJ <- apply_disposition_derivations(
+      data,
+      endDate = end_dates[[snapshot_idx]]
+    )
     snapshots[[snapshot_idx]] <- data
     logger::log_info(glue::glue(
       " -- Snapshot {snapshot_idx} added successfully"
