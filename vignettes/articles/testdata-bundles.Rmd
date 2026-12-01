@@ -62,7 +62,7 @@ gsm.datasim::build_testdata_bundle("bundle", allow_local = TRUE)
 gsm.core::use_testdata_snapshot("bundle")
 ```
 
-Without `allow_local = TRUE`, `build_testdata_bundle()` stops if any gsm package wasn't installed from a GitHub commit (for example, a local or CRAN install), because nobody else has that code and so nobody else could use the bundle.
+Without `allow_local = TRUE`, `build_testdata_bundle()` stops if any gsm package wasn't installed from a GitHub commit (for example, a local install), because nobody else has that code and so nobody else could use the bundle.
 Use `overwrite = TRUE` to replace a bundle you built earlier.
 
 ## Working on gsm packages on GitHub
