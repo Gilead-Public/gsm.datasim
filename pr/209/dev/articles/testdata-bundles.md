@@ -1,76 +1,126 @@
 # Test data bundles
 
-The gsm packages share one set of example data:
+The gsm packages share one set of example data, which is used to
+illustrate how the packages work together. This example data is
+available as
 [`gsm.core::lSource`](https://gilead-public.github.io/gsm.core/reference/lSource.html)
-(raw data), the `analytics*` tables and the `reporting*` tables.
-gsm.datasim builds this data as a **test data bundle**, publishes it as
-a GitHub release, and gsm.core downloads and caches the release that
-matches your installed packages.
+(raw data), `gsm.core::analytics*` (analytics tables), and
+`gsm.core::reporting*` (reporting tables). However, this data is not
+statically stored in gsm.core. Instead, every time the data changes (via
+changes in any gsm package), gsm.datasim simulates a study, runs it
+through the gsm pipeline, and publishes the results as a *test data
+bundle* GitHub release. The first time you use one of these objects,
+gsm.core downloads the bundle built with the same gsm package versions
+you have installed, and caches it.
 
-This article explains what a bundle contains, how it is configured,
-built and published, how gsm.core picks one, and how to add a new raw
-domain to it. A bundle build runs the full gsm pipeline and takes
-several minutes, so none of the code here runs when the site is built.
+Because each bundle comes from the real pipeline, the example data stays
+in step with the packages: when gsm.kri adds a metric or gsm.mapping
+changes a mapping, the next bundle includes the change.
 
-## What a bundle contains
+This article explains what to do as a developer to ensure that the test
+data bundles stay up to date with your changes.
 
+## Where your data comes from
+
+gsm.core looks for the bundle that was built with exactly the gsm
+package versions you have installed. If there isn’t one, it uses a
+heuristic to pick the closest match:
+
+- A bundle built from the same commit of a package beats one built from
+  the same version number
+- That beats one built from an older version.
+- Bundles built from newer versions than yours are never used.
+- When several bundles are equally close, gsm.core takes the most
+  recent.
+- If none fits, it warns you and keeps using the data it downloaded last
+  time.
+
+Downloads are checked and cached, so later sessions work offline. The
+“Release selection” section of
+[`?gsm.core::lSource`](https://gilead-public.github.io/gsm.core/reference/lSource.html)
+has the full rules.
+
+To choose the data yourself:
+
+``` r
+
+gsm.core::use_testdata_tag("data-8cde53949d4d") # a specific published bundle
+gsm.core::use_testdata_snapshot("bundle")       # a bundle folder on disk
+gsm.core::use_testdata_cache_dir("~/gsm-cache") # where downloads are cached
+```
+
+## Working on gsm packages locally
+
+To ensure that your local changes are reflected in the test data
+bundles, you need to build a bundle from your local code. To make sure
+gsm.core builds a bundle to match your local changes, run this once:
+
+``` r
+
+gsm.datasim::use_gsm_datasim() # impacts all local projects
+# gsm.datasim::use_gsm_datasim("project") # impacts only the active project
+```
+
+This adds a line to your `.Rprofile` (or the project’s `.Rprofile`).
+After you restart R, gsm.core and gsm.datasim will build a bundle from
+your local code the next time you try to access one of the gsm.core
+datasets and no published bundle matches it. The build runs the whole
+pipeline and takes several minutes, so gsm.core caches the result. If
+you change the code again, run
+[`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html)
+to reset your cache.
+
+You can also build a bundle by hand and point gsm.core at it:
+
+``` r
+
+gsm.datasim::build_testdata_bundle("bundle", allow_local = TRUE)
+gsm.core::use_testdata_snapshot("bundle")
+```
+
+Without `allow_local = TRUE`,
 [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
-writes one folder:
+stops if any gsm package is a local install (not from CRAN or GitHub),
+because nobody else has that code and so nobody else could use the
+bundle. Use `overwrite = TRUE` to replace a bundle you built earlier.
 
-    <output_dir>/
-      snapshot.json
-      lSource.rds
-      analytics{Input,Summary}{,_country}.rds / .csv
-      reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds / .csv
+## Working on gsm packages on GitHub
 
-| Object | Contents |
-|----|----|
-| `lSource` | The raw data (`Raw_*` tables) from the final simulated snapshot. |
-| `analyticsInput`, `analyticsSummary` | `Analysis_Input` and `Analysis_Summary` of `kri0001`, final snapshot. `_country` versions use `cou0001`. |
-| `reportingResults`, `reportingGroups`, `reportingBounds`, `reportingMetrics` | Site-level reporting tables. Results and Bounds stack every snapshot; Groups and Metrics describe the final snapshot. |
-| `*_country`, `*_study` | The same reporting tables at country (`cou*`) and study (`qtl*`) level. |
+In any gsm repo whose code feeds the data, GitHub Actions builds the
+bundles automatically.
 
-The RDS files are the data. The CSVs are a convenience copy and are not
-part of the bundle’s identity.
+When you open a pull request, a bundle is built from your branch (plus
+the dev version of gsm.datasim and its dependencies other than the
+package you’re modifying), and the PR’s tests use it. This bundle is
+updated if you push additional changes, and it is deleted when the PR
+closes.
 
-`snapshot.json` describes the bundle in gsm.core’s refresh snapshot
-format (version 2). It lists each RDS object with its digest and records
-the version and `RemoteSha` of every package that built it:
+When a PR is merged to `dev` or `main`, gsm.datasim builds a new bundle
+from its equivalent branch and its declared dependencies. If the data is
+new, it is published as a pre-release named `data-` plus the first 12
+characters of the data’s fingerprint (see [What’s in a
+bundle](#whats-in-a-bundle)). If the data matches an existing bundle,
+that bundle is reused for the new package versions. Either way, the data
+is associated with that specific set of packages (by version and SHA),
+and anyone with those package versions gets the right data.
 
-``` r
+Published bundles never change. The same package versions must always
+produce the same data; if a rebuild produces different data, publishing
+fails. That usually means something in the simulation or pipeline isn’t
+deterministic.
 
-snapshot <- read_testdata_snapshot("bundle")
-names(snapshot)
-#> [1] "refresh_snapshot" "key" "created" "objects" "packages" "metadata"
-snapshot$metadata$fingerprint
-snapshot$metadata$inputs_hash
-```
+If the bundle starts to depend on a package it didn’t use before, add
+that package to `.bundle_packages` in gsm.datasim’s
+`R/build_testdata_bundle.R`. Only packages on that list trigger builds
+when they change, and gsm.core uses only those packages to pick a
+bundle.
 
-Two hashes identify a bundle:
+## Changing the data
 
-- **`fingerprint`**: a hash of the object digests. Two builds with
-  identical data share a fingerprint, whenever and wherever they were
-  built.
-- **`inputs_hash`**: a hash of the building packages’ versions and
-  `RemoteSha`s. gsm.core computes the same hash from your installed
-  packages to find the matching bundle.
+### Simulation settings
 
-[`read_testdata_object()`](https://gilead-public.github.io/gsm.datasim/dev/reference/read_testdata_object.md)
-reads one object back and checks it against its digest:
-
-``` r
-
-lSource <- read_testdata_object("bundle", "lSource")
-results <- read_testdata_object("bundle", "reportingResults")
-```
-
-See
-[`?build_testdata_bundle`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
-for the full `snapshot.json` specification.
-
-## Configuration
-
-The simulation parameters live in `inst/testdata/bundle-config.yaml`:
+The simulated study is defined in gsm.datasim in
+`fs::path_package("gsm.datasim", "testdata", "bundle-config.yaml")`:
 
 ``` yaml
 seed: 1235
@@ -93,174 +143,52 @@ extra_mappings:
 
 | Field | Meaning |
 |----|----|
-| `seed` | RNG seed. The build pins the RNG kinds too, so it doesn’t depend on your session. |
-| `study_id`, `participants`, `sites` | Passed to [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md). |
-| `snapshots`, `interval`, `snapshot_dates` | Number of snapshots and the `SnapshotDate` stamped on each one. Needs one strictly increasing date per snapshot. |
-| `domains` | Domains to simulate. Each one is also the name of a gsm.mapping workflow that maps it. |
-| `extra_mappings` | Extra gsm.mapping workflows to run that have no raw domain of their own (for example `IPNS`, derived from other mapped data). |
+| `seed` | Random seed. The data doesn’t depend on your R session’s RNG settings. |
+| `study_id`, `participants`, `sites` | The study to simulate, passed to [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md). |
+| `snapshots`, `interval`, `snapshot_dates` | How many snapshots to simulate, how far apart, and the `SnapshotDate` of each. List one date per snapshot, earliest first. |
+| `domains` | Raw domains to simulate. Each name is also the gsm.mapping workflow that maps it. |
+| `extra_mappings` | gsm.mapping workflows with no raw domain of their own, such as `IPNS`, which is built from other mapped data. |
 
-[`read_testdata_config()`](https://gilead-public.github.io/gsm.datasim/dev/reference/read_testdata_config.md)
-reads and validates the file. It runs the same input checks as
-[`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md),
-so a bad config fails before anything is built:
-
-``` r
-
-cfg <- read_testdata_config()
-cfg$domains
-```
-
-## How a bundle is built
-
+To check your edits, run
+[`read_testdata_config()`](https://gilead-public.github.io/gsm.datasim/dev/reference/read_testdata_config.md).
+It reports the same errors
 [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
-runs these steps:
+would, without the wait.
 
-1.  Simulate raw data with
-    [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md)
-    using the config, and mark every site `Active`.
-2.  For each snapshot, ingest the raw data with
-    [`gsm.mapping::Ingest()`](https://gilead-public.github.io/gsm.mapping/reference/Ingest.html)
-    and run the gsm.mapping workflows named in `domains` and
-    `extra_mappings`.
-3.  Run every gsm.kri metric workflow, **including inactive ones** so
-    that the example reports show them, and the gsm.qtl metric
-    workflows.
-4.  Run the gsm.reporting workflows and stamp each snapshot’s
-    `SnapshotDate`.
-5.  Stack the reporting tables across snapshots, split them by group
-    level, sort them on fixed keys, and write the CSV and RDS files and
-    `snapshot.json`.
+Two things about the data come from the build itself rather than the
+config:
 
-The workflows come from the **installed** gsm.mapping, gsm.kri, gsm.qtl
-and gsm.reporting packages, not from this repository. A bundle therefore
-reflects the exact package versions that built it, which is why gsm.core
-matches bundles to packages.
+- Every site is marked `Active`
+- Every gsm.kri metric is run, including inactive ones, so the example
+  reports show all of them.
 
-Rows are sorted on explicit keys, so identical inputs always produce
-byte-identical files and the same fingerprint. If the same package
-versions ever produce a different fingerprint, publishing fails because
-the build is not reproducible.
+### Adding a domain
 
-### Building one locally
+A new raw domain needs work in gsm.datasim and gsm.mapping, in this
+order:
 
-``` r
+1.  In gsm.mapping, add `inst/workflow/1_mappings/<DOMAIN>.yaml`. This
+    PR must be installed locally or merged before the next step.
 
-build_testdata_bundle("bundle")
-```
-
-By default this refuses to run if any pipeline package was installed
-without a `RemoteSha` (for example with `devtools::load_all()` or a
-local install), because such a bundle could not be matched to published
-package versions. Pass `allow_local = TRUE` for a bundle you only use
-yourself. `overwrite = TRUE` replaces an existing bundle; a failed build
-always leaves the old one in place.
-
-To use a local bundle from gsm.core:
-
-``` r
-
-gsm.core::use_testdata_snapshot("bundle")
-```
-
-## How bundles are published
-
-Publishing happens in GitHub Actions. You don’t need to run anything by
-hand.
-
-- **Pull requests.** In any repo that feeds the data, the `testdata-pr`
-  workflow builds a bundle from the PR’s head commit, and the other test
-  workflows in that PR use it. The bundle is deleted when the PR closes.
-- **Merges to `dev` or `main`.** The `testdata` workflow in the merging
-  repo asks gsm.datasim to run `testdata-build` on the same branch. That
-  installs gsm.datasim and its `Remotes`, builds the bundle and:
-  1.  creates a pre-release tagged `data-<first 12 hex of fingerprint>`
-      if the data is new. Each release holds the zipped bundle,
-      `snapshot.json` and one asset per RDS object, and is never changed
-      once created.
-  2.  records the build in `builds/<inputs_hash>.json` on the
-      `data-index` branch and regenerates `index.json` there.
-
-A build whose data is unchanged adds only a `data-index` entry pointing
-at the existing release.
-
-The packages that feed the data are listed in `.bundle_packages` (in
-`R/build_testdata_bundle.R`) and published to `packages.json` on
-`data-index`. The `data-index` branch README describes the index format.
-
-## How gsm.core loads a bundle
-
-The first time you use
-[`gsm.core::lSource`](https://gilead-public.github.io/gsm.core/reference/lSource.html)
-(or another test data object), gsm.core:
-
-1.  computes the `inputs_hash` of your installed gsm packages and looks
-    it up in `index.json` on gsm.datasim’s `data-index` branch. If
-    there’s no exact match, each installed package narrows the candidate
-    builds (by commit, then version) and the most recently built
-    candidate is used;
-2.  downloads that release’s objects, checks each against its digest,
-    and caches them, so later sessions work offline.
-
-See the “Release selection” section of
-[`?gsm.core::lSource`](https://gilead-public.github.io/gsm.core/reference/lSource.html)
-for the matching rules. To override the choice:
-
-``` r
-
-gsm.core::use_testdata_tag("data-8cde53949d4d") # one exact release
-gsm.core::use_testdata_snapshot("bundle")       # a local bundle folder
-gsm.core::use_testdata_cache_dir("~/gsm-cache") # where downloads are cached
-```
-
-### Working on gsm packages locally
-
-When you change a gsm package locally, no published bundle matches your
-code. Run this once:
-
-``` r
-
-use_gsm_datasim()
-```
-
-It adds
-`options(gsm.testdata_builder = "gsm.datasim::build_testdata_bundle")`
-to your `.Rprofile`. From then on, when your installed packages don’t
-match a published build and at least one is local, gsm.core builds a
-bundle from your local code with
-`build_testdata_bundle(allow_local = TRUE)` and caches it. Run
-[`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html)
-after further code changes.
-
-## Adding a domain to the bundle
-
-Adding a raw domain to the shared data takes changes in two repos,
-merged in order.
-
-1.  **gsm.datasim: a generator.** Write the `Raw_<DOMAIN>()` generator
-    and register it in `R/domain_registry.R`. The [domain
+2.  In gsm.datasim, write the `Raw_<DOMAIN>()` generator and register it
+    in `R/domain_registry.R`. See the [domain
     registry](https://gilead-public.github.io/gsm.datasim/dev/articles/domain-registry.md)
-    vignette covers registry entries, dependencies and count functions.
+    article.
 
-2.  **gsm.mapping: a mapping workflow.** Add
-    `inst/workflow/1_mappings/<DOMAIN>.yaml` (its `spec` block and
-    steps) and **merge it first**. The bundle build runs the installed
-    gsm.mapping workflows, so a config entry without a merged mapping
-    fails the build.
+3.  In gsm.datasim, add the domain to `domains` in
+    `inst/testdata/bundle-config.yaml`. If it’s a mapping with no raw
+    domain, add it to `extra_mappings` instead.
 
-3.  **gsm.datasim: the config entry.** Add the domain to `domains` in
-    `inst/testdata/bundle-config.yaml`. If the mapping has no raw domain
-    of its own, add it to `extra_mappings` instead.
-
-4.  **gsm.datasim: a bundle test.** In
-    `tests/testthat/test-build_testdata_bundle.R`, build a small bundle
-    with the real simulation and check that `lSource$Raw_<DOMAIN>` has
-    the columns and cases the downstream metrics need. The fast fixtures
-    in `helper-testdata_bundle.R` replace only the slow mapping, metric
-    and reporting stage:
+4.  In gsm.datasim, add a test to
+    `tests/testthat/test-build_testdata_bundle.R` that checks `lSource`
+    has the columns and cases the domain’s metrics need. It simulates a
+    small study for real and swaps in fakes for the slow pipeline
+    stages:
 
     ``` r
 
-    test_that("the bundle's lSource has Raw_NEWDOMAIN (#NNN)", {
+    test_that("the bundle's lSource has Raw_NEWDOMAIN", {
+      skip_if_not_installed("withr")
       skip_if_no_bundle_pipeline()
       local_mocked_bindings(
         .bundle_workflows = function(config) list(),
@@ -275,11 +203,73 @@ merged in order.
     })
     ```
 
-Merging the gsm.datasim PR to `dev` publishes a new bundle, after which
+Once the gsm.datasim change is merged to `dev`, a new bundle is
+published and
 [`gsm.core::lSource`](https://gilead-public.github.io/gsm.core/reference/lSource.html)
-includes the domain. No change to gsm.core is needed.
+includes the domain for anyone whose installed packages match that
+build. gsm.core needs no change.
 
-**Choose the mapping name carefully.** Workflows are selected by name
-with substring matching, so a new name must not contain an existing one.
-For example, a `SITEBURDEN` mapping would also be picked up wherever
-`SITE` is requested.
+Pick the mapping name with care: workflows are matched by substring, so
+a new name must not contain an existing one. A mapping called
+`SITEBURDEN` would be run wherever `SITE` is asked for.
+
+## What’s in a bundle
+
+A bundle is a folder:
+
+    <output_dir>/
+      snapshot.json
+      lSource.rds
+      analytics{Input,Summary}.rds / .csv
+      analytics{Input,Summary}_country.csv
+      reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds / .csv
+
+| Object | Contents |
+|----|----|
+| `lSource` | The raw data (`Raw_*` tables) from the last snapshot. |
+| `analyticsInput`, `analyticsSummary` | `Analysis_Input` and `Analysis_Summary` of `kri0001`, last snapshot. |
+| `analyticsInput_country`, `analyticsSummary_country` | The same for `cou0001`. CSV only. |
+| `reportingResults`, `reportingGroups`, `reportingBounds`, `reportingMetrics` | Site-level reporting tables. Results and Bounds include every snapshot. Groups and Metrics come from the last snapshot only. |
+| `*_country`, `*_study` | The same reporting tables at country (`cou*`) and study (`qtl*`) level. Each Groups table also has the Study rows. |
+
+The RDS files are what gsm.core loads. The CSVs hold the same tables,
+for reading outside R.
+
+`snapshot.json` lists each RDS file with a checksum and records the
+version and commit of every package that built the bundle. Two values in
+it identify the bundle:
+
+- `fingerprint` is a hash of the data. Bundles with identical data have
+  the same fingerprint.
+- `inputs_hash` is a hash of the package versions and commits. gsm.core
+  computes it from your installed packages to look up the matching
+  bundle.
+
+``` r
+
+snapshot <- read_testdata_snapshot("bundle")
+snapshot$metadata$fingerprint
+snapshot$metadata$inputs_hash
+```
+
+[`read_testdata_object()`](https://gilead-public.github.io/gsm.datasim/dev/reference/read_testdata_object.md)
+reads one object and checks it against its checksum:
+
+``` r
+
+lSource <- read_testdata_object("bundle", "lSource")
+results <- read_testdata_object("bundle", "reportingResults")
+```
+
+[`?build_testdata_bundle`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
+documents `snapshot.json` in full.
+
+## Troubleshooting
+
+| Problem | What to do |
+|----|----|
+| gsm.core warns that no published bundle matches your packages | The warning names the package that ruled out every bundle. Update it (or the other gsm packages) to a released or `dev` version, or pin a bundle with [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html). |
+| [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md) stops with “No RemoteSha” | One of your gsm packages is a local install. Pass `allow_local = TRUE`, or set up [`use_gsm_datasim()`](https://gilead-public.github.io/gsm.datasim/dev/reference/use_gsm_datasim.md). |
+| The example data doesn’t reflect your latest local changes | Run [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html). |
+| The build fails after you add a domain to the config | The gsm.mapping workflow for it probably isn’t merged or installed yet. |
+| Publishing fails because a rebuild produced different data | Something in the simulation or pipeline isn’t deterministic for the same package versions. |
