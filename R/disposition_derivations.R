@@ -79,12 +79,13 @@ apply_disposition_derivations <- function(data, endDate) {
   }
 
   consent <- data$Raw_Consents
-  if (!is.null(consent)) {
-    stopifnot(all(c("subjid", "constype", "conscat", "cons_dt") %in% names(consent)))
+  if (all(c("subjid", "constype", "conscat", "cons_dt") %in% names(consent))) {
     consent <- consent[
       toupper(consent$constype) %in% "WITHDRAWAL OF CONSENT" &
         toupper(consent$conscat) %in% "MAIN STUDY CONSENT",
     ]
+  } else {
+    consent <- NULL
   }
   withdrawn <- subject_dates(consent, "cons_dt")
   death <- subject_dates(data$Raw_Death, "death_dt")
@@ -107,8 +108,7 @@ apply_disposition_derivations <- function(data, endDate) {
 
   compyn <- compreas <- rep(NA_character_, n)
   completion <- data$Raw_STUDCOMP
-  if (!is.null(completion)) {
-    stopifnot(all(c("subjid", "compyn", "compreas") %in% names(completion)))
+  if (all(c("subjid", "compyn", "compreas") %in% names(completion))) {
     index <- match(subj$subjid, completion$subjid)
     compyn <- completion$compyn[index]
     compreas <- completion$compreas[index]

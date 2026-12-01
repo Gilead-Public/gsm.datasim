@@ -113,6 +113,29 @@ test_that("disposition handles absent optional domains and empty subjects (#169)
   expect_s3_class(empty$drv_last_contact_dt, "Date")
 })
 
+test_that("disposition skips unsupported optional domain schemas (#169)", {
+  data <- disposition_source_fixture()
+  data$Raw_Consents <- data.frame(
+    subjid = "P-05",
+    CONSTYPE = "WITHDRAWAL OF CONSENT",
+    CONSCAT = "MAIN STUDY CONSENT",
+    CONS_DT = as.Date("2026-02-01")
+  )
+  data$Raw_STUDCOMP$COMPYN <- data$Raw_STUDCOMP$compyn
+  data$Raw_STUDCOMP$compyn <- NULL
+
+  result <- apply_disposition_derivations(data, as.Date("2026-12-31"))
+  expect_true(all(is.na(result$drv_withdrawn_dt)))
+  expect_equal(result$drv_study_disposition[5], "Screen Failure")
+  expect_equal(result$drv_study_disposition[9], "Ongoing")
+
+  data$Raw_Consents <- data.frame()
+  data$Raw_STUDCOMP <- data.frame()
+  expect_no_error(
+    apply_disposition_derivations(data, as.Date("2026-12-31"))
+  )
+})
+
 test_that("disposition keeps metadata out of contact dates and uses consent precedence (#169)", {
   data <- disposition_source_fixture()
   data$Raw_Death$mincreated_dts <- as.POSIXct("2026-11-01", tz = "UTC")
