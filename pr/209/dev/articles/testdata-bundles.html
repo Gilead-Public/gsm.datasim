@@ -265,7 +265,7 @@ reports show all of them.</li>
 </ul>
 </div>
 <div class="section level3">
-<h3 id="adding-a-domain">Adding a domain<a class="anchor" aria-label="anchor" href="#adding-a-domain"></a>
+<h3 id="adding-or-changing-a-domain">Adding or changing a domain<a class="anchor" aria-label="anchor" href="#adding-or-changing-a-domain"></a>
 </h3>
 <p>A new raw domain needs work in gsm.datasim and gsm.mapping, in this
 order:</p>
@@ -310,6 +310,23 @@ needs no change.</p>
 so a new name must not contain an existing one. A mapping called
 <code>SITEBURDEN</code> would be run wherever <code>SITE</code> is asked
 for.</p>
+<p>Changing an existing domain, such as adding a mapped column, usually
+only needs a change to its gsm.mapping workflow. If the new column comes
+from a raw column the simulation doesn’t produce yet, add that column to
+the <code>Raw_&lt;DOMAIN&gt;()</code> generator in gsm.datasim.</p>
+</div>
+<div class="section level3">
+<h3 id="adding-a-metric">Adding a metric<a class="anchor" aria-label="anchor" href="#adding-a-metric"></a>
+</h3>
+<p>A new KRI needs no change to gsm.datasim. Add its workflow to
+<code>inst/workflow/2_metrics</code> in gsm.kri, and the next bundle
+runs it along with every other gsm.kri metric, including inactive ones.
+gsm.qtl metrics are picked up the same way.</p>
+<p>The metric’s results appear in the <code>reporting*</code>
+tables.</p>
+<p>If the metric needs mapped data that doesn’t exist yet, add it first,
+as described in <a href="#adding-or-changing-a-domain">Adding or
+changing a domain</a>.</p>
 </div>
 </div>
 <div class="section level2">
