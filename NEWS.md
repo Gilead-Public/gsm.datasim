@@ -1,3 +1,7 @@
+# gsm.datasim (development version)
+
+- New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
+
 # gsm.datasim v2.2.0
 
 This minor release makes gsm.datasim the source of the shared gsm test data: it builds the bundles that gsm.core serves, and publishes them automatically.
