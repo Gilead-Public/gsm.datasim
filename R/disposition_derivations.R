@@ -117,8 +117,6 @@ apply_disposition_derivations <- function(data, endDate) {
   has_reason <- !is.na(reason) & nzchar(trimws(reason))
   base_status <- rep("Blank", n)
   base_status[subj$enrollyn %in% "Y" & (is.na(compyn) | compyn == "")] <- "Ongoing"
-  base_status[is.na(subj$enrollyn) | subj$enrollyn == ""] <- "In Screening"
-  base_status[subj$enrollyn %in% "N"] <- "Screen Failure"
   base_status[compyn %in% "Y"] <- "Study Completion"
   other <- has_reason & !(reason %in% c(
     "WITHDRAWAL BY SUBJECT", "WITHDREW CONSENT", "LOST TO FOLLOW-UP", "DEATH"
@@ -128,6 +126,8 @@ apply_disposition_derivations <- function(data, endDate) {
   unsupported <- reason %in% c("WITHDRAWAL BY SUBJECT", "WITHDREW CONSENT", "DEATH") |
     (compyn %in% "N" & !has_reason)
   base_status[unsupported] <- "Blank"
+  base_status[is.na(subj$enrollyn) | subj$enrollyn == ""] <- "In Screening"
+  base_status[subj$enrollyn %in% "N"] <- "Screen Failure"
 
   # Earlier dates win; ordered candidates implement only the documented
   # tie-breaking precedence, including LTFU ahead of a same-day death.
