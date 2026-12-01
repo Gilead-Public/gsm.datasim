@@ -139,21 +139,26 @@ gsm.core builds a bundle to match your local changes, run this once:</p>
 <code class="sourceCode R"><span><span class="fu">gsm.datasim</span><span class="fu">::</span><span class="fu"><a href="../reference/use_gsm_datasim.html">use_gsm_datasim</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># impacts all local projects</span></span>
 <span><span class="co"># gsm.datasim::use_gsm_datasim("project") # impacts only the active project</span></span></code></pre></div>
 <p>This adds a line to your <code>.Rprofile</code> (or the project’s
-<code>.Rprofile</code>). After you restart R, gsm.core and gsm.datasim
-will build a bundle from your local code the next time you try to access
-one of the gsm.core datasets and no published bundle matches it. The
-build runs the whole pipeline and takes several minutes, so gsm.core
-caches the result. If you change the code again, run
-<code><a href="https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html" class="external-link">gsm.core::rebuild_local_testdata()</a></code> to reset your cache.</p>
+<code>.Rprofile</code>). After you restart R, load or install your
+edited packages (for example, with <code>devtools::load_all()</code> or
+<code>devtools::install()</code>). gsm.core and gsm.datasim then build a
+bundle from your local code the next time you access one of the gsm.core
+datasets and no published bundle matches it. This only happens when at
+least one gsm package is a local install; if everything is installed
+from GitHub, you get published data. The build runs the whole pipeline
+and takes several minutes, so gsm.core caches the result. If you change
+the code again, run <code><a href="https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html" class="external-link">gsm.core::rebuild_local_testdata()</a></code> to
+reset your cache.</p>
 <p>You can also build a bundle by hand and point gsm.core at it:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">gsm.datasim</span><span class="fu">::</span><span class="fu"><a href="../reference/build_testdata_bundle.html">build_testdata_bundle</a></span><span class="op">(</span><span class="st">"bundle"</span>, allow_local <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu">gsm.core</span><span class="fu">::</span><span class="fu"><a href="https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html" class="external-link">use_testdata_snapshot</a></span><span class="op">(</span><span class="st">"bundle"</span><span class="op">)</span></span></code></pre></div>
 <p>Without <code>allow_local = TRUE</code>,
-<code><a href="../reference/build_testdata_bundle.html">build_testdata_bundle()</a></code> stops if any gsm package is a local
-install (not from CRAN or GitHub), because nobody else has that code and
-so nobody else could use the bundle. Use <code>overwrite = TRUE</code>
-to replace a bundle you built earlier.</p>
+<code><a href="../reference/build_testdata_bundle.html">build_testdata_bundle()</a></code> stops if any gsm package wasn’t
+installed from a GitHub commit (for example, a local or CRAN install),
+because nobody else has that code and so nobody else could use the
+bundle. Use <code>overwrite = TRUE</code> to replace a bundle you built
+earlier.</p>
 </div>
 <div class="section level2">
 <h2 id="working-on-gsm-packages-on-github">Working on gsm packages on GitHub<a class="anchor" aria-label="anchor" href="#working-on-gsm-packages-on-github"></a>

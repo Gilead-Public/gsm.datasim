@@ -62,11 +62,14 @@ gsm.datasim::use_gsm_datasim() # impacts all local projects
 ```
 
 This adds a line to your `.Rprofile` (or the project’s `.Rprofile`).
-After you restart R, gsm.core and gsm.datasim will build a bundle from
-your local code the next time you try to access one of the gsm.core
-datasets and no published bundle matches it. The build runs the whole
-pipeline and takes several minutes, so gsm.core caches the result. If
-you change the code again, run
+After you restart R, load or install your edited packages (for example,
+with `devtools::load_all()` or `devtools::install()`). gsm.core and
+gsm.datasim then build a bundle from your local code the next time you
+access one of the gsm.core datasets and no published bundle matches it.
+This only happens when at least one gsm package is a local install; if
+everything is installed from GitHub, you get published data. The build
+runs the whole pipeline and takes several minutes, so gsm.core caches
+the result. If you change the code again, run
 [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html)
 to reset your cache.
 
@@ -80,9 +83,10 @@ gsm.core::use_testdata_snapshot("bundle")
 
 Without `allow_local = TRUE`,
 [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
-stops if any gsm package is a local install (not from CRAN or GitHub),
-because nobody else has that code and so nobody else could use the
-bundle. Use `overwrite = TRUE` to replace a bundle you built earlier.
+stops if any gsm package wasn’t installed from a GitHub commit (for
+example, a local or CRAN install), because nobody else has that code and
+so nobody else could use the bundle. Use `overwrite = TRUE` to replace a
+bundle you built earlier.
 
 ## Working on gsm packages on GitHub
 
