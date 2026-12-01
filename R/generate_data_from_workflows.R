@@ -499,6 +499,21 @@ generate_data_from_workflows <- function(
     )
   }
 
+  if (all(c("subjid", "enrollyn") %in% names(data$Raw_SUBJ))) {
+    disposition_columns <- c(
+      "drv_last_contact_dt", "drv_withdrawn_dt", "drv_death_dt",
+      "drv_ae_death_dt", "drv_study_disposition", "rbqm_flags"
+    )
+    overridden_columns <- intersect(
+      disposition_columns, names(column_overrides$Raw_SUBJ)
+    )
+    overridden_columns <- intersect(overridden_columns, names(data$Raw_SUBJ))
+    saved_overrides <- data$Raw_SUBJ[overridden_columns]
+    data$Raw_SUBJ <- apply_disposition_derivations(data, endDate = end_date)
+    for (column in overridden_columns) {
+      data$Raw_SUBJ[[column]] <- saved_overrides[[column]]
+    }
+  }
   data
 }
 
