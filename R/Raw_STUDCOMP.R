@@ -98,10 +98,16 @@ subjid_invid_unique <- function(
   replace = TRUE,
   ...
 ) {
-  eligible_subj_data <- Raw_SUBJ_data[
-    !(Raw_SUBJ_data$subjid %in% previous_STUDCOMP_data$subjid),
-    c("subjid", "invid")
-  ]
+  eligible <- !(Raw_SUBJ_data$subjid %in% previous_STUDCOMP_data$subjid)
+  # Study completion only applies to enrolled participants; fall back to the
+  # full pool when too few enrolled participants remain.
+  if ("enrollyn" %in% names(Raw_SUBJ_data)) {
+    enrolled <- eligible & Raw_SUBJ_data$enrollyn %in% "Y"
+    if (sum(enrolled) >= n) {
+      eligible <- enrolled
+    }
+  }
+  eligible_subj_data <- Raw_SUBJ_data[eligible, c("subjid", "invid")]
   res <- eligible_subj_data[
     sample(nrow(eligible_subj_data), n, replace = replace),
     c("subjid", "invid")

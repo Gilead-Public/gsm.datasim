@@ -30,6 +30,20 @@
 #'     vitals must then be among them), else the vitals the domain names, else
 #'     the top-level `vVitals`, else all eight. `vVitals` cannot be set inside
 #'     a vital.
+#' @param site_signal DEMO-ONLY. Optional site-level signal that makes a few
+#'   sites outliers per metric. `NULL` (default) leaves generation unchanged.
+#'   `TRUE` uses [default_site_signal()]; a named list overrides some of its
+#'   fields. `dPctOutlier` is the share of sites flagged as outliers,
+#'   allocated deterministically and independently per metric (see
+#'   `allocate_site_risk()`). `ae`, `pd`, `discontinuation`, `death`,
+#'   `screen_failure`, and `ineligible` are rate multipliers at outlier sites
+#'   versus the rest (`1` disables that metric's signal). `dDeathRate` is the
+#'   cumulative share of randomized participants who die. When set, the
+#'   generator also produces demo dispositions (study completion, withdrawal
+#'   of consent, lost to follow-up, and other discontinuations), deaths timed
+#'   1-30, 31-90, or over 90 days after randomization, and a
+#'   "Stratification error" PD category. This is a lightweight stand-in for
+#'   the scenario specs in Gilead-BioStats/gsm.roadmap#693.
 #'
 #' @return A list containing study configuration
 #' @examples
@@ -46,7 +60,8 @@ create_study_config <- function(
   reporting_package = NULL,
   reporting_workflows = NULL,
   outlier_intensity = 1,
-  risk_profile = NULL
+  risk_profile = NULL,
+  site_signal = NULL
 ) {
   config <- list(
     study_params = list(
@@ -58,7 +73,8 @@ create_study_config <- function(
       reporting_package = reporting_package,
       reporting_workflows = reporting_workflows,
       outlier_intensity = outlier_intensity,
-      risk_profile = risk_profile
+      risk_profile = risk_profile,
+      site_signal = site_signal
     ),
     temporal_config = list(
       start_date = as.Date("2023-01-01"),

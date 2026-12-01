@@ -499,6 +499,7 @@ generate_data_from_workflows <- function(
     )
   }
 
+  data$Raw_ENROLL <- apply_sf_reason(data$Raw_ENROLL)
   if (all(c("subjid", "enrollyn") %in% names(data$Raw_SUBJ))) {
     data$Raw_SUBJ <- apply_disposition_derivations(data, endDate = end_date)
   }

@@ -5,6 +5,23 @@
   draft gsm.roadmap#61 date-precedence examples without defining metric
   denominators; `drv_withdrawn_dt` remains the provisional withdrawal date name
   pending DWG confirmation (#169).
+- DEMO-ONLY (`demo/cod-e2e`): new optional `site_signal` argument on
+  `create_longitudinal_study()`, `create_multiple_longitudinal_studies()`,
+  `study_portfolio()` and `create_study_config()` (defaults in
+  `default_site_signal()`). When it is set, a deterministic share of sites
+  become outliers per metric, with higher screen-failure, ineligibility, AE,
+  PD, discontinuation and death rates. It also simulates study discontinuation
+  reasons (withdrawal, lost to follow-up, other), deaths within 1–30 and
+  31–90 days of randomization with `deathcls`, and a "Stratification error"
+  PD category. `NULL` (default) leaves the existing simulation unchanged. This
+  is simulated demo signal, not a qualified data product (cf.
+  gsm.roadmap#693).
+- DEMO-ONLY (`demo/cod-e2e`): `Raw_ENROLL` gains a simulated `sf_reason`
+  column for screen failures (`enrollyn = "N"`) when the installed gsm.mapping
+  spec declares it. No upstream data product exists yet (gsm.mapping#179).
+- DEMO-ONLY (`demo/cod-e2e`): new `study_attributes` argument overwrites
+  `Raw_STUDY` columns (e.g. `phase`, `status`, `therapeutic_area`) so
+  study-level segments can vary across a demo portfolio.
 
 # gsm.datasim v2.2.0
 

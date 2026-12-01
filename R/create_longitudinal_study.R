@@ -18,6 +18,10 @@
 #' @param analytics_workflows Specific workflows to run (optional)
 #' @param run_reporting Whether to run the reporting pipeline after analytics (default FALSE)
 #' @param outlier_intensity Global multiplier for outlier-like values in domain generators.
+#' @param study_attributes Optional named list of `Raw_STUDY` column values
+#'   (e.g. `list(therapeutic_area = "Oncology", phase = "P3")`) that overwrite
+#'   the generated values in every snapshot. Use it to vary study-level
+#'   segments across a portfolio. `NULL` (default) keeps the generated values.
 #' @param verbose Whether to print progress/output messages
 #' @inheritParams create_study_config
 #' @return LongitudinalStudy object with generated data
@@ -48,10 +52,13 @@ create_longitudinal_study <- function(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
+  site_signal = NULL,
+  study_attributes = NULL,
   verbose = FALSE
 ) {
   # Validate inputs
   validate_study_inputs(participants, sites, snapshots, domains)
+  normalize_site_signal(site_signal)
 
   # Ensure required mappings are included
   mappings <- ensure_core_mappings(domains)
@@ -66,8 +73,10 @@ create_longitudinal_study <- function(
     mappings,
     outlier_intensity = outlier_intensity,
     risk_profile = risk_profile,
+    site_signal = site_signal,
     verbose = verbose
   )
+  raw_data <- apply_study_attributes(raw_data, study_attributes)
 
   # Create study object with proper config
   config <- list(
@@ -80,6 +89,7 @@ create_longitudinal_study <- function(
     analytics_package = analytics_package,
     analytics_workflows = analytics_workflows,
     risk_profile = risk_profile,
+    site_signal = site_signal,
     verbose = verbose
   )
 
@@ -382,6 +392,7 @@ quick_longitudinal_study <- function(
 #' @param export_dir Directory to export studies to if export_studies = TRUE
 #' @param verbose Whether to print progress/output messages (default FALSE)
 #' @inheritParams create_study_config
+#' @inheritParams create_longitudinal_study
 #'
 #' @return Named list of LongitudinalStudy objects, with names corresponding to study_names
 #' @export
@@ -424,6 +435,8 @@ create_multiple_longitudinal_studies <- function(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
+  site_signal = NULL,
+  study_attributes = NULL,
   study_configs = NULL,
   parallel = FALSE,
   export_studies = FALSE,
@@ -463,6 +476,8 @@ create_multiple_longitudinal_studies <- function(
         outlier_intensity[index]
       },
       risk_profile = risk_profile,
+      site_signal = site_signal,
+      study_attributes = study_attributes,
       verbose = verbose
     )
 

@@ -248,6 +248,23 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
     }
 
     # --- Post-processing ---
+    # DEMO-ONLY: optional site-level signal (inert when site_signal is NULL).
+    site_signal <- normalize_site_signal(sp$site_signal)
+    if (!is.null(site_signal)) {
+      outliers <- site_signal_outliers(
+        data,
+        site_signal,
+        study_id,
+        total_sites = site_count_param
+      )
+      data$Raw_ENROLL <- apply_site_signal_enroll(
+        data,
+        previous_data,
+        site_signal,
+        outliers
+      )
+    }
+    data$Raw_ENROLL <- apply_sf_reason(data$Raw_ENROLL)
     if (!is.null(data$Raw_ENROLL) && nrow(data$Raw_ENROLL) > 0) {
       to_subj <- data$Raw_ENROLL %>%
         dplyr::select(subjid, enrollyn)
@@ -265,8 +282,23 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       )
       data$Raw_SUBJ <- apply_ptd_derivations(
         data$Raw_SUBJ,
-        endDate = end_dates[[snapshot_idx]]
+        endDate = end_dates[[snapshot_idx]],
+        nDiscontinuedShare = if (is.null(site_signal)) {
+          0.3
+        } else {
+          site_signal_ptd_share(data$Raw_SUBJ, site_signal, outliers)
+        }
       )
+      if (!is.null(site_signal)) {
+        data <- apply_site_signal_studcomp(
+          data,
+          previous_data,
+          site_signal,
+          outliers,
+          start_date = start_dates[[snapshot_idx]],
+          end_date = end_dates[[snapshot_idx]]
+        )
+      }
       data$Raw_STUDCOMP <- apply_ipns_studcomp(
         data$Raw_STUDCOMP,
         data$Raw_SUBJ,
@@ -286,6 +318,22 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
         dplyr::group_by(subjid) %>%
         dplyr::filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         dplyr::ungroup()
+    }
+    if (!is.null(site_signal)) {
+      data <- apply_site_signal_events(
+        data,
+        previous_data,
+        site_signal,
+        outliers
+      )
+      data <- apply_site_signal_deaths(
+        data,
+        previous_data,
+        site_signal,
+        outliers,
+        end_date = end_dates[[snapshot_idx]]
+      )
+      data <- apply_site_signal_ie(data, site_signal, outliers)
     }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
@@ -464,6 +512,7 @@ generate_study_snapshots <- function(
   base_date = NULL,
   outlier_intensity = 1,
   risk_profile = NULL,
+  site_signal = NULL,
   verbose = FALSE
 ) {
   snapshot_width <- parse_interval_to_snapshot_width(interval)
@@ -492,7 +541,8 @@ generate_study_snapshots <- function(
     participant_count = participants,
     site_count = sites,
     outlier_intensity = outlier_intensity,
-    risk_profile = risk_profile
+    risk_profile = risk_profile,
+    site_signal = site_signal
   )
 
   config <- set_temporal_config(

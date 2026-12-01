@@ -387,6 +387,7 @@ generate_snapshots_from_combined_specs <- function(
       ))
     }
 
+    data$Raw_ENROLL <- apply_sf_reason(data$Raw_ENROLL)
     if (nrow(data$Raw_ENROLL) > 0) {
       to_subj <- data$Raw_ENROLL %>%
         dplyr::select(subjid, enrollyn)

@@ -13,7 +13,8 @@ create_study_config(
   reporting_package = NULL,
   reporting_workflows = NULL,
   outlier_intensity = 1,
-  risk_profile = NULL
+  risk_profile = NULL,
+  site_signal = NULL
 )
 }
 \arguments{
@@ -54,6 +55,21 @@ vitals must then be among them), else the vitals the domain names, else
 the top-level \code{vVitals}, else all eight. \code{vVitals} cannot be set inside
 a vital.
 }}
+
+\item{site_signal}{DEMO-ONLY. Optional site-level signal that makes a few
+sites outliers per metric. \code{NULL} (default) leaves generation unchanged.
+\code{TRUE} uses \code{\link[=default_site_signal]{default_site_signal()}}; a named list overrides some of its
+fields. \code{dPctOutlier} is the share of sites flagged as outliers,
+allocated deterministically and independently per metric (see
+\code{allocate_site_risk()}). \code{ae}, \code{pd}, \code{discontinuation}, \code{death},
+\code{screen_failure}, and \code{ineligible} are rate multipliers at outlier sites
+versus the rest (\code{1} disables that metric's signal). \code{dDeathRate} is the
+cumulative share of randomized participants who die. When set, the
+generator also produces demo dispositions (study completion, withdrawal
+of consent, lost to follow-up, and other discontinuations), deaths timed
+1-30, 31-90, or over 90 days after randomization, and a
+"Stratification error" PD category. This is a lightweight stand-in for
+the scenario specs in Gilead-BioStats/gsm.roadmap#693.}
 }
 \value{
 A list containing study configuration

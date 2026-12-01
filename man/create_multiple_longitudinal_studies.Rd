@@ -17,6 +17,8 @@ create_multiple_longitudinal_studies(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
+  site_signal = NULL,
+  study_attributes = NULL,
   study_configs = NULL,
   parallel = FALSE,
   export_studies = FALSE,
@@ -71,6 +73,26 @@ vitals must then be among them), else the vitals the domain names, else
 the top-level \code{vVitals}, else all eight. \code{vVitals} cannot be set inside
 a vital.
 }}
+
+\item{site_signal}{DEMO-ONLY. Optional site-level signal that makes a few
+sites outliers per metric. \code{NULL} (default) leaves generation unchanged.
+\code{TRUE} uses \code{\link[=default_site_signal]{default_site_signal()}}; a named list overrides some of its
+fields. \code{dPctOutlier} is the share of sites flagged as outliers,
+allocated deterministically and independently per metric (see
+\code{allocate_site_risk()}). \code{ae}, \code{pd}, \code{discontinuation}, \code{death},
+\code{screen_failure}, and \code{ineligible} are rate multipliers at outlier sites
+versus the rest (\code{1} disables that metric's signal). \code{dDeathRate} is the
+cumulative share of randomized participants who die. When set, the
+generator also produces demo dispositions (study completion, withdrawal
+of consent, lost to follow-up, and other discontinuations), deaths timed
+1-30, 31-90, or over 90 days after randomization, and a
+"Stratification error" PD category. This is a lightweight stand-in for
+the scenario specs in Gilead-BioStats/gsm.roadmap#693.}
+
+\item{study_attributes}{Optional named list of \code{Raw_STUDY} column values
+(e.g. \code{list(therapeutic_area = "Oncology", phase = "P3")}) that overwrite
+the generated values in every snapshot. Use it to vary study-level
+segments across a portfolio. \code{NULL} (default) keeps the generated values.}
 
 \item{study_configs}{Optional named list of per-study configurations to override defaults.
 Names should match study_names. Each element can contain any of the parameters
