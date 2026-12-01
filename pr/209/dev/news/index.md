@@ -1,7 +1,5 @@
 # Changelog
 
-## gsm.datasim (development version)
-
 ## gsm.datasim v2.2.0
 
 This minor release makes gsm.datasim the source of the shared gsm test
