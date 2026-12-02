@@ -532,7 +532,8 @@ read_testdata_object <- function(path, name) {
 #' @keywords internal
 .runnable_metric_workflows <- function(metrics, mapped) {
   runnable <- vapply(metrics, function(wf) {
-    missing <- setdiff(names(wf$spec), names(mapped))
+    spec <- if (is.list(wf)) wf$spec else NULL
+    missing <- setdiff(names(spec), names(mapped))
     length(missing) == 0L || any(startsWith(missing, "Mapped_"))
   }, logical(1))
   if (!all(runnable)) {
