@@ -11,7 +11,7 @@ inputs:
     description: "gsm.datasim commit (SHA) or branch to install. A SHA is recorded as RemoteSha."
     required: true
   extra-packages:
-    description: "Space-separated pak refs installed after gsm.datasim, e.g. 'local::.' to build with a PR's version of an input package."
+    description: "Space-separated pak refs installed after gsm.datasim, e.g. 'local::.' to build with a PR's version of an input package. Their own Remotes are installed too and win over gsm.datasim's."
     default: ""
   allow-local:
     description: "Passed to build_testdata_bundle(allow_local=). Must be 'true' when extra-packages installs local (non-GitHub) packages."
