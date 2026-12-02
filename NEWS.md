@@ -1,6 +1,18 @@
-# gsm.datasim (development version)
+# gsm.datasim (in development)
 
+- Both raw-data generation paths now add upstream study disposition fields on
+  every snapshot, including unenrolled participants. The simulation follows the
+  draft gsm.roadmap#61 date-precedence examples without defining metric
+  denominators.
 - New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
+- Simulated `Raw_ENROLL` data now carries the screen-failure reason `sfreas` on screen-failure rows, with Inclusion/Exclusion failures most common. The codelist is provisional until the raw+ codelist is confirmed (#215).
+- Simulated data now covers every category of the COD tracker distributions (Gilead-BioStats/gsm.roadmap#617), all without extra RNG draws:
+  - `Raw_Death` dates are aligned with enrollment, so both premature-death windows (1-30 and 31-90 days) occur.
+  - `Raw_STUDCOMP` adds a "Physician Decision" reason, giving the "Study Discontinuation: Other" disposition.
+  - `Raw_Consents` adds consent withdrawals that match `Raw_STUDCOMP`, giving the "Withdrawal by Participant" disposition.
+  - `Raw_PD` adds a "Stratification error" category.
+- New `death_rate` argument to `create_study_config()`, `create_longitudinal_study()`, `generate_data_from_workflows()` and related study builders sets the share of participants with a death record. The default (1/85) leaves output unchanged (#617).
+- The test data bundle config accepts `raw_domains`, which are simulated but not mapped. The bundle now simulates `Raw_Consents` this way, so `lSource` carries it (#617).
 
 # gsm.datasim v2.2.0
 
