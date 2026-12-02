@@ -198,7 +198,7 @@ test_that("the legacy and config-native generation paths produce the same drv_ c
     drv_days_lapsed_enrl_death = "integer",
     drv_premature_death_status = "character",
     drv_treatment_related_death = "character",
-    drv_ae_medra_coded_terms = "character"
+    drv_ae_medra_coded_terms = "character",
     drv_last_contact_dt = "double",
     drv_withdrawn_dt = "double",
     drv_death_dt = "double",
