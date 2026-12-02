@@ -1,5 +1,5 @@
 # name: testdata-pr.yaml
-# version: 1.2.0
+# version: 1.1.0
 # Description: On PRs to dev/main in a package that feeds the shared gsm test
 #   data, build one test data bundle from the PR's head commit. Every other
 #   test workflow in the repo waits for this run (wait-for-bundle) and uses its
@@ -33,9 +33,10 @@ jobs:
     if: needs.check.outputs.needed == 'true'
     uses: gilead-public/gsm.datasim/.github/workflows/build-pr-bundle.yaml@actions
     with:
-      # gsm.datasim branch or SHA that builds the bundle. Release PRs (into
-      # main) use main; others use dev.
-      datasim-ref: ${{ github.base_ref == 'main' && 'main' || 'dev' }}
+      # gsm.datasim branch or SHA that builds the bundle, for PRs into both
+      # dev and main. Its Remotes set the input packages; this repo's package
+      # (and its own Remotes) then override them.
+      datasim-ref: dev
     secrets:
       CM_BOT_APP_ID: ${{ secrets.CM_BOT_APP_ID }}
       CM_BOT_PRIVATE_KEY: ${{ secrets.CM_BOT_PRIVATE_KEY }}

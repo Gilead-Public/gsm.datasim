@@ -1,5 +1,5 @@
 # name: build-pr-bundle.yaml
-# version: 0.2.0
+# version: 0.1.0
 # Description: Reusable workflow (workflow_call) that builds the gsm test data
 #   bundle with the caller's checked-out package (local::.) and uploads it as an
 #   artifact. Pair with the wait-for-bundle action in the caller's test jobs.
@@ -18,9 +18,9 @@ on:
         type: string
         default: ""
       datasim-ref:
-        description: gsm.datasim branch or SHA to install. Defaults to main for PRs into main, otherwise dev.
+        description: gsm.datasim branch or SHA to install.
         type: string
-        default: ""
+        default: dev
       pr:
         description: Pull request number. Defaults to the triggering PR.
         type: string
@@ -58,9 +58,6 @@ jobs:
     env:
       SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
       PR: ${{ inputs.pr || github.event.pull_request.number }}
-      # Release PRs (into main) build with gsm.datasim@main, whose Remotes
-      # pin the input packages; local::. then overrides the PR's package.
-      BASE_BRANCH: ${{ github.base_ref == 'main' && 'main' || 'dev' }}
     steps:
       # The name is how delete-pr-bundles and wait-for-bundle find it.
       - name: Name artifact
@@ -96,7 +93,7 @@ jobs:
         uses: $/build-bundle
         with:
           token: ${{ steps.token.outputs.token }}
-          ref: ${{ inputs.datasim-ref || env.BASE_BRANCH }}
+          ref: ${{ inputs.datasim-ref }}
           extra-packages: local::.
           allow-local: 'true'
       - name: Upload bundle
