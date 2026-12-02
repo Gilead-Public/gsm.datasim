@@ -217,7 +217,8 @@ test_that("each Confirmed non-starter gets a completion record with compyn N and
   expect_setequal(conf$subjid, c("S2", "S3"))
   expect_equal(conf$compyn, c("N", "N"))
   expect_true(all(
-    conf$compreas %in% c("Withdrew Consent", "Lost to Follow-Up")
+    conf$compreas %in%
+      c("Withdrew Consent", "Lost to Follow-Up", "Physician Decision")
   ))
   expect_equal(conf$invid, c("I1", "I1"))
 })
@@ -248,7 +249,31 @@ test_that("a dosed subject has a reason exactly when compyn is N, NA reasons inc
   expect_equal(completed$compreas[completed$subjid == "S1"], "")
   expect_true(
     discontinued$compreas[discontinued$subjid == "S1"] %in%
-      c("Lost to Follow-Up", "Death", "Withdrew Consent")
+      c("Lost to Follow-Up", "Death", "Withdrew Consent", "Physician Decision")
+  )
+})
+
+test_that("blank reasons of dosed discontinuations include an Other reason (#617)", {
+  ids <- sprintf("S%04d", 0:39)
+  subj <- data.frame(
+    subjid = ids,
+    drv_ip_nonstarter_status = "Dosed",
+    drv_ip_first_dose_dt = as.Date("2025-01-10"),
+    drv_enrollment_dt = as.Date("2025-01-01")
+  )
+  studcomp <- data.frame(
+    studyid = "X",
+    invid = "I1",
+    subjid = ids,
+    compyn = "N",
+    compreas = "",
+    mincreated_dts = as.POSIXct("2025-02-01", tz = "UTC")
+  )
+  res <- apply_ipns_studcomp(studcomp, subj, as.Date("2025-03-15"))
+
+  expect_setequal(
+    res$compreas,
+    c("Lost to Follow-Up", "Death", "Withdrew Consent", "Physician Decision")
   )
 })
 
@@ -306,6 +331,33 @@ test_that("nConsentWithdrawnShare decides the Confirmed reason (#157)", {
 
   expect_equal(reasons(1), rep("Withdrew Consent", 2))
   expect_equal(reasons(0), rep("Lost to Follow-Up", 2))
+})
+
+test_that("nOtherShare gives Confirmed non-starters an Other reason (#617)", {
+  ids <- sprintf("S%06d", seq(0L, 99000L, by = 1000L))
+  subj <- data.frame(
+    subjid = ids,
+    drv_ip_nonstarter_status = "Confirmed Non-Starter",
+    drv_ip_first_dose_dt = as.Date(NA),
+    drv_enrollment_dt = as.Date("2025-01-01")
+  )
+  studcomp <- data.frame(
+    studyid = "X",
+    invid = "I1",
+    subjid = ids,
+    compyn = NA_character_,
+    compreas = "",
+    mincreated_dts = as.POSIXct("2025-02-01", tz = "UTC")
+  )
+  reasons <- function(...) {
+    table(apply_ipns_studcomp(studcomp, subj, as.Date("2025-03-15"), ...)$compreas)
+  }
+
+  expect_equal(
+    c(reasons()),
+    c("Lost to Follow-Up" = 50L, "Physician Decision" = 20L, "Withdrew Consent" = 30L)
+  )
+  expect_equal(names(reasons(nOtherShare = 0)), c("Lost to Follow-Up", "Withdrew Consent"))
 })
 
 test_that("a study without completion records passes through (#157)", {

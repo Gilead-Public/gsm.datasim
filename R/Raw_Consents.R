@@ -33,7 +33,7 @@ Raw_Consents <- function(data, previous_data, spec, startDate, ...) {
   }
 
   args <- list(
-    subjid = list(n, external_subjid = data$Raw_SUBJ$subjid, replace = FALSE),
+    subjid = list(n, external_subjid = data$Raw_SUBJ$subjid, ordered = TRUE),
     studyid = list(n, data$Raw_STUDY$protocol_number[[1]]),
     cons_dt = list(n, startDate),
     default = list(n)
@@ -54,4 +54,80 @@ conscat <- function(n, ...) {
 
 cons_dt <- function(n, startDate, ...) {
   as.Date(startDate)
+}
+
+#' Align consent withdrawals with enrolled subjects
+#'
+#' `Raw_Consents()` takes placeholder subjects in `Raw_SUBJ` order, without RNG
+#' draws, and dates every withdrawal at the snapshot start. This moves each
+#' withdrawal added in the current snapshot onto an enrolled subject and
+#' dates it after enrollment, so it derives a "Withdrawal by Participant"
+#' disposition. Subjects whose `Raw_STUDCOMP` reason is "Withdrew Consent"
+#' are used first, then enrolled subjects without a `Raw_STUDCOMP` record,
+#' highest subject number first. Subjects enrolled after `endDate` or already
+#' withdrawn are skipped. Rows left without a candidate keep their subject and
+#' date. No RNG draws are made.
+#'
+#' @param consents A `Raw_Consents` frame with `subjid` and a Date `cons_dt`,
+#'   or `NULL`.
+#' @param subj The snapshot's `Raw_SUBJ` with `subjid`, `enrollyn` and
+#'   `drv_enrollment_dt` (or `enrolldt`).
+#' @param studcomp The snapshot's `Raw_STUDCOMP`, or `NULL`.
+#' @param endDate Snapshot date.
+#' @param n_previous Number of leading rows carried over from the previous
+#'   snapshot; they are left unchanged.
+#' @returns `consents` with re-assigned rows, or unchanged when it cannot be
+#'   aligned.
+#' @keywords internal
+#' @noRd
+apply_consent_withdrawals <- function(
+  consents,
+  subj,
+  studcomp,
+  endDate,
+  n_previous = 0L
+) {
+  enrl_col <- intersect(c("drv_enrollment_dt", "enrolldt"), names(subj))
+  if (
+    is.null(consents) || nrow(consents) <= n_previous ||
+      !all(c("subjid", "cons_dt") %in% names(consents)) ||
+      !inherits(consents$cons_dt, "Date") ||
+      is.null(subj) || length(enrl_col) == 0 ||
+      !all(c("subjid", "enrollyn") %in% names(subj))
+  ) {
+    return(consents)
+  }
+
+  endDate <- as.Date(endDate)
+  subj_id <- as.character(subj$subjid)
+  enrl_dt <- as.Date(subj[[enrl_col[[1]]]])
+  enrolled <- subj$enrollyn %in% "Y" & !is.na(enrl_dt) & enrl_dt <= endDate
+  num_id <- function(x) suppressWarnings(as.integer(gsub("\\D", "", x)))
+
+  withdrew <- character(0)
+  recorded <- character(0)
+  if (!is.null(studcomp) && all(c("subjid", "compreas") %in% names(studcomp))) {
+    recorded <- as.character(studcomp$subjid)
+    withdrew <- recorded[toupper(studcomp$compreas) %in% "WITHDREW CONSENT"]
+  }
+  taken <- as.character(consents$subjid[seq_len(n_previous)])
+  first <- subj_id[enrolled & subj_id %in% withdrew]
+  rest <- subj_id[enrolled & !(subj_id %in% recorded)]
+  rest <- rest[order(num_id(rest), decreasing = TRUE)]
+  pool <- setdiff(c(first, rest), taken)
+
+  for (i in seq.int(n_previous + 1L, nrow(consents))) {
+    if (length(pool) == 0) {
+      break
+    }
+    consents$subjid[[i]] <- pool[[1]]
+    pool <- pool[-1]
+    hit <- match(consents$subjid[[i]], subj_id)
+    avail <- as.integer(endDate - enrl_dt[[hit]]) + 1L
+    id <- num_id(consents$subjid[[i]])
+    id <- if (is.na(id)) i else id
+    consents$cons_dt[[i]] <- enrl_dt[[hit]] + id %% min(60L, avail)
+  }
+
+  consents
 }

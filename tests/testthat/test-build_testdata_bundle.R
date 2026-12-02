@@ -16,6 +16,14 @@ test_that("read_testdata_config() returns the checked-in simulation parameters (
   expect_null(cfg$package_versions)
 })
 
+test_that("read_testdata_config() reads raw_domains, defaulting to none (#617)", {
+  cfg <- read_testdata_config()
+  expect_contains(cfg$raw_domains, "Consents")
+  expect_false("Consents" %in% cfg$domains)
+  cfg$raw_domains <- NULL
+  expect_identical(read_testdata_config(cfg)$raw_domains, character())
+})
+
 test_that("read_testdata_config() rejects inconsistent configs (#151)", {
   cfg <- read_testdata_config()
   cfg$snapshot_dates <- cfg$snapshot_dates[1:2]
@@ -207,10 +215,11 @@ test_that(".simulate_bundle_snapshots() passes config through, seeds, and restor
     "participants",
     "sites",
     "snapshots",
-    "interval",
-    "domains"
+    "interval"
   )
   expect_equal(seen$args[fields], cfg[fields])
+  # raw_domains are simulated alongside domains but never mapped.
+  expect_equal(seen$args$domains, c(cfg$domains, cfg$raw_domains))
   expect_false(seen$args$run_analytics)
   expect_false(seen$args$run_reporting)
   expect_null(names(snaps))

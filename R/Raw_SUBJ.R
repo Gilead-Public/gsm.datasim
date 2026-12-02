@@ -95,9 +95,17 @@ subjid <- function(
   external_subjid = NULL,
   replace = TRUE,
   previous_subjid = NULL,
+  ordered = FALSE,
   ...
 ) {
   args <- list(...)
+
+  if (!is.null(external_subjid) && isTRUE(ordered)) {
+    if (n > length(external_subjid)) {
+      stop("Not enough subject ids available to take ", n, " in order.")
+    }
+    return(external_subjid[seq_len(n)])
+  }
 
   if (!is.null(external_subjid)) {
     return(sample(external_subjid, n, replace = replace))

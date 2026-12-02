@@ -13,6 +13,7 @@ quick_longitudinal_study(
   include_pipeline = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
+  death_rate = 1/85,
   verbose = FALSE
 )
 }
@@ -49,6 +50,10 @@ vitals must then be among them), else the vitals the domain names, else
 the top-level \code{vVitals}, else all eight. \code{vVitals} cannot be set inside
 a vital.
 }}
+
+\item{death_rate}{Expected share of participants with a \code{Raw_Death}
+record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
+historical death volume; raise it to populate death-based breakdowns.}
 
 \item{verbose}{Whether to print progress/output messages}
 }

@@ -19,6 +19,26 @@ test_that("dvdecod samples only the expected deviation codes", {
   expect_in(x, pd_dvdecod_values)
 })
 
+test_that("dvdecod relabels every fifth Study Procedures draw as Stratification error without extra draws (#617)", {
+  set.seed(3391)
+  x <- dvdecod(1000)
+  after_dvdecod <- .Random.seed
+
+  set.seed(3391)
+  base <- sample_categorical_with_hotspots(
+    values = pd_dvdecod_values[1:5],
+    n = 1000,
+    base_prob = c(0.3, 0.3, 0.3, 0.05, 0.05),
+    outlier_idx = 4:5
+  )
+  expect_identical(.Random.seed, after_dvdecod)
+
+  strat <- x == "Stratification error"
+  expect_equal(x[!strat], base[!strat])
+  expect_true(all(base[strat] == "Study Procedures"))
+  expect_equal(sum(strat), sum(base == "Study Procedures") %/% 5L)
+})
+
 # The Raw_SUBJ argument is what lets dvdecod concentrate outliers on a site, so
 # it is exercised separately from the no-map call above.
 test_that("dvdecod accepts a Raw_SUBJ key map for site hotspotting", {

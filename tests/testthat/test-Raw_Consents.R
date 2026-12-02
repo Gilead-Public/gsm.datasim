@@ -93,3 +93,105 @@ test_that("Raw_Consents renames columns per source_col in the spec", {
   expect_contains(names(res), "CONSTYPE")
   expect_disjoint(names(res), "constype")
 })
+
+make_withdrawal_data <- function() {
+  subj <- data.frame(
+    subjid = sprintf("S%03d", 1:8),
+    enrollyn = c("Y", "Y", "Y", "Y", "Y", "N", "Y", "Y"),
+    drv_enrollment_dt = as.Date("2012-01-01") + c(0, 5, 10, 15, 20, NA, 80, 200)
+  )
+  studcomp <- data.frame(
+    subjid = c("S002", "S004", "S005"),
+    compyn = c("N", "N", "N"),
+    compreas = c("Lost to Follow-Up", "Withdrew Consent", "Physician Decision")
+  )
+  consents <- data.frame(
+    studyid = "X",
+    subjid = c("S006", "S001", "S002", "S003"),
+    cons_dt = as.Date("2012-01-01"),
+    constype = "WITHDRAWAL OF CONSENT",
+    conscat = "MAIN STUDY CONSENT"
+  )
+  list(subj = subj, studcomp = studcomp, consents = consents)
+}
+
+test_that("apply_consent_withdrawals moves withdrawals onto enrolled subjects, Withdrew Consent first (#617)", {
+  d <- make_withdrawal_data()
+  end <- as.Date("2012-03-31")
+
+  res <- apply_consent_withdrawals(d$consents, d$subj, d$studcomp, end)
+
+  # Withdrew Consent subject first, then enrolled subjects without a
+  # STUDCOMP record (highest id first); enrolled after endDate excluded.
+  expect_equal(res$subjid, c("S004", "S007", "S003", "S001"))
+  enrl <- d$subj$drv_enrollment_dt[match(res$subjid, d$subj$subjid)]
+  expect_true(all(res$cons_dt >= enrl & res$cons_dt <= end))
+  expect_equal(anyDuplicated(res$subjid), 0)
+  expect_equal(res[, c("studyid", "constype", "conscat")], d$consents[, c("studyid", "constype", "conscat")])
+})
+
+test_that("apply_consent_withdrawals leaves carried-over rows and unmatched rows alone (#617)", {
+  d <- make_withdrawal_data()
+  end <- as.Date("2012-03-31")
+
+  res <- apply_consent_withdrawals(d$consents, d$subj, d$studcomp, end, n_previous = 2)
+  expect_equal(res[1:2, ], d$consents[1:2, ])
+  # S001 already has a withdrawal, so it is not reused.
+  expect_equal(res$subjid[3:4], c("S004", "S007"))
+
+  # More rows than candidates: the extras keep their subject and date.
+  many <- d$consents[rep(1:4, 2), ]
+  many$subjid <- sprintf("S%03d", c(6, 6, 6, 6, 6, 6, 6, 6))
+  res <- apply_consent_withdrawals(many, d$subj, d$studcomp, end)
+  expect_equal(sum(res$subjid == "S006"), 4)
+  expect_true(all(res$cons_dt[res$subjid == "S006"] == as.Date("2012-01-01")))
+})
+
+test_that("apply_consent_withdrawals is RNG-free and passes through unusable input (#617)", {
+  d <- make_withdrawal_data()
+  end <- as.Date("2012-03-31")
+  set.seed(9)
+  before <- .Random.seed
+  res <- apply_consent_withdrawals(d$consents, d$subj, d$studcomp, end)
+  expect_identical(.Random.seed, before)
+  expect_identical(apply_consent_withdrawals(res, d$subj, d$studcomp, end, n_previous = 4), res)
+
+  expect_null(apply_consent_withdrawals(NULL, d$subj, d$studcomp, end))
+  renamed <- d$consents
+  names(renamed)[names(renamed) == "subjid"] <- "subject"
+  expect_identical(apply_consent_withdrawals(renamed, d$subj, d$studcomp, end), renamed)
+  expect_identical(apply_consent_withdrawals(d$consents, d$subj[, 1:2], d$studcomp, end), d$consents)
+  # Without STUDCOMP every enrolled subject is a candidate.
+  res <- apply_consent_withdrawals(d$consents, d$subj, NULL, end)
+  expect_equal(res$subjid, c("S007", "S005", "S004", "S003"))
+})
+
+test_that("Consents generation does not shift other domains and yields consistent withdrawals (#617)", {
+  test_at_log_threshold()
+  skip_if_not_installed("gsm.mapping")
+  base <- c("SUBJ", "ENROLL", "STUDY", "SITE", "STUDCOMP", "AE")
+
+  set.seed(1234)
+  without <- suppressWarnings(generate_study_snapshots(
+    "TEST", 150, 10, 3, "1 month", base
+  ))
+  set.seed(1234)
+  with <- suppressWarnings(generate_study_snapshots(
+    "TEST", 150, 10, 3, "1 month", c(base, "Consents")
+  ))
+
+  last <- with[[3]]
+  for (d in names(without[[3]])) {
+    expect_identical(last[[d]], without[[3]][[d]], info = d)
+  }
+  cons <- last$Raw_Consents
+  expect_equal(nrow(cons), ceiling(150 / 75))
+  subj <- last$Raw_SUBJ[match(cons$subjid, last$Raw_SUBJ$subjid), ]
+  expect_true(all(subj$enrollyn == "Y"))
+  enrl_col <- intersect(c("drv_enrollment_dt", "enrolldt"), names(subj))[1]
+  expect_true(all(cons$cons_dt >= as.Date(subj[[enrl_col]])))
+  wc <- last$Raw_STUDCOMP$subjid[last$Raw_STUDCOMP$compreas %in% "Withdrew Consent"]
+  wc <- intersect(wc, last$Raw_SUBJ$subjid[last$Raw_SUBJ$enrollyn %in% "Y"])
+  expect_gt(length(wc), 0)
+  expect_in(wc, cons$subjid)
+})

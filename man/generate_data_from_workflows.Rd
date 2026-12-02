@@ -16,7 +16,8 @@ generate_data_from_workflows(
   domain_counts = NULL,
   desired_domains = NULL,
   column_overrides = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1/85
 )
 }
 \arguments{
@@ -99,6 +100,10 @@ vitals must then be among them), else the vitals the domain names, else
 the top-level \code{vVitals}, else all eight. \code{vVitals} cannot be set inside
 a vital.
 }}
+
+\item{death_rate}{Expected share of participants with a \code{Raw_Death}
+record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
+historical death volume; raise it to populate death-based breakdowns.}
 }
 \value{
 When \code{snapshot_count == 1}, a named list of \code{data.frame}s (one per

@@ -185,8 +185,10 @@ generate_data_from_workflows <- function(
   domain_counts = NULL,
   desired_domains = NULL,
   column_overrides = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
+  .validate_death_rate(death_rate)
   # -- Validate inputs -------------------------------------------------------
   workflow_names <- names(lWorkflows)
   if (
@@ -241,7 +243,8 @@ generate_data_from_workflows <- function(
     domain_names = names(combined_specs),
     n_participants = n_participants,
     n_sites = n_sites,
-    user_counts = domain_counts
+    user_counts = domain_counts,
+    death_rate = death_rate
   )
 
   # -- Single-snapshot shortcut -----------------------------------------------
@@ -557,7 +560,8 @@ generate_data_from_workflows <- function(
   domain_names,
   n_participants,
   n_sites,
-  user_counts = NULL
+  user_counts = NULL,
+  death_rate = NULL
 ) {
   # Heuristic: map domain name patterns to multipliers of n_participants
   multipliers <- list(
@@ -576,7 +580,7 @@ generate_data_from_workflows <- function(
     Raw_DATAENT = function(np, ns) np,
     Raw_QUERY = function(np, ns) np,
     Raw_Consents = function(np, ns) ceiling(np / 75),
-    Raw_Death = function(np, ns) ceiling(np / 85),
+    Raw_Death = function(np, ns) .death_count(np, death_rate),
     Raw_AntiCancer = function(np, ns) ceiling(np / 10),
     Raw_Randomization = function(np, ns) np,
     Raw_OverallResponse = function(np, ns) np,

@@ -119,9 +119,15 @@ compyn <- function(n, ...) {
 
 compreas <- function(n, ...) {
   sample(
-    c("", "Lost to Follow-Up", "Death", "Withdrew Consent"),
+    c(
+      "",
+      "Lost to Follow-Up",
+      "Death",
+      "Withdrew Consent",
+      "Physician Decision"
+    ),
     size = n,
-    prob = c(0.85, 0.05, 0.05, 0.05),
+    prob = c(0.8, 0.05, 0.05, 0.05, 0.05),
     replace = TRUE
   )
 }
@@ -140,7 +146,10 @@ completion_date <- function(n, ...) {
 #' @param subj The snapshot's `Raw_SUBJ` after [apply_ipns_derivations()].
 #' @param endDate Snapshot date.
 #' @param nConsentWithdrawnShare Share of replacement Confirmed reasons set
-#'   to "Withdrew Consent"; otherwise "Lost to Follow-Up".
+#'   to "Withdrew Consent".
+#' @param nOtherShare Share of replacement Confirmed reasons set to
+#'   "Physician Decision" (a "Study Discontinuation: Other" disposition).
+#'   Remaining reasons are "Lost to Follow-Up".
 #' @returns Aligned `studcomp`, including missing Confirmed records, or `NULL`.
 #' @keywords internal
 #' @noRd
@@ -148,7 +157,8 @@ apply_ipns_studcomp <- function(
   studcomp,
   subj,
   endDate,
-  nConsentWithdrawnShare = 0.3
+  nConsentWithdrawnShare = 0.3,
+  nOtherShare = 0.2
 ) {
   if (
     !all(
@@ -182,19 +192,24 @@ apply_ipns_studcomp <- function(
   # never-dosed subject never gets one.
   studcomp$compyn[confirmed] <- "N"
   fix <- confirmed & (blank | studcomp$compreas %in% "Death")
-  studcomp$compreas[fix] <- ifelse(
-    (id[fix] %/% 1000L) %% 100L < round(nConsentWithdrawnShare * 100),
-    "Withdrew Consent",
-    "Lost to Follow-Up"
+  bucket <- (id[fix] %/% 1000L) %% 100L
+  studcomp$compreas[fix] <- dplyr::case_when(
+    bucket < round(nConsentWithdrawnShare * 100) ~ "Withdrew Consent",
+    bucket >= 100 - round(nOtherShare * 100) ~ "Physician Decision",
+    TRUE ~ "Lost to Follow-Up"
   )
 
   studcomp$compyn[potential] <- NA_character_
   studcomp$compreas[potential] <- ""
 
   fix <- dosed & studcomp$compyn %in% "N" & blank
-  studcomp$compreas[fix] <- c("Lost to Follow-Up", "Death", "Withdrew Consent")[
-    (id[fix] %/% 10L) %% 3L + 1L
-  ]
+  # "Physician Decision" yields the "Study Discontinuation: Other" disposition.
+  studcomp$compreas[fix] <- c(
+    "Lost to Follow-Up",
+    "Death",
+    "Withdrew Consent",
+    "Physician Decision"
+  )[(id[fix] %/% 10L) %% 4L + 1L]
   studcomp$compreas[dosed & !(studcomp$compyn %in% "N")] <- ""
 
   anchor <- dplyr::coalesce(
