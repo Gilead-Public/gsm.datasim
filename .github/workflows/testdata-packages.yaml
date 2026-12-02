@@ -1,0 +1,90 @@
+# name: testdata-packages.yaml
+# version: 0.1.0
+# Description: Publish the test data input-package list (.bundle_packages in
+#   R/) as packages.json on the data-index branch, where the needs-testdata
+#   action (actions branch) reads it without installing R packages. This is the
+#   only writer of packages.json.
+name: testdata-packages
+on:
+  push:
+    branches: [dev]
+    paths: ['R/**']
+  workflow_dispatch:
+# A shared group is fine here: a pending run only needs the latest dev, so a
+# replaced pending run loses nothing.
+concurrency:
+  group: testdata-packages
+  cancel-in-progress: false
+permissions:
+  # write: Required to push packages.json to data-index.
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      # Always read the latest dev, not the triggering commit: a rerun of an
+      # older push or a dispatch from another branch must not roll back
+      # packages.json.
+      - name: Check out dev
+        uses: gilead-public/gsm.utils/checkout@actions-v1
+        with:
+          ref: dev
+      - name: Check out data-index
+        uses: gilead-public/gsm.utils/checkout@actions-v1
+        with:
+          ref: data-index
+          path: .data-index
+      # Reads the quoted strings inside the `.bundle_packages <- c(...)`
+      # assignment as plain text, so R is not needed on the runner.
+      - name: Read .bundle_packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          def_re='^[[:space:]]*[.]bundle_packages[[:space:]]*<-[[:space:]]*c[(]'
+          files=$(grep -lE "$def_re" R/*.R R/*.r 2>/dev/null || true)
+          n=$(grep -hcE "$def_re" $files /dev/null | awk '{s += $1} END {print s + 0}')
+          if [ "$n" != 1 ]; then
+            echo "::error::Expected one .bundle_packages definition in R/, found $n."
+            exit 1
+          fi
+          # From the `c(` line to the first closing paren, ignoring comments.
+          awk -v re="$def_re" '
+            $0 ~ re { f = 1; sub(/^[^(]*\(/, "") }
+            f { sub(/#.*/, ""); print; if (/\)/) exit }
+          ' $files \
+            | sed 's/).*//' \
+            | grep -oE "\"[^\"]+\"|'[^']+'" \
+            | tr -d "\"'" \
+            | LC_ALL=C sort -u > "$RUNNER_TEMP/packages.txt"
+          if [ ! -s "$RUNNER_TEMP/packages.txt" ]; then
+            echo "::error::No packages found in .bundle_packages."
+            exit 1
+          fi
+      - name: Update packages.json
+        shell: bash
+        working-directory: .data-index
+        run: |
+          jq -R . "$RUNNER_TEMP/packages.txt" | jq -s '{format: 1, packages: .}' > packages.json
+          git add packages.json
+          if git diff --cached --quiet; then
+            echo "packages.json is already current." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Update packages.json from $GITHUB_REPOSITORY@$(git -C .. rev-parse HEAD)"
+          # publish-bundle also pushes here; rebase and retry on a race.
+          for attempt in 1 2 3 4 5; do
+            git push -q origin HEAD:data-index && break
+            if [ "$attempt" = 5 ]; then
+              echo "::error::Could not push to data-index after 5 attempts."
+              exit 1
+            fi
+            sleep $((attempt * 5))
+            git pull -q --rebase origin data-index
+          done
+          {
+            echo "Updated packages.json:"
+            echo ""
+            sed 's/^/- /' "$RUNNER_TEMP/packages.txt"
+          } >> "$GITHUB_STEP_SUMMARY"

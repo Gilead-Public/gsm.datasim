@@ -59,6 +59,14 @@ read back from those CSVs.
 Rows are sorted on explicit keys so identical inputs always produce
 byte-identical files.
 }
+\section{Local test data builder}{
+
+This function is also gsm.core's local test data builder. When installed gsm
+packages don't match a published build and at least one is local, gsm.core
+calls \code{build_testdata_bundle(output_dir, overwrite = TRUE, allow_local = TRUE)} via the \code{gsm.testdata_builder} option and caches the result. Run
+\code{\link[=use_gsm_datasim]{use_gsm_datasim()}} to set that option in your \code{.Rprofile}.
+}
+
 \section{Layout}{
 
 
@@ -74,26 +82,27 @@ byte-identical files.
 
 \section{Snapshot}{
 
-\code{snapshot.json} uses the generic "refresh" snapshot format (version 1),
-written by \code{write_snapshot_json()}: \code{refresh_snapshot}, \code{key}
-(\code{"sha256:<fingerprint>"}), \code{created}, \code{objects} (every \code{.rds} and \code{.csv}
-file with its sha256), and \code{packages} (installed \code{version} and \code{remote_sha}
-of each pipeline package, including gsm.core). gsm-specific details live
-under \code{metadata}: \code{fingerprint}, \code{inputs_hash}, \code{simulation}, \code{r_version},
-and \code{size}.
+\code{snapshot.json} uses gsm.core's refresh snapshot format (version 2), written
+by \code{\link[gsm.core:write_snapshot_json]{gsm.core::write_snapshot_json()}}: \code{refresh_snapshot}, \code{key}
+(\code{"sha256:<fingerprint>"}), \code{created}, \code{objects} (each \code{.rds} file with the
+\code{\link[gsm.core:fresh_digest]{gsm.core::fresh_digest()}} of its R object), and \code{packages} (installed
+\code{version} and \code{remote_sha} of each pipeline package, including gsm.core).
+gsm-specific details live under \code{metadata}: \code{fingerprint}, \code{inputs_hash},
+\code{simulation}, \code{r_version}, and \code{size}. CSVs are a convenience copy: they
+stay in the bundle (always written with LF line endings) but are not in
+\code{objects} or the fingerprint.
 
 The bundle records only what built it, not when or where it was built or
 how it is published; release tags and run provenance belong to the release.
 \itemize{
-\item \code{fingerprint} is a SHA-256 hash over the per-file checksums of the bundle
-files (excluding \code{snapshot.json}), so two builds with identical data share
-a fingerprint (and \code{key}) regardless of build time or origin.
-\item \code{inputs_hash} identifies the packages that built the bundle: the SHA-256
-of the UTF-8 text formed by one \code{"<package> <version> <remote_sha>"} line
-per entry in \code{packages} (a missing \code{remote_sha} written as \code{NA}), sorted
-by package name in C-locale order and joined with \code{"\\n"} (no trailing
-newline). Consumers can compute it from their installed packages to look
-up the matching bundle.
+\item \code{fingerprint} is \code{\link[gsm.core:fresh_fingerprint]{gsm.core::fresh_fingerprint()}} of the object digests, so
+two builds with identical data share a fingerprint (and \code{key}) regardless
+of build time, origin, R version, or RDS compression.
+\item \code{inputs_hash} is \code{\link[gsm.core:fresh_inputs_hash]{gsm.core::fresh_inputs_hash()}} of \code{packages}: the
+SHA-256 of the UTF-8 text formed by one \code{"<package> <version> <remote_sha>"} line per entry (a missing \code{remote_sha} written as \code{NA}),
+sorted by package name in C-locale order and joined with \code{"\\n"} (no
+trailing newline). Consumers can compute it from their installed packages
+to look up the matching bundle.
 }
 }
 
