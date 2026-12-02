@@ -108,7 +108,13 @@ test_that("the final Raw_ENROLL reconciliation leaves every non-enrolled subject
   # Non-vacuous: this seed/count draws at least one non-enrolled subject.
   expect_gt(nrow(unenrolled), 0)
 
-  drv_cols <- grep("^drv_", names(subj), value = TRUE)
+  drv_cols <- setdiff(
+    grep("^drv_", names(subj), value = TRUE),
+    c(
+      "drv_last_contact_dt", "drv_withdrawn_dt", "drv_death_dt",
+      "drv_ae_death_dt", "drv_study_disposition"
+    )
+  )
   expect_true(all(
     c(
       "drv_kit_assigned",
@@ -131,7 +137,7 @@ test_that("the final Raw_ENROLL reconciliation leaves every non-enrolled subject
   )))
 })
 
-test_that("the legacy and config-native generation paths produce the same drv_ contract (#140, #157, #138, #173, #213)", {
+test_that("the legacy and config-native generation paths produce the same drv_ contract (#140, #157, #138, #173, #169, #213)", {
   test_at_log_threshold()
   skip_if_not_installed("gsm.mapping")
 
@@ -193,6 +199,11 @@ test_that("the legacy and config-native generation paths produce the same drv_ c
     drv_premature_death_status = "character",
     drv_treatment_related_death = "character",
     drv_ae_medra_coded_terms = "character"
+    drv_last_contact_dt = "double",
+    drv_withdrawn_dt = "double",
+    drv_death_dt = "double",
+    drv_ae_death_dt = "double",
+    drv_study_disposition = "character"
   )
   expect_setequal(legacy_drv, names(expected_types))
   for (col in names(expected_types)) {
