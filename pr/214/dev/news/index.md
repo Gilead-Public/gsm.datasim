@@ -11,6 +11,10 @@
   derived from the snapshot’s `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP`
   without RNG draws
   ([\#213](https://github.com/Gilead-Public/gsm.datasim/issues/213)).
+- Both raw-data generation paths now add upstream study disposition
+  fields on every snapshot, including unenrolled participants. The
+  simulation follows the draft gsm.roadmap#61 date-precedence examples
+  without defining metric denominators.
 
 ## gsm.datasim v2.2.0
 
