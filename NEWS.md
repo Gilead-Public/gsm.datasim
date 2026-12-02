@@ -1,5 +1,14 @@
 # gsm.datasim (in development)
 
+- Added deterministic ActionLog simulators and source-neutral `AllRiskSignals`
+  and `Actions` domains for workflow and report testing (#134).
+- Added `simulate_action_log_reviews()` to generate reproducible review
+  scenarios for action-aware Site Risk Score examples (#134).
+- Aligned simulated ActionLog records with grail's source-neutral reporting
+  schema (#134).
+- `build_testdata_bundle()` skips metric workflows whose spec needs an input
+  that no mapping produces, such as gsm.kri's ActionLog-based `srs0002`, so
+  bundles can be built with packages that include them (#134).
 - Both raw-data generation paths now add upstream study disposition fields on
   every snapshot, including unenrolled participants. The simulation follows the
   draft gsm.roadmap#61 date-precedence examples without defining metric
