@@ -121,7 +121,7 @@ apply_sfreas <- function(df, spec = NULL) {
 #' Placeholder generators for the screen failure reason
 #'
 #' Named after the possible spec columns so `add_new_var_data()` skips the
-#' RNG-consuming type fallback; [apply_sfreas()] fills in the values.
+#' RNG-consuming type fallback; `apply_sfreas()` fills in the values.
 #'
 #' @param n Number of rows.
 #' @param ... Ignored.

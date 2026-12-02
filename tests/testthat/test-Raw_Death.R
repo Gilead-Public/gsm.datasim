@@ -244,6 +244,35 @@ test_that("apply_death_timing keeps the drawn subject when nobody has been enrol
   expect_true(all(days[enrolled] >= 1L & days[enrolled] <= 30L))
 })
 
+test_that("apply_death_timing adds a death for each STUDCOMP Death reason without one (#617)", {
+  d <- make_death_timing_data()
+  studcomp <- data.frame(
+    subjid = c("S0003", "S0004", "S0007", "S0012"),
+    compyn = "N",
+    compreas = c("Death", "Lost to Follow-Up", "Death", "Death")
+  )
+
+  res <- apply_death_timing(d$death, d$subj, endDate = d$end, studcomp = studcomp)
+  plain <- apply_death_timing(d$death, d$subj, endDate = d$end)
+
+  # S0007 already has a death and S0012 is not enrolled, so only S0003 is added.
+  expect_equal(res[seq_len(nrow(plain)), ], plain)
+  expect_equal(nrow(res), nrow(plain) + 1L)
+  added <- res[nrow(res), ]
+  expect_equal(added$subjid, "S0003")
+  expect_equal(added[, c("studyid", "deathcls")], plain[nrow(plain), c("studyid", "deathcls")], ignore_attr = TRUE)
+  days <- death_days(added, d$subj)
+  expect_true(days >= 1L && days <= 30L)
+
+  # Carried-over rows stay put, and re-running adds nothing.
+  again <- apply_death_timing(res, d$subj, endDate = d$end, n_previous = nrow(res), studcomp = studcomp)
+  expect_identical(again, res)
+  # Appends even when the snapshot added no new death rows.
+  kept <- apply_death_timing(d$death, d$subj, endDate = d$end, n_previous = nrow(d$death), studcomp = studcomp)
+  expect_identical(kept[seq_len(nrow(d$death)), ], d$death)
+  expect_equal(kept$subjid[nrow(kept)], "S0003")
+})
+
 test_that("apply_death_timing draws no random numbers and is idempotent (#617)", {
   d <- make_death_timing_data()
 

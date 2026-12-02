@@ -292,7 +292,8 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
         data$Raw_Death,
         data$Raw_SUBJ,
         endDate = end_dates[[snapshot_idx]],
-        n_previous = NROW(previous_data$Raw_Death)
+        n_previous = NROW(previous_data$Raw_Death),
+        studcomp = data$Raw_STUDCOMP
       )
     }
     if (!is.null(data$Raw_Consents)) {

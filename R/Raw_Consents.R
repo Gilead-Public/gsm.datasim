@@ -22,7 +22,7 @@ Raw_Consents <- function(data, previous_data, spec, startDate, ...) {
   }
 
   n <- inps$n - previous_row_num
-  if (n == 0) {
+  if (n <= 0) {
     return(dataset)
   }
 
@@ -66,7 +66,9 @@ cons_dt <- function(n, startDate, ...) {
 #' are used first, then enrolled subjects without a `Raw_STUDCOMP` record,
 #' highest subject number first. Subjects enrolled after `endDate` or already
 #' withdrawn are skipped. Rows left without a candidate keep their subject and
-#' date. No RNG draws are made.
+#' date. Any "Withdrew Consent" subject still without a withdrawal gets an
+#' appended row, so `Raw_STUDCOMP` reasons always have a supporting record. No
+#' RNG draws are made.
 #'
 #' @param consents A `Raw_Consents` frame with `subjid` and a Date `cons_dt`,
 #'   or `NULL`.
@@ -76,8 +78,8 @@ cons_dt <- function(n, startDate, ...) {
 #' @param endDate Snapshot date.
 #' @param n_previous Number of leading rows carried over from the previous
 #'   snapshot; they are left unchanged.
-#' @returns `consents` with re-assigned rows, or unchanged when it cannot be
-#'   aligned.
+#' @returns `consents` with re-assigned and appended rows, or unchanged when
+#'   it cannot be aligned.
 #' @keywords internal
 #' @noRd
 apply_consent_withdrawals <- function(
@@ -89,7 +91,7 @@ apply_consent_withdrawals <- function(
 ) {
   enrl_col <- intersect(c("drv_enrollment_dt", "enrolldt"), names(subj))
   if (
-    is.null(consents) || nrow(consents) <= n_previous ||
+    is.null(consents) || nrow(consents) == 0 ||
       !all(c("subjid", "cons_dt") %in% names(consents)) ||
       !inherits(consents$cons_dt, "Date") ||
       is.null(subj) || length(enrl_col) == 0 ||
@@ -116,12 +118,22 @@ apply_consent_withdrawals <- function(
   rest <- rest[order(num_id(rest), decreasing = TRUE)]
   pool <- setdiff(c(first, rest), taken)
 
-  for (i in seq.int(n_previous + 1L, nrow(consents))) {
-    if (length(pool) == 0) {
-      break
-    }
-    consents$subjid[[i]] <- pool[[1]]
-    pool <- pool[-1]
+  new_rows <- seq_len(max(0L, nrow(consents) - n_previous)) + n_previous
+  n_assign <- min(length(new_rows), length(pool))
+  ids <- pool[seq_len(n_assign)]
+  rows <- new_rows[seq_len(n_assign)]
+  uncovered <- setdiff(first, c(taken, ids))
+  if (length(uncovered) > 0) {
+    extra <- consents[rep(nrow(consents), length(uncovered)), , drop = FALSE]
+    consents <- dplyr::bind_rows(consents, extra)
+    rownames(consents) <- NULL
+    ids <- c(ids, uncovered)
+    rows <- c(rows, nrow(consents) - length(uncovered) + seq_along(uncovered))
+  }
+
+  for (k in seq_along(ids)) {
+    i <- rows[[k]]
+    consents$subjid[[i]] <- ids[[k]]
     hit <- match(consents$subjid[[i]], subj_id)
     avail <- as.integer(endDate - enrl_dt[[hit]]) + 1L
     id <- num_id(consents$subjid[[i]])

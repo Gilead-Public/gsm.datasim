@@ -77,6 +77,24 @@ test_that("Raw_Consents returns previous data unchanged when the target count is
   expect_identical(again, first)
 })
 
+test_that("Raw_Consents returns previous data when it already exceeds the target count (#617)", {
+  set.seed(6632)
+  data <- make_consents_data()
+  spec <- make_consents_spec()
+  start_date <- as.Date("2012-01-01")
+
+  first <- Raw_Consents(data, list(), spec, start_date, n = 4)
+  again <- Raw_Consents(
+    data,
+    previous_data = list(Raw_Consents = first),
+    spec = spec,
+    startDate = start_date,
+    n = 2
+  )
+
+  expect_identical(again, first)
+})
+
 test_that("Raw_Consents renames columns per source_col in the spec", {
   set.seed(6632)
   spec <- make_consents_spec()
@@ -147,6 +165,25 @@ test_that("apply_consent_withdrawals leaves carried-over rows and unmatched rows
   expect_true(all(res$cons_dt[res$subjid == "S006"] == as.Date("2012-01-01")))
 })
 
+test_that("apply_consent_withdrawals adds a withdrawal for each uncovered Withdrew Consent subject (#617)", {
+  d <- make_withdrawal_data()
+  end <- as.Date("2012-03-31")
+  d$studcomp$compreas[1] <- "Withdrew Consent"
+
+  # One new row for two Withdrew Consent subjects: the second is appended.
+  res <- apply_consent_withdrawals(d$consents[1:2, ], d$subj, d$studcomp, end, n_previous = 1)
+  expect_equal(res$subjid, c("S006", "S002", "S004"))
+  expect_equal(res[3, c("studyid", "constype", "conscat")], d$consents[2, c("studyid", "constype", "conscat")], ignore_attr = TRUE)
+  expect_true(res$cons_dt[3] >= as.Date("2012-01-16") && res$cons_dt[3] <= end)
+
+  # No new rows: uncovered subjects are still appended, carried-over ones kept.
+  res <- apply_consent_withdrawals(d$consents[1:2, ], d$subj, d$studcomp, end, n_previous = 2)
+  expect_equal(res$subjid, c("S006", "S001", "S002", "S004"))
+  expect_equal(res[1:2, ], d$consents[1:2, ])
+  # Already withdrawn subjects are not appended again.
+  expect_identical(apply_consent_withdrawals(res, d$subj, d$studcomp, end, n_previous = 4), res)
+})
+
 test_that("apply_consent_withdrawals is RNG-free and passes through unusable input (#617)", {
   d <- make_withdrawal_data()
   end <- as.Date("2012-03-31")
@@ -181,11 +218,19 @@ test_that("Consents generation does not shift other domains and yields consisten
   ))
 
   last <- with[[3]]
+  # Only the disposition fields that Consents feeds may differ.
+  drop <- c("drv_withdrawn_dt", "drv_study_disposition")
   for (d in names(without[[3]])) {
-    expect_identical(last[[d]], without[[3]][[d]], info = d)
+    a <- last[[d]]
+    b <- without[[3]][[d]]
+    if (d == "Raw_SUBJ") {
+      a <- a[setdiff(names(a), drop)]
+      b <- b[setdiff(names(b), drop)]
+    }
+    expect_identical(a, b, info = d)
   }
   cons <- last$Raw_Consents
-  expect_equal(nrow(cons), ceiling(150 / 75))
+  expect_gte(nrow(cons), ceiling(150 / 75))
   subj <- last$Raw_SUBJ[match(cons$subjid, last$Raw_SUBJ$subjid), ]
   expect_true(all(subj$enrollyn == "Y"))
   enrl_col <- intersect(c("drv_enrollment_dt", "enrolldt"), names(subj))[1]
