@@ -1,5 +1,14 @@
 # gsm.datasim (in development)
 
+- Added deterministic ActionLog simulators and source-neutral `AllRiskSignals`
+  and `Actions` domains for workflow and report testing (#134).
+- Added `simulate_action_log_reviews()` to generate reproducible review
+  scenarios for action-aware Site Risk Score examples (#134).
+- Aligned simulated ActionLog records with grail's source-neutral reporting
+  schema (#134).
+- `build_testdata_bundle()` skips metric workflows whose spec needs an input
+  that no mapping produces, such as gsm.kri's ActionLog-based `srs0002`, so
+  bundles can be built with packages that include them (#134).
 - Both raw-data generation paths now add upstream study disposition fields on
   every snapshot, including unenrolled participants. The simulation follows the
   draft gsm.roadmap#61 date-precedence examples without defining metric
@@ -19,13 +28,6 @@ This minor release makes gsm.datasim the source of the shared gsm test data: it 
   several or no qualifying fatal AEs, related, not related and missing
   relatedness, plus a fatal AE on a participant with no death record (#142).
 
-- Added deterministic ActionLog simulators and source-neutral `AllRiskSignals`
-  and `Actions` domains for workflow and report testing (#134).
-- Added `simulate_action_log_reviews()` to generate reproducible review
-  scenarios for action-aware Site Risk Score examples (#134).
-- Aligned simulated ActionLog records with grail's source-neutral reporting
-  schema (#134).
-
 # gsm.datasim v2.1.0
 
 This minor release adds simulated data for the IP Compliance (IP non-starters and premature treatment discontinuation) and Repeat Measurements analytics, and keeps longitudinal snapshots consistent from one snapshot to the next.
@@ -42,11 +44,6 @@ This minor release adds simulated data for the IP Compliance (IP non-starters an
   premature treatment discontinuation scenarios, with more realistic dosing
   timelines and study completion records consistent with each subject's status
   (#122, #140, #157, #138, #173).
-
-- `Raw_SUBJ` carries six simulated `drv_*` IP non-starter fields
-  (`drv_enrollment_dt`, `drv_ip_dosed`, `drv_ip_first_dose_dt`,
-  `drv_enrl_first_dose_days`, `drv_days_lapsed_since_enrl`,
-  `drv_ip_nonstarter_status`), matching the upstream Stride contract (#140).
 
 ## Bug Fixes
 
