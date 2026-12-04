@@ -30,6 +30,9 @@
 #'     vitals must then be among them), else the vitals the domain names, else
 #'     the top-level `vVitals`, else all eight. `vVitals` cannot be set inside
 #'     a vital.
+#' @param death_rate Expected share of participants with a `Raw_Death`
+#'   record, a single number between 0 and 1. The default, `1 / 85`, keeps the
+#'   historical death volume; raise it to populate death-based breakdowns.
 #'
 #' @return A list containing study configuration
 #' @examples
@@ -46,8 +49,10 @@ create_study_config <- function(
   reporting_package = NULL,
   reporting_workflows = NULL,
   outlier_intensity = 1,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
+  .validate_death_rate(death_rate)
   config <- list(
     study_params = list(
       study_id = study_id,
@@ -58,7 +63,8 @@ create_study_config <- function(
       reporting_package = reporting_package,
       reporting_workflows = reporting_workflows,
       outlier_intensity = outlier_intensity,
-      risk_profile = risk_profile
+      risk_profile = risk_profile,
+      death_rate = death_rate
     ),
     temporal_config = list(
       start_date = as.Date("2023-01-01"),
@@ -261,6 +267,9 @@ validate_study_config <- function(config) {
   # Resolving validates; the resolved profile is discarded here because the
   # generator resolves again from the stored config.
   .validate_risk_profile(config$study_params$risk_profile)
+  if (!is.null(config$study_params$death_rate)) {
+    .validate_death_rate(config$study_params$death_rate)
+  }
 
   return(TRUE)
 }

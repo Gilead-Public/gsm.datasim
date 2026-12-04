@@ -95,3 +95,29 @@ test_that("workflow-driven generation also adds disposition fields (#169)", {
     apply_disposition_derivations(data, as.Date("2026-01-29"))
   )
 })
+
+test_that("a simulated study produces every study disposition category (#617)", {
+  skip_if_not_installed("gsm.mapping")
+  withr::local_seed(1)
+  study <- suppressMessages(suppressWarnings(create_longitudinal_study(
+    study_id = "D", participants = 300, sites = 10, snapshots = 3,
+    interval = "1 month",
+    domains = c(
+      "SUBJ", "ENROLL", "STUDCOMP", "Consents", "Death", "AE", "VISIT",
+      "SDRGCOMP"
+    ),
+    run_analytics = FALSE, run_reporting = FALSE
+  )))
+
+  last <- study$raw_data[[length(study$raw_data)]]
+  disposition <- last$Raw_SUBJ$drv_study_disposition
+  expect_setequal(unique(disposition), c(
+    "Withdrawal by Participant", "Lost to Follow-Up",
+    "Study Discontinuation: Other", "Death", "Study Completion", "Ongoing",
+    "Screen Failure"
+  ))
+  # Every STUDCOMP death reason is backed by a death record.
+  died <- last$Raw_STUDCOMP$subjid[last$Raw_STUDCOMP$compreas %in% "Death"]
+  enrolled <- last$Raw_SUBJ$subjid[last$Raw_SUBJ$enrollyn %in% "Y"]
+  expect_true(all(intersect(died, enrolled) %in% last$Raw_Death$subjid))
+})

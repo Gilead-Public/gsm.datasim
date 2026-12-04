@@ -7,8 +7,11 @@
 #'   (re-validated).
 #'
 #' @returns A list with elements `seed`, `study_id`, `participants`, `sites`,
-#'   `snapshots`, `interval`, `snapshot_dates` (`Date`), `domains`, and
-#'   `extra_mappings`.
+#'   `snapshots`, `interval`, `snapshot_dates` (`Date`), `domains`,
+#'   `extra_mappings`, and `raw_domains`. `raw_domains` are simulated with
+#'   `domains` but have no mapping workflow run, for raw inputs (such as
+#'   `Consents`, whose mapping needs gsm.endpoints) that only feed simulated
+#'   derivations.
 #'
 #' @examples
 #' cfg <- read_testdata_config()
@@ -33,7 +36,15 @@ read_testdata_config <- function(
     config$snapshots,
     config$domains
   )
-  config[c(.config_required_fields, "extra_mappings")]
+  if (length(config$raw_domains)) {
+    validate_study_inputs(
+      config$participants,
+      config$sites,
+      config$snapshots,
+      config$raw_domains
+    )
+  }
+  config[c(.config_required_fields, "extra_mappings", "raw_domains")]
 }
 
 .config_required_fields <- c(
@@ -90,8 +101,9 @@ read_testdata_config <- function(
 
 #' Normalize bundle config types
 #'
-#' Coerces `snapshot_dates` to `Date` and `domains`/`extra_mappings` to
-#' character (`extra_mappings` defaults to empty).
+#' Coerces `snapshot_dates` to `Date` and `domains`/`extra_mappings`/
+#' `raw_domains` to character (`extra_mappings` and `raw_domains` default to
+#' empty).
 #'
 #' @param config A config list.
 #' @returns The normalized config.
@@ -101,6 +113,9 @@ read_testdata_config <- function(
   config$domains <- as.character(unlist(config$domains))
   config$extra_mappings <- as.character(unlist(
     config$extra_mappings %||% character()
+  ))
+  config$raw_domains <- as.character(unlist(
+    config$raw_domains %||% character()
   ))
   config
 }
