@@ -280,6 +280,7 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       data$Raw_IE <- data$Raw_IE %>%
         dplyr::slice_sample(n = round(participant_count / 3)) %>%
         dplyr::filter(!(subjid %in% unenrolled))
+      data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
     }
     if ("Raw_Randomization" %in% names(data)) {
       data$Raw_Randomization <- data$Raw_Randomization %>%

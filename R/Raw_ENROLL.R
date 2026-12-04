@@ -74,24 +74,46 @@ subject_to_enrollment <- function(n, data, previous_data, ...) {
 
 # Provisional screen failure reasons for `sfreas`, matching raw+
 # `gsm_crf_medidata_enroll.sfreas`, until the raw+ codelist is pulled (#215).
+# raw+ leaves `sfreas` blank for I/E failures; their reason is in `Raw_IE`.
 .sfreas_values <- c(
-  "Inclusion/Exclusion criteria not met",
   "Withdrew consent",
   "Lost to follow-up",
   "Other"
 )
 
+#' Bucket a screen failure's reason from its subject ID
+#'
+#' Buckets the numeric part of `subjid` without RNG draws, so a subject keeps
+#' its reason across snapshots. Of 20 buckets, 10 are I/E failures (`"I/E"`),
+#' 4 withdrew consent, 3 other, 2 lost to follow-up, and 1 is `NA` (reason not
+#' recorded).
+#'
+#' @param subjid Subject IDs.
+#' @returns A character vector of `"I/E"`, an `.sfreas_values` entry, or `NA`.
+#' @keywords internal
+#' @noRd
+screen_failure_reason <- function(subjid) {
+  id <- suppressWarnings(as.integer(gsub("\\D", "", subjid)))
+  bucket <- (id %/% 7L) %% 20L
+  c(
+    rep("I/E", 10),
+    rep(.sfreas_values[[1]], 4),
+    rep(.sfreas_values[[3]], 3),
+    rep(.sfreas_values[[2]], 2),
+    NA_character_
+  )[bucket + 1L]
+}
+
 #' Derive the screen failure reason
 #'
-#' Sets `sfreas` on screen failures (`enrollyn == "N"`) and leaves it `NA` for
-#' everyone else. The reason is bucketed from the numeric part of `subjid`
-#' without RNG draws, so a subject keeps its reason across snapshots. Of 20
-#' buckets, 10 go to I/E criteria not met, 4 to withdrew consent, 3 to other,
-#' 2 to lost to follow-up, and 1 stays `NA` so consumers see unrecorded
-#' reasons.
+#' Sets `sfreas` on screen failures (`enrollyn == "N"`) from
+#' [screen_failure_reason()] and leaves it `NA` for everyone else. As in raw+,
+#' I/E failures keep a blank `sfreas`; [apply_ie_screen_failures()] gives them
+#' a violated criterion in `Raw_IE`.
 #'
 #' @param df A `Raw_ENROLL` frame, or `NULL`.
-#' @param spec The `Raw_ENROLL` spec, used to find a renamed `enrollyn`.
+#' @param spec The `Raw_ENROLL` spec, used to find renamed `enrollyn` and
+#'   `sfreas` columns.
 #' @returns `df` with `sfreas`, or `df` unchanged when it has no `enrollyn`.
 #' @keywords internal
 #' @noRd
@@ -100,26 +122,82 @@ apply_sfreas <- function(df, spec = NULL) {
   if (is.null(enrollyn_col)) {
     enrollyn_col <- "enrollyn"
   }
+  sfreas_col <- spec$sfreas$source_col
+  if (is.null(sfreas_col)) {
+    sfreas_col <- spec$sf_reason$source_col
+  }
+  if (is.null(sfreas_col)) {
+    sfreas_col <- "sfreas"
+  }
   if (is.null(df) || !all(c("subjid", enrollyn_col) %in% names(df))) {
     return(df)
   }
 
-  id <- suppressWarnings(as.integer(gsub("\\D", "", df$subjid)))
-  bucket <- (id %/% 7L) %% 20L
-  reason <- c(
-    rep(.sfreas_values[[1]], 10),
-    rep(.sfreas_values[[2]], 4),
-    rep(.sfreas_values[[4]], 3),
-    rep(.sfreas_values[[3]], 2),
-    NA_character_
-  )[bucket + 1L]
+  reason <- screen_failure_reason(df$subjid)
+  reason[reason %in% "I/E"] <- NA_character_
 
-  sfreas_col <- spec$sfreas$source_col
-  if (is.null(sfreas_col)) {
-    sfreas_col <- "sfreas"
-  }
-  df[[sfreas_col]] <- dplyr::if_else(df[[enrollyn_col]] %in% "N", reason, NA_character_)
+  df[[sfreas_col]] <- dplyr::if_else(
+    df[[enrollyn_col]] %in% "N",
+    reason,
+    NA_character_
+  )
   df
+}
+
+#' Give I/E screen failures a violated criterion in `Raw_IE`
+#'
+#' raw+ leaves `sfreas` blank when a participant fails screening on I/E
+#' criteria, so the reason has to come from `Raw_IE`. For each screen failure
+#' that [screen_failure_reason()] buckets as `"I/E"` and that has no violated
+#' criterion yet, this appends one row: a failed inclusion criterion
+#' (`ieorres = "No"`) for even subject numbers and a met exclusion criterion
+#' (`ieorres = "Yes"`) for odd ones. No RNG draws are made.
+#'
+#' @param ie A `Raw_IE` frame with `subjid`, `ietestcd` and `ieorres`, or
+#'   `NULL`.
+#' @param enroll The snapshot's `Raw_ENROLL` with `subjid` and `enrollyn`.
+#' @returns `ie` with appended rows, or unchanged when either frame lacks the
+#'   needed columns.
+#' @keywords internal
+#' @noRd
+apply_ie_screen_failures <- function(ie, enroll) {
+  if (
+    is.null(ie) || is.null(enroll) ||
+      !all(c("subjid", "ietestcd", "ieorres") %in% names(ie)) ||
+      !all(c("subjid", "enrollyn") %in% names(enroll))
+  ) {
+    return(ie)
+  }
+
+  violated <- ie$subjid[
+    (grepl("inc", ie$ietestcd, ignore.case = TRUE) & ie$ieorres %in% "No") |
+      (grepl("exc", ie$ietestcd, ignore.case = TRUE) & ie$ieorres %in% "Yes")
+  ]
+  sf <- enroll[enroll$enrollyn %in% "N", , drop = FALSE]
+  ids <- unique(as.character(sf$subjid[screen_failure_reason(sf$subjid) %in% "I/E"]))
+  ids <- setdiff(ids, violated)
+  if (length(ids) == 0) {
+    return(ie)
+  }
+
+  num <- suppressWarnings(as.integer(gsub("\\D", "", ids)))
+  num[is.na(num)] <- 0L
+  inclusion <- num %% 2L == 0L
+  k <- num %% 10L + 1L
+  studyid <- if ("studyid" %in% names(sf)) sf$studyid[match(ids, sf$subjid)] else NA_character_
+  new_rows <- data.frame(
+    studyid = studyid,
+    subjid = ids,
+    tiver = "A1",
+    ietestcd = ifelse(inclusion, paste0("incl", k), paste0("excl", k)),
+    ietest = ifelse(inclusion, paste("Inclusion", k), paste("Exclusion", k)),
+    ieorres = ifelse(inclusion, "No", "Yes"),
+    iecat = ifelse(inclusion, "Inclusion", "Exclusion")
+  )
+  new_rows <- new_rows[intersect(names(new_rows), names(ie))]
+  out <- dplyr::bind_rows(ie, new_rows)
+  rownames(out) <- NULL
+  out
 }
 
 #' Placeholder generators for the screen failure reason
