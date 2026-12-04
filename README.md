@@ -263,3 +263,4 @@ cat("Registry-backed domains:", paste(names(registry), collapse = ", "), "\n")
 
 Domains not yet in the registry are handled by a legacy dispatcher and
 can be migrated incrementally.
+
