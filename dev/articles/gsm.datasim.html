@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gsm.datasim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,14 +29,26 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="active nav-item dropdown">
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/domain-registry.html">Understanding the Domain Registry</a></li>
-    <li><a class="dropdown-item" href="../articles/study-setup.html">Setting up Clinical Studies with gsm.datasim</a></li>
+    <li><a class="dropdown-item" href="../articles/testdata-bundles.html">Test data bundles</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-ecosystem" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Ecosystem</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-ecosystem">
+<li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.core/">gsm.core</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.mapping/">gsm.mapping</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.kri/">gsm.kri</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.qtl/">gsm.qtl</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.reporting/">gsm.reporting</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.vizr/">gsm.vizr</a></li>
+    <li><a class="dropdown-item" href="https://gilead-public.github.io/gsm.datasim/">gsm.datasim</a></li>
+  </ul>
+</li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
@@ -70,8 +82,8 @@
       <h1>Setting up Clinical Studies with gsm.datasim</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/Gilead-Public/gsm.datasim/blob/dev/vignettes/study-setup.Rmd" class="external-link"><code>vignettes/study-setup.Rmd</code></a></small>
-      <div class="d-none name"><code>study-setup.Rmd</code></div>
+      <small class="dont-index">Source: <a href="https://github.com/Gilead-Public/gsm.datasim/blob/dev/vignettes/gsm.datasim.Rmd" class="external-link"><code>vignettes/gsm.datasim.Rmd</code></a></small>
+      <div class="d-none name"><code>gsm.datasim.Rmd</code></div>
     </div>
 
     
@@ -86,6 +98,10 @@ framework for generating synthetic clinical trial data. This vignette
 demonstrates how to set up both single snapshot and longitudinal
 studies, covering the key functions and configuration options
 available.</p>
+<p>gsm.datasim also builds the shared test data that other gsm packages
+load as <code><a href="https://gilead-public.github.io/gsm.core/reference/lSource.html" class="external-link">gsm.core::lSource</a></code>, <code>reporting*</code> and
+<code>analytics*</code>. See the <a href="https://gilead-public.github.io/gsm.datasim/articles/testdata-bundles.html">Test
+data bundles</a> article for how that data is built and published.</p>
 <div class="section level3">
 <h3 id="overview-of-study-types">Overview of Study Types<a class="anchor" aria-label="anchor" href="#overview-of-study-types"></a>
 </h3>

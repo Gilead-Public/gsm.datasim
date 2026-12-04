@@ -12,6 +12,13 @@ generating synthetic clinical trial data. This vignette demonstrates how
 to set up both single snapshot and longitudinal studies, covering the
 key functions and configuration options available.
 
+gsm.datasim also builds the shared test data that other gsm packages
+load as
+[`gsm.core::lSource`](https://gilead-public.github.io/gsm.core/reference/lSource.html),
+`reporting*` and `analytics*`. See the [Test data
+bundles](https://gilead-public.github.io/gsm.datasim/articles/testdata-bundles.html)
+article for how that data is built and published.
+
 ### Overview of Study Types
 
 The package supports two main types of studies:
