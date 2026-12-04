@@ -75,11 +75,22 @@ runs:
         ENABLED: ${{ inputs.enabled }}
         NEEDED: ${{ steps.needs.outputs.needed }}
         CALLER: ${{ github.event.repository.name }}
+        CALLER_REPO: ${{ github.repository }}
+        REPO: ${{ inputs.repo }}
+        HAS_APP: ${{ inputs.app-id != '' && inputs.app-private-key != '' }}
         INDEX_BRANCH: ${{ inputs.index-branch }}
       run: |
         if [ "$GO" = "true" ] && [ "$ENABLED" = "auto" ] && [ "$NEEDED" != "true" ]; then
           echo "Test data build not dispatched: \`$CALLER\` is not a test data input (not in $INDEX_BRANCH packages.json)." |
             tee -a "$GITHUB_STEP_SUMMARY"
+          GO=false
+        fi
+        # Without app credentials, only REPO's own token can dispatch there.
+        # Skip rather than fail: REPO's testdata-schedule workflow builds every
+        # input package's dev/main head that index.json doesn't have yet.
+        if [ "$GO" = "true" ] && [ "$HAS_APP" != "true" ] && [ "${CALLER_REPO,,}" != "${REPO,,}" ]; then
+          echo "::notice::No app credentials to dispatch a test data build in $REPO; its scheduled build (testdata-schedule.yaml) will build this branch's head."
+          echo "Test data build not dispatched: no app credentials; $REPO's scheduled build will pick up this branch's head." >> "$GITHUB_STEP_SUMMARY"
           GO=false
         fi
         echo "go=$GO" >> "$GITHUB_OUTPUT"

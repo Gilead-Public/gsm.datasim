@@ -1,8 +1,8 @@
 name: "Wait for index"
-description: "Polls index.json on gsm.datasim's data-index branch until a build lists a package at a given remote_sha, e.g. after a merge to dev/main. Outputs the build's tag and fingerprint, and can download the bundle and export GSM_TESTDATA_SNAPSHOT."
+description: "Polls index.json on gsm.datasim's data-index branch until a build lists a package at a given remote_sha, e.g. after a merge to dev/main. Outputs the build's tag and fingerprint, and can download the bundle and export GSM_TESTDATA_SNAPSHOT. With on-superseded: skip, stops waiting once a newer commit replaces sha on its branch, since only branch heads are guaranteed a build."
 inputs:
   token:
-    description: "Token used to download release assets."
+    description: "Token used to download release assets and read the caller's branch head."
     default: ${{ github.token }}
   package:
     description: "Package (repo) name to look for."
@@ -34,10 +34,25 @@ inputs:
   caller-workflow:
     description: "Workflow in the calling repo that dispatches the build (the testdata.yaml template). Unless blank, skip with a warning if the caller repo lacks it at github.sha, so a shared workflow never waits for a build that is never dispatched."
     default: "testdata.yaml"
+  on-superseded:
+    description: "'wait' (keep waiting until timeout) or 'skip': once branch's head is a newer commit than sha, stop waiting, succeed with output superseded: true, and export GSM_TESTDATA_SUPERSEDED=true so later steps can skip. A build already recorded for sha is still used."
+    default: "wait"
+  package-repo:
+    description: "Repository of the package, whose branch head is checked for on-superseded."
+    default: ${{ github.repository }}
+  branch:
+    description: "Branch whose head is checked for on-superseded."
+    default: ${{ github.ref_name }}
+  superseded-interval:
+    description: "Seconds between branch head checks for on-superseded (kept well above interval to spare the API rate limit)."
+    default: "300"
 outputs:
   waited:
     description: "'true' if a build was waited for; 'false' if skipped because the caller lacks caller-workflow."
     value: ${{ steps.gate.outputs.go }}
+  superseded:
+    description: "'true' if waiting stopped because a newer commit replaced sha (on-superseded: skip)."
+    value: ${{ steps.poll.outputs.superseded || 'false' }}
   tag:
     description: "Release tag holding the bundle."
     value: ${{ steps.poll.outputs.tag }}
@@ -75,6 +90,7 @@ runs:
       id: poll
       shell: bash
       env:
+        GH_TOKEN: ${{ inputs.token }}
         PACKAGE: ${{ inputs.package }}
         SHA: ${{ inputs.sha }}
         REPO: ${{ inputs.repo }}
@@ -82,18 +98,60 @@ runs:
         RUNS: ${{ github.server_url }}/${{ inputs.repo }}/actions/workflows/${{ inputs.workflow }}
         INTERVAL: ${{ inputs.interval }}
         TIMEOUT: ${{ inputs.timeout }}
+        ON_SUPERSEDED: ${{ inputs.on-superseded }}
+        PACKAGE_REPO: ${{ inputs.package-repo }}
+        BRANCH: ${{ inputs.branch }}
+        SUPERSEDED_INTERVAL: ${{ inputs.superseded-interval }}
       run: |
+        case "$ON_SUPERSEDED" in
+          wait|skip) ;;
+          *) echo "::error::on-superseded must be wait or skip (got '$ON_SUPERSEDED')."; exit 1 ;;
+        esac
+        # Prints the newer head if sha is no longer BRANCH's head. Any API
+        # error counts as not superseded, so the wait continues.
+        # Each call is bounded by the remaining budget, like the index request.
+        newer_head() {
+          local head status left
+          left=$((deadline - SECONDS)); [ "$left" -lt 1 ] && return 1
+          head=$(timeout "$left" gh api "repos/$PACKAGE_REPO/commits/$BRANCH" --jq .sha 2>/dev/null) || return 1
+          [ -n "$head" ] && [ "$head" != "$SHA" ] || return 1
+          # ahead: head descends from sha. diverged: sha was force-pushed away.
+          # Either way, no build of the branch head will record sha.
+          left=$((deadline - SECONDS)); [ "$left" -lt 1 ] && return 1
+          status=$(timeout "$left" gh api "repos/$PACKAGE_REPO/compare/$SHA...$head" --jq .status 2>/dev/null) || return 1
+          case "$status" in ahead|diverged) echo "$head" ;; *) return 1 ;; esac
+        }
         deadline=$((SECONDS + TIMEOUT))
+        next_head_check=$SECONDS
         while :; do
           # Bound each request by the remaining budget so a stalled connection
           # can't outlive the timeout; one last check runs at the deadline.
           left=$((deadline - SECONDS)); [ "$left" -lt 1 ] && left=1
           # Cache-bust: raw.githubusercontent.com caches for up to ~5 minutes.
-          build=$(curl -fsSL --connect-timeout 10 --max-time "$left" "$URL?t=$(date +%s)" 2>/dev/null | jq -c '
-            [.builds[] | select(any(.packages[];
-              .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA))]
-            | first | select(.) | {tag, fingerprint}' 2>/dev/null || true)
+          # indexed=true only when index.json was fetched and parsed, so a
+          # failed lookup is retried rather than treated as "no build".
+          indexed=false
+          build=""
+          if index=$(curl -fsSL --connect-timeout 10 --max-time "$left" "$URL?t=$(date +%s)" 2>/dev/null) &&
+            build=$(jq -ce '
+              [.builds[] | select(any(.packages[];
+                .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA))]
+              | first // "" | if . == "" then . else {tag, fingerprint} end' <<< "$index" 2>/dev/null); then
+            indexed=true
+            [ "$build" = '""' ] && build=""
+          fi
           [ -n "$build" ] && break
+          if [ "$ON_SUPERSEDED" = "skip" ] && [ -n "$BRANCH" ] && [ "$indexed" = "true" ] &&
+            [ "$SECONDS" -lt "$deadline" ] && [ "$SECONDS" -ge "$next_head_check" ]; then
+            next_head_check=$((SECONDS + SUPERSEDED_INTERVAL))
+            if head=$(newer_head); then
+              echo "::notice::$PACKAGE@$SHA was superseded on $BRANCH by $head, which gets its own test data build; skipping the steps that need test data for this commit."
+              echo "superseded=true" >> "$GITHUB_OUTPUT"
+              echo "GSM_TESTDATA_SUPERSEDED=true" >> "$GITHUB_ENV"
+              echo "Test data for \`$PACKAGE@$SHA\`: skipped; superseded on \`$BRANCH\` by \`$head\`." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
           if [ "$SECONDS" -ge "$deadline" ]; then
             echo "::error::No build of $PACKAGE@$SHA appeared in $URL within ${TIMEOUT}s. See $RUNS"
             exit 1
@@ -108,7 +166,7 @@ runs:
         echo "fingerprint=$(jq -r .fingerprint <<< "$build")" >> "$GITHUB_OUTPUT"
         echo "Test data for \`$PACKAGE@$SHA\`: [$tag]($GITHUB_SERVER_URL/$REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
     - name: Download bundle
-      if: steps.gate.outputs.go == 'true' && inputs.download == 'true'
+      if: steps.gate.outputs.go == 'true' && inputs.download == 'true' && steps.poll.outputs.superseded != 'true'
       id: download
       shell: bash
       env:
