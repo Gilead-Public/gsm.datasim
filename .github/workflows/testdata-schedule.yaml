@@ -1,0 +1,82 @@
+# name: testdata-schedule.yaml
+# version: 0.1.0
+# Description: Dispatch testdata-build.yaml for the dev/main head of every test
+#   data input package (packages.json on data-index) that index.json doesn't
+#   record yet. Repos without the app credentials that let trigger-build
+#   dispatch builds rely on this; for the rest it's a backstop. Uses only this
+#   repo's GITHUB_TOKEN. wait-for-index (actions branch) waits for these builds
+#   and stops early, without failing, for commits a newer merge replaced.
+name: testdata-schedule
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+# One sweep at a time; a pending sweep replaced by a newer one loses nothing.
+concurrency:
+  group: testdata-schedule
+  cancel-in-progress: false
+permissions:
+  # write: Required to dispatch (and list) testdata-build.yaml runs.
+  actions: write
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch builds for unbuilt branch heads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          WORKFLOW: testdata-build.yaml
+          INDEX: https://raw.githubusercontent.com/${{ github.repository }}/data-index
+          CALLER_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          t=$(date +%s)
+          packages=$(curl -fsSL "$INDEX/packages.json?t=$t" | jq -r '.packages[]')
+          curl -fsSL "$INDEX/index.json?t=$t" > "$RUNNER_TEMP/index.json"
+          # Recent builds by run-name ("testdata-build <owner>/<repo>@<sha> (...)").
+          gh run list -R "$REPO" -w "$WORKFLOW" -L 200 \
+            --json displayTitle,status,conclusion,url > "$RUNNER_TEMP/runs.json"
+          echo "## Scheduled test data builds" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Package | Branch | Head | Action |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          row() { echo "| $1 | $2 | \`${3:0:7}\` | $4 |" >> "$GITHUB_STEP_SUMMARY"; }
+          for pkg in $packages; do
+            for branch in dev main; do
+              if ! sha=$(gh api "repos/$OWNER/$pkg/commits/$branch" --jq .sha 2>/dev/null); then
+                echo "No $branch branch in $OWNER/$pkg; skipping."
+                continue
+              fi
+              if PACKAGE="$pkg" SHA="$sha" jq -e 'any(.builds[].packages[];
+                  .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' \
+                  "$RUNNER_TEMP/index.json" > /dev/null; then
+                continue
+              fi
+              # Matches trigger-build's triggered_by, so app-dispatched builds
+              # count too. A failed build isn't retried on every sweep; rerun it
+              # (or dispatch testdata-build) by hand.
+              trig="$OWNER/$pkg@$sha"
+              prior=$(TRIG="testdata-build $trig " jq -r '
+                map(select(.displayTitle | startswith($ENV.TRIG))
+                    | select(.conclusion != "cancelled"))
+                | first | select(.) | "\(.status) \(.conclusion) \(.url)"' "$RUNNER_TEMP/runs.json")
+              if [ -n "$prior" ]; then
+                read -r status conclusion url <<< "$prior"
+                if [ "$status" = "completed" ] && [ "$conclusion" != "success" ]; then
+                  echo "::warning::The build of $trig on $branch ended '$conclusion' ($url); not retrying automatically."
+                  row "$pkg" "$branch" "$sha" "previous build $conclusion: $url"
+                else
+                  row "$pkg" "$branch" "$sha" "build $status: $url"
+                fi
+                continue
+              fi
+              gh workflow run "$WORKFLOW" -R "$REPO" --ref "$branch" \
+                -f triggered_by="$trig" -f caller_run="$CALLER_RUN"
+              echo "Dispatched $WORKFLOW at $branch for $trig."
+              row "$pkg" "$branch" "$sha" "dispatched"
+            done
+          done

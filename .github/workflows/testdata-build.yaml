@@ -1,9 +1,11 @@
 # name: testdata-build.yaml
-# version: 0.4.0
+# version: 0.5.0
 # Description: Build the shared gsm test data bundle, create a data-<fp12>
 #   pre-release when the data is new, and record the build on the data-index
 #   branch. Dispatched at dev or main by the testdata.yaml caller (see the
-#   actions branch) in any gsm repo. See the README on data-index.
+#   actions branch) in any gsm repo, or by testdata-schedule.yaml for branch
+#   heads not built yet. The triggering package is installed at its
+#   triggered_by commit. See the README on data-index.
 name: testdata-build
 # trigger-build on the actions branch finds the run by this title; keep in sync.
 run-name: testdata-build ${{ inputs.triggered_by }} (${{ inputs.caller_run }})
@@ -46,6 +48,27 @@ jobs:
           token: ${{ steps.token.outputs.token }}
           use-public-rspm: true
           extra-packages: ''
+      # Build with the triggering package at the merged commit (overriding
+      # the version gsm.datasim's Remotes install), so index.json records that
+      # commit and wait-for-index in the triggering repo finds it.
+      - name: Resolve triggering package
+        id: trigger
+        shell: bash
+        env:
+          TRIGGERED_BY: ${{ inputs.triggered_by }}
+          SELF: ${{ github.repository }}
+        run: |
+          extra=""
+          if [[ "$TRIGGERED_BY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$ ]]; then
+            repo=${TRIGGERED_BY%@*}
+            # gsm.datasim itself is already installed at github.sha.
+            if [ "${repo,,}" != "${SELF,,}" ]; then
+              extra="github::$TRIGGERED_BY"
+            fi
+          else
+            echo "::notice::triggered_by '$TRIGGERED_BY' isn't <owner>/<repo>@<40-char sha>; building with gsm.datasim's Remotes only."
+          fi
+          echo "extra=$extra" >> "$GITHUB_OUTPUT"
       - name: Build bundle
         id: build
         uses: gilead-public/gsm.datasim/build-bundle@actions
@@ -53,6 +76,7 @@ jobs:
           token: ${{ steps.token.outputs.token }}
           repo: ${{ github.repository }}
           ref: ${{ github.sha }}
+          extra-packages: ${{ steps.trigger.outputs.extra }}
       - name: Publish bundle
         uses: gilead-public/gsm.datasim/publish-bundle@actions
         with:
