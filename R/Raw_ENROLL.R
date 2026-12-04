@@ -114,7 +114,11 @@ apply_sfreas <- function(df, spec = NULL) {
     NA_character_
   )[bucket + 1L]
 
-  df$sfreas <- dplyr::if_else(df[[enrollyn_col]] %in% "N", reason, NA_character_)
+  sfreas_col <- spec$sfreas$source_col
+  if (is.null(sfreas_col)) {
+    sfreas_col <- "sfreas"
+  }
+  df[[sfreas_col]] <- dplyr::if_else(df[[enrollyn_col]] %in% "N", reason, NA_character_)
   df
 }
 
