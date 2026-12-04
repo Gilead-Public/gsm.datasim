@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gsm.datasim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -18,9 +18,19 @@
       <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/domain-registry.html">Understanding the Domain Registry</a></li>
-    <li><a class="dropdown-item" href="../articles/study-setup.html">Setting up Clinical Studies with gsm.datasim</a></li>
+    <li><a class="dropdown-item" href="../articles/testdata-bundles.html">Test data bundles</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-ecosystem" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Ecosystem</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-ecosystem"><li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.core/">gsm.core</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.mapping/">gsm.mapping</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.kri/">gsm.kri</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.qtl/">gsm.qtl</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.reporting/">gsm.reporting</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.vizr/">gsm.vizr</a></li>
+    <li><a class="dropdown-item" href="https://gilead-public.github.io/gsm.datasim/">gsm.datasim</a></li>
+  </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><a class="dropdown-item" href="../examples/example_demo.html">gsm.datasim Demo</a></li>
@@ -45,7 +55,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="all-functions">All functions<a class="anchor" aria-label="anchor" href="#all-functions"></a></h2>
+      <h2 id="study-configuration">Study configuration<a class="anchor" aria-label="anchor" href="#study-configuration"></a></h2>
 
 
 
@@ -56,38 +66,10 @@
 
       <dl><dt>
 
-          <code><a href="add_dataset_config.html">add_dataset_config()</a></code>
+          <code><a href="create_study_config.html">create_study_config()</a></code>
 
         </dt>
-        <dd>Add Dataset Configuration</dd>
-
-        <dt>
-
-          <code><a href="build_testdata_bundle.html">build_testdata_bundle()</a></code>
-
-        </dt>
-        <dd>Build the shared gsm test data bundle</dd>
-
-        <dt>
-
-          <code><a href="create_longitudinal_study.html">create_longitudinal_study()</a></code>
-
-        </dt>
-        <dd>High-Level Study Creation API</dd>
-
-        <dt>
-
-          <code><a href="create_longitudinal_study_data.html">create_longitudinal_study_data()</a></code>
-
-        </dt>
-        <dd>Create Longitudinal Study Data Structure</dd>
-
-        <dt>
-
-          <code><a href="create_multiple_longitudinal_studies.html">create_multiple_longitudinal_studies()</a></code>
-
-        </dt>
-        <dd>Create Multiple Longitudinal Studies</dd>
+        <dd>Create Study Configuration</dd>
 
         <dt>
 
@@ -98,89 +80,63 @@
 
         <dt>
 
-          <code><a href="create_study_config.html">create_study_config()</a></code>
+          <code><a href="add_dataset_config.html">add_dataset_config()</a></code>
 
         </dt>
-        <dd>Create Study Configuration</dd>
+        <dd>Add Dataset Configuration</dd>
 
         <dt>
 
-          <code><a href="ensure_core_mappings.html">ensure_core_mappings()</a></code>
+          <code><a href="remove_dataset_config.html">remove_dataset_config()</a></code>
 
         </dt>
-        <dd>Ensure core mappings are included</dd>
+        <dd>Remove Dataset Configuration</dd>
 
         <dt>
 
-          <code><a href="execute_analytics_pipeline.html">execute_analytics_pipeline()</a></code>
+          <code><a href="set_temporal_config.html">set_temporal_config()</a></code>
 
         </dt>
-        <dd>Execute analytics pipeline</dd>
+        <dd>Set Temporal Configuration</dd>
 
         <dt>
 
-          <code><a href="execute_reporting_pipeline.html">execute_reporting_pipeline()</a></code>
+          <code><a href="set_outlier_config.html">set_outlier_config()</a></code>
 
         </dt>
-        <dd>Execute the reporting pipeline using gsm.reporting workflows</dd>
+        <dd>Set Outlier Configuration</dd>
 
         <dt>
 
-          <code><a href="export_multiple_studies.html">export_multiple_studies()</a></code>
+          <code><a href="validate_study_config.html">validate_study_config()</a></code>
 
         </dt>
-        <dd>Export multiple longitudinal studies to disk</dd>
+        <dd>Validate Study Configuration</dd>
 
         <dt>
 
-          <code><a href="export_study_data.html">export_study_data()</a></code>
+          <code><a href="validate_study_inputs.html">validate_study_inputs()</a></code>
 
         </dt>
-        <dd>Export Complete Study Data to Disk</dd>
+        <dd>Study Utility Functions</dd>
 
         <dt>
 
-          <code><a href="generate_analytics_layers.html">generate_analytics_layers()</a></code>
+          <code><a href="study_config_examples.html">study_config_examples</a></code>
 
         </dt>
-        <dd>Generate analytics layers from raw data</dd>
+        <dd>Example of config interface usage</dd>
+      </dl></div><div class="section level2">
+      <h2 id="generating-study-data">Generating study data<a class="anchor" aria-label="anchor" href="#generating-study-data"></a></h2>
 
-        <dt>
 
-          <code><a href="generate_column_by_type.html">generate_column_by_type()</a></code>
 
-        </dt>
-        <dd>Generate a Single Column by Inferred Type</dd>
+      <dl></dl></div><div class="section level2">
 
-        <dt>
 
-          <code><a href="generate_data_from_workflows.html">generate_data_from_workflows()</a></code>
 
-        </dt>
-        <dd>Generate Raw Data from Workflow Specifications</dd>
 
-        <dt>
-
-          <code><a href="generate_raw_data_for_endpoints.html">generate_raw_data_for_endpoints()</a></code>
-
-        </dt>
-        <dd>Generate raw data for endpoints study (multi-package)</dd>
-
-        <dt>
-
-          <code><a href="generate_raw_data_from_config.html">generate_raw_data_from_config()</a></code>
-
-        </dt>
-        <dd>Generate raw data from a study config</dd>
-
-        <dt>
-
-          <code><a href="generate_reporting_layers.html">generate_reporting_layers()</a></code>
-
-        </dt>
-        <dd>Generate reporting layers from analytics results</dd>
-
-        <dt>
+      <dl><dt>
 
           <code><a href="generate_study_data.html">generate_study_data()</a></code>
 
@@ -196,73 +152,24 @@
 
         <dt>
 
-          <code><a href="generate_unknown_domain.html">generate_unknown_domain()</a></code>
+          <code><a href="generate_raw_data_from_config.html">generate_raw_data_from_config()</a></code>
 
         </dt>
-        <dd>Generate Data for an Unknown Domain</dd>
+        <dd>Generate raw data from a study config</dd>
 
         <dt>
 
-          <code><a href="get_available_domains.html">get_available_domains()</a></code>
-          <span class="badge lifecycle lifecycle-experimental">experimental</span>
+          <code><a href="generate_raw_data_for_endpoints.html">generate_raw_data_for_endpoints()</a></code>
+
         </dt>
-        <dd>Get Available Domain Names</dd>
+        <dd>Generate raw data for endpoints study (multi-package)</dd>
 
         <dt>
 
-          <code><a href="get_domain_registry.html">get_domain_registry()</a></code>
-          <span class="badge lifecycle lifecycle-experimental">experimental</span>
-        </dt>
-        <dd>Domain Registry (draft)</dd>
-
-        <dt>
-
-          <code><a href="get_domain_timeline.html">get_domain_timeline()</a></code>
+          <code><a href="generate_data_from_workflows.html">generate_data_from_workflows()</a></code>
 
         </dt>
-        <dd>Get Domain Timeline Data</dd>
-
-        <dt>
-
-          <code><a href="get_snapshot_data.html">get_snapshot_data()</a></code>
-
-        </dt>
-        <dd>Get Data for Specific Snapshot</dd>
-
-        <dt>
-
-          <code><a href="parse_interval_to_snapshot_width.html">parse_interval_to_snapshot_width()</a></code>
-
-        </dt>
-        <dd>Parse interval string to snapshot width</dd>
-
-        <dt>
-
-          <code><a href="prepare_combined_specs_for_generation.html">prepare_combined_specs_for_generation()</a></code>
-
-        </dt>
-        <dd>Prepare combined specs for generation</dd>
-
-        <dt>
-
-          <code><a href="print.multiple_longitudinal_studies.html">print(<i>&lt;multiple_longitudinal_studies&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for multiple longitudinal studies</dd>
-
-        <dt>
-
-          <code><a href="print.summary.multiple_longitudinal_studies.html">print(<i>&lt;summary.multiple_longitudinal_studies&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for summary of multiple longitudinal studies</dd>
-
-        <dt>
-
-          <code><a href="quick_longitudinal_study.html">quick_longitudinal_study()</a></code>
-
-        </dt>
-        <dd>Quick longitudinal study creation</dd>
+        <dd>Generate Raw Data from Workflow Specifications</dd>
 
         <dt>
 
@@ -273,66 +180,75 @@
 
         <dt>
 
-          <code><a href="read_testdata_config.html">read_testdata_config()</a></code>
+          <code><a href="prepare_combined_specs_for_generation.html">prepare_combined_specs_for_generation()</a></code>
 
         </dt>
-        <dd>Read and validate a test data bundle config</dd>
+        <dd>Prepare combined specs for generation</dd>
 
         <dt>
 
-          <code><a href="read_testdata_object.html">read_testdata_object()</a></code>
+          <code><a href="ensure_core_mappings.html">ensure_core_mappings()</a></code>
 
         </dt>
-        <dd>Read one object from a test data bundle</dd>
+        <dd>Ensure core mappings are included</dd>
 
         <dt>
 
-          <code><a href="read_testdata_snapshot.html">read_testdata_snapshot()</a></code>
+          <code><a href="generate_column_by_type.html">generate_column_by_type()</a></code>
 
         </dt>
-        <dd>Read a test data bundle snapshot description</dd>
+        <dd>Generate a Single Column by Inferred Type</dd>
 
         <dt>
 
-          <code><a href="remove_dataset_config.html">remove_dataset_config()</a></code>
+          <code><a href="generate_unknown_domain.html">generate_unknown_domain()</a></code>
 
         </dt>
-        <dd>Remove Dataset Configuration</dd>
+        <dd>Generate Data for an Unknown Domain</dd>
 
         <dt>
 
-          <code><a href="run_longitudinal_analytics.html">run_longitudinal_analytics()</a></code>
+          <code><a href="parse_interval_to_snapshot_width.html">parse_interval_to_snapshot_width()</a></code>
 
         </dt>
-        <dd>Run Analytics Pipeline on Longitudinal Study</dd>
+        <dd>Parse interval string to snapshot width</dd>
+      </dl></div><div class="section level2">
+      <h2 id="longitudinal-studies">Longitudinal studies<a class="anchor" aria-label="anchor" href="#longitudinal-studies"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="create_longitudinal_study.html">create_longitudinal_study()</a></code>
+
+        </dt>
+        <dd>High-Level Study Creation API</dd>
 
         <dt>
 
-          <code><a href="run_longitudinal_reporting.html">run_longitudinal_reporting()</a></code>
+          <code><a href="create_longitudinal_study_data.html">create_longitudinal_study_data()</a></code>
 
         </dt>
-        <dd>Run Reporting Pipeline on Longitudinal Study</dd>
+        <dd>Create Longitudinal Study Data Structure</dd>
 
         <dt>
 
-          <code><a href="set_outlier_config.html">set_outlier_config()</a></code>
+          <code><a href="quick_longitudinal_study.html">quick_longitudinal_study()</a></code>
 
         </dt>
-        <dd>Set Outlier Configuration</dd>
+        <dd>Quick longitudinal study creation</dd>
 
         <dt>
 
-          <code><a href="set_temporal_config.html">set_temporal_config()</a></code>
+          <code><a href="create_multiple_longitudinal_studies.html">create_multiple_longitudinal_studies()</a></code>
 
         </dt>
-        <dd>Set Temporal Configuration</dd>
-
-        <dt>
-
-          <code><a href="study_config_examples.html">study_config_examples</a></code>
-
-        </dt>
-        <dd>Example of config interface usage</dd>
+        <dd>Create Multiple Longitudinal Studies</dd>
 
         <dt>
 
@@ -350,6 +266,13 @@
 
         <dt>
 
+          <code><a href="get_snapshot_data.html">get_snapshot_data()</a></code>
+
+        </dt>
+        <dd>Get Data for Specific Snapshot</dd>
+
+        <dt>
+
           <code><a href="summary.multiple_longitudinal_studies.html">summary(<i>&lt;multiple_longitudinal_studies&gt;</i>)</a></code>
 
         </dt>
@@ -357,26 +280,168 @@
 
         <dt>
 
+          <code><a href="print.multiple_longitudinal_studies.html">print(<i>&lt;multiple_longitudinal_studies&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print method for multiple longitudinal studies</dd>
+
+        <dt>
+
+          <code><a href="print.summary.multiple_longitudinal_studies.html">print(<i>&lt;summary.multiple_longitudinal_studies&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print method for summary of multiple longitudinal studies</dd>
+      </dl></div><div class="section level2">
+      <h2 id="analytics-and-reporting">Analytics and reporting<a class="anchor" aria-label="anchor" href="#analytics-and-reporting"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="execute_analytics_pipeline.html">execute_analytics_pipeline()</a></code>
+
+        </dt>
+        <dd>Execute analytics pipeline</dd>
+
+        <dt>
+
+          <code><a href="execute_reporting_pipeline.html">execute_reporting_pipeline()</a></code>
+
+        </dt>
+        <dd>Execute the reporting pipeline using gsm.reporting workflows</dd>
+
+        <dt>
+
+          <code><a href="run_longitudinal_analytics.html">run_longitudinal_analytics()</a></code>
+
+        </dt>
+        <dd>Run Analytics Pipeline on Longitudinal Study</dd>
+
+        <dt>
+
+          <code><a href="run_longitudinal_reporting.html">run_longitudinal_reporting()</a></code>
+
+        </dt>
+        <dd>Run Reporting Pipeline on Longitudinal Study</dd>
+
+        <dt>
+
+          <code><a href="generate_analytics_layers.html">generate_analytics_layers()</a></code>
+
+        </dt>
+        <dd>Generate analytics layers from raw data</dd>
+
+        <dt>
+
+          <code><a href="generate_reporting_layers.html">generate_reporting_layers()</a></code>
+
+        </dt>
+        <dd>Generate reporting layers from analytics results</dd>
+      </dl></div><div class="section level2">
+      <h2 id="domain-registry">Domain registry<a class="anchor" aria-label="anchor" href="#domain-registry"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="get_domain_registry.html">get_domain_registry()</a></code>
+          <span class="badge lifecycle lifecycle-experimental">experimental</span>
+        </dt>
+        <dd>Domain Registry (draft)</dd>
+
+        <dt>
+
+          <code><a href="get_available_domains.html">get_available_domains()</a></code>
+          <span class="badge lifecycle lifecycle-experimental">experimental</span>
+        </dt>
+        <dd>Get Available Domain Names</dd>
+
+        <dt>
+
+          <code><a href="get_domain_timeline.html">get_domain_timeline()</a></code>
+
+        </dt>
+        <dd>Get Domain Timeline Data</dd>
+      </dl></div><div class="section level2">
+      <h2 id="exporting">Exporting<a class="anchor" aria-label="anchor" href="#exporting"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="export_study_data.html">export_study_data()</a></code>
+
+        </dt>
+        <dd>Export Complete Study Data to Disk</dd>
+
+        <dt>
+
+          <code><a href="export_multiple_studies.html">export_multiple_studies()</a></code>
+
+        </dt>
+        <dd>Export multiple longitudinal studies to disk</dd>
+      </dl></div><div class="section level2">
+      <h2 id="test-data-bundles">Test data bundles<a class="anchor" aria-label="anchor" href="#test-data-bundles"></a></h2>
+
+      <div class="section-desc"><p>Build and read the shared gsm test data. See the Test data bundles article.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="build_testdata_bundle.html">build_testdata_bundle()</a></code>
+
+        </dt>
+        <dd>Build the shared gsm test data bundle</dd>
+
+        <dt>
+
+          <code><a href="read_testdata_config.html">read_testdata_config()</a></code>
+
+        </dt>
+        <dd>Read and validate a test data bundle config</dd>
+
+        <dt>
+
+          <code><a href="read_testdata_snapshot.html">read_testdata_snapshot()</a></code>
+
+        </dt>
+        <dd>Read a test data bundle snapshot description</dd>
+
+        <dt>
+
+          <code><a href="read_testdata_object.html">read_testdata_object()</a></code>
+
+        </dt>
+        <dd>Read one object from a test data bundle</dd>
+
+        <dt>
+
           <code><a href="use_gsm_datasim.html">use_gsm_datasim()</a></code>
 
         </dt>
         <dd>Use gsm.datasim as gsm.core's local test data builder</dd>
-
-        <dt>
-
-          <code><a href="validate_study_config.html">validate_study_config()</a></code>
-
-        </dt>
-        <dd>Validate Study Configuration</dd>
-
-        <dt>
-
-          <code><a href="validate_study_inputs.html">validate_study_inputs()</a></code>
-
-        </dt>
-        <dd>Study Utility Functions</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

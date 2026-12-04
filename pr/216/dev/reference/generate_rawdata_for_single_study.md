@@ -9,7 +9,7 @@ instead:
 and
 [`generate_study_data()`](https://gilead-public.github.io/gsm.datasim/dev/reference/generate_study_data.md).
 See
-[`vignette("study-setup", package = "gsm.datasim")`](https://gilead-public.github.io/gsm.datasim/dev/articles/study-setup.md)
+[`vignette("gsm.datasim", package = "gsm.datasim")`](https://gilead-public.github.io/gsm.datasim/dev/articles/gsm.datasim.md)
 for a full walkthrough.
 
 ## Usage

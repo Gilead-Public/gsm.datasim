@@ -134,6 +134,11 @@ This adds
 Restart R; gsm.core then builds the data once, caches it, and reuses it
 in later sessions.
 
+See the [Test data
+bundles](https://gilead-public.github.io/gsm.datasim/articles/testdata-bundles.html)
+article for how the shared test data is built and published, and how to
+add a domain to it.
+
 ## Common Patterns
 
 ### Data generation only (no pipeline)
