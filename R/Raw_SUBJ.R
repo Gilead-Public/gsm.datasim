@@ -415,3 +415,143 @@ drv_premature_discontinuation_reason <- function(n, ...) rep(NA_character_, n)
 drv_days_lapsed_enrl_discontinuation <- function(n, ...) rep(NA_integer_, n)
 # Blank, not NA, so consumers exercise their empty-string null handling.
 drv_drg_completion <- function(n, ...) rep("", n)
+
+# Provisional controlled vocabulary for drv_premature_death_status, in the
+# precedence order of the Premature Death data spec (gsm.roadmap#121).
+.pd_status_values <- c(
+  death30 = "Premature Death (1-30 days)",
+  death3190 = "Premature Death (31-90 days)",
+  alive = "Alive at 90 Days",
+  ongoing = "Ongoing",
+  completed = "Non-Death Study Completion <= 90 Days"
+)
+
+#' Derive premature death fields
+#'
+#' Impersonates the Stride derivation from the Premature Death data spec
+#' (gsm.roadmap#121) so simulated `Raw_SUBJ` carries the same four fields
+#' production data will. Uses the snapshot's `Raw_Death`, `Raw_AE` and
+#' `Raw_STUDCOMP` without RNG draws.
+#'
+#' The spec counts days since enrollment with `drv_days_lapsed_since_enrl`,
+#' which is only populated for undosed subjects. Days since enrollment are
+#' counted here for every enrolled subject, so dosed survivors are classified
+#' too. Treatment-related flags and MedDRA terms are only set for subjects with
+#' a death record.
+#'
+#' @param df A `Raw_SUBJ` frame after [apply_ipns_derivations()].
+#' @param Raw_Death The snapshot's `Raw_Death` with `subjid` and `death_dt`.
+#' @param Raw_AE The snapshot's `Raw_AE` with `subjid`, `aereldrv`, `aetoxgr`,
+#'   `aesdth`, `aeout` and `mdrpt_nsv`.
+#' @param Raw_STUDCOMP The snapshot's `Raw_STUDCOMP` with `subjid` and
+#'   `compyn`.
+#' @param endDate Snapshot date, acting as "today".
+#' @returns `df` with `drv_days_lapsed_enrl_death` (inclusive days from
+#'   enrollment to death), `drv_premature_death_status` (one of five statuses,
+#'   in precedence order: `"Premature Death (1-30 days)"`,
+#'   `"Premature Death (31-90 days)"`, `"Alive at 90 Days"`, `"Ongoing"`,
+#'   `"Non-Death Study Completion <= 90 Days"`), `drv_treatment_related_death`
+#'   (`"Y"` or `NA`) and `drv_ae_medra_coded_terms` (unique preferred terms of
+#'   the qualifying AEs, comma-separated). Non-enrolled subjects get `NA`.
+#' @keywords internal
+apply_premature_death_derivations <- function(
+  df,
+  Raw_Death = NULL,
+  Raw_AE = NULL,
+  Raw_STUDCOMP = NULL,
+  endDate
+) {
+  if (is.null(df) || nrow(df) == 0 || !("drv_enrollment_dt" %in% names(df))) {
+    return(df)
+  }
+
+  subjid <- as.character(df$subjid)
+  enrolled <- df$enrollyn %in% "Y" & !is.na(df$drv_enrollment_dt)
+
+  death_dt <- rep(as.Date(NA), nrow(df))
+  if (!is.null(Raw_Death) && all(c("subjid", "death_dt") %in% names(Raw_Death))) {
+    deaths <- Raw_Death[!is.na(Raw_Death$death_dt), , drop = FALSE]
+    deaths <- deaths[order(deaths$death_dt), , drop = FALSE]
+    deaths <- deaths[!duplicated(deaths$subjid), , drop = FALSE]
+    death_dt <- as.Date(deaths$death_dt)[match(subjid, as.character(deaths$subjid))]
+  }
+  died <- enrolled & !is.na(death_dt)
+
+  death_days <- ifelse(
+    died,
+    as.integer(death_dt - df$drv_enrollment_dt) + 1L,
+    NA_integer_
+  )
+  days_since_enrl <- ifelse(
+    enrolled,
+    as.integer(as.Date(endDate) - df$drv_enrollment_dt) + 1L,
+    NA_integer_
+  )
+
+  compyn <- rep(NA_character_, nrow(df))
+  if (!is.null(Raw_STUDCOMP) && all(c("subjid", "compyn") %in% names(Raw_STUDCOMP))) {
+    compyn <- as.character(Raw_STUDCOMP$compyn)[
+      match(subjid, as.character(Raw_STUDCOMP$subjid))
+    ]
+  }
+
+  df$drv_days_lapsed_enrl_death <- death_days
+  df$drv_premature_death_status <- dplyr::case_when(
+    !enrolled ~ NA_character_,
+    !is.na(death_days) & death_days >= 1L & death_days <= 30L ~
+      .pd_status_values[["death30"]],
+    !is.na(death_days) & death_days >= 31L & death_days <= 90L ~
+      .pd_status_values[["death3190"]],
+    (is.na(death_days) | death_days > 90L) & days_since_enrl > 90L ~
+      .pd_status_values[["alive"]],
+    !(compyn %in% c("Y", "N")) & is.na(death_days) & days_since_enrl <= 90L ~
+      .pd_status_values[["ongoing"]],
+    !is.na(compyn) & is.na(death_days) & days_since_enrl <= 90L ~
+      .pd_status_values[["completed"]],
+    TRUE ~ NA_character_
+  )
+
+  related <- rep(NA_character_, nrow(df))
+  terms <- rep(NA_character_, nrow(df))
+  ae_cols <- c("subjid", "aereldrv", "aetoxgr", "aesdth", "aeout", "mdrpt_nsv")
+  if (!is.null(Raw_AE) && nrow(Raw_AE) > 0 && all(ae_cols %in% names(Raw_AE))) {
+    qualifying <- Raw_AE$aereldrv %in% "Yes" &
+      (as.character(Raw_AE$aetoxgr) %in% "5" |
+        Raw_AE$aesdth %in% "Yes" |
+        Raw_AE$aeout %in% "Fatal")
+    fatal <- Raw_AE[qualifying, , drop = FALSE]
+    fatal_ids <- as.character(fatal$subjid)
+    related[died & subjid %in% fatal_ids] <- "Y"
+
+    pt <- as.character(fatal$mdrpt_nsv)
+    keep <- !is.na(pt) & nzchar(pt)
+    by_subj <- vapply(
+      split(pt[keep], fatal_ids[keep]),
+      function(x) paste(unique(x), collapse = ", "),
+      character(1)
+    )
+    hit <- died & subjid %in% names(by_subj)
+    terms[hit] <- unname(by_subj[subjid[hit]])
+  }
+
+  df$drv_treatment_related_death <- related
+  df$drv_ae_medra_coded_terms <- terms
+
+  df
+}
+
+#' Placeholder generators for the premature death columns
+#'
+#' Named after the spec columns so `add_new_var_data()` skips the
+#' RNG-consuming type fallback; [apply_premature_death_derivations()] fills in
+#' the values.
+#'
+#' @param n Number of rows.
+#' @param ... Ignored.
+#' @returns A vector of `n` `NA`s of the column's type.
+#' @keywords internal
+#' @noRd
+drv_days_lapsed_enrl_death <- function(n, ...) rep(NA_integer_, n)
+drv_premature_death_status <- function(n, ...) rep(NA_character_, n)
+drv_treatment_related_death <- function(n, ...) rep(NA_character_, n)
+drv_ae_medra_coded_terms <- function(n, ...) rep(NA_character_, n)
