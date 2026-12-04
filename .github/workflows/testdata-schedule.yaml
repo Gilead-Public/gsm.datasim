@@ -42,7 +42,7 @@ jobs:
           curl -fsSL "$INDEX/index.json?t=$t" > "$RUNNER_TEMP/index.json"
           # Recent builds by run-name ("testdata-build <owner>/<repo>@<sha> (...)").
           gh run list -R "$REPO" -w "$WORKFLOW" -L 200 \
-            --json displayTitle,status,conclusion,url > "$RUNNER_TEMP/runs.json"
+            --json displayTitle,headBranch,status,conclusion,url > "$RUNNER_TEMP/runs.json"
           echo "## Scheduled test data builds" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Package | Branch | Head | Action |" >> "$GITHUB_STEP_SUMMARY"
@@ -60,15 +60,22 @@ jobs:
                 continue
               fi
               # Matches trigger-build's triggered_by, so app-dispatched builds
-              # count too. A failed build isn't retried on every sweep; rerun it
-              # (or dispatch testdata-build) by hand.
+              # count too. Only runs on this branch count. A queued or running
+              # build suppresses a dispatch, and so does a failed one (rerun it,
+              # or dispatch testdata-build, by hand) so it isn't retried every
+              # sweep. A successful run doesn't: the index check above already
+              # covers published builds, and a run that skipped as superseded
+              # published nothing. If index.json was just stale, the dispatched
+              # build's check job skips it cheaply.
               trig="$OWNER/$pkg@$sha"
-              prior=$(TRIG="testdata-build $trig " jq -r '
+              prior=$(TRIG="testdata-build $trig " BRANCH="$branch" jq -r '
                 map(select(.displayTitle | startswith($ENV.TRIG))
-                    | select(.conclusion != "cancelled"))
-                | first | select(.) | "\(.status) \(.conclusion) \(.url)"' "$RUNNER_TEMP/runs.json")
+                    | select(.headBranch == $ENV.BRANCH)
+                    | select(.conclusion != "cancelled" and .conclusion != "success"))
+                | first | select(.) | "\(.status)|\(.conclusion)|\(.url)"' "$RUNNER_TEMP/runs.json")
               if [ -n "$prior" ]; then
-                read -r status conclusion url <<< "$prior"
+                # "|"-separated: conclusion is empty until a run completes.
+                IFS="|" read -r status conclusion url <<< "$prior"
                 if [ "$status" = "completed" ] && [ "$conclusion" != "success" ]; then
                   echo "::warning::The build of $trig on $branch ended '$conclusion' ($url); not retrying automatically."
                   row "$pkg" "$branch" "$sha" "previous build $conclusion: $url"
