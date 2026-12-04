@@ -95,7 +95,7 @@ test_that("a later snapshot with no new subjects still advances an undosed subje
   )
 })
 
-test_that("the final Raw_ENROLL reconciliation leaves non-enrolled subjects with NA IP and treatment fields, and blank drv_drg_completion (#140, #157, #138, #173, #213)", {
+test_that("the final Raw_ENROLL reconciliation leaves every non-enrolled subject with NA in every drv_ field, and blank drv_drg_completion (#140, #157, #138, #173, #213)", {
   test_at_log_threshold()
   skip_if_not_installed("gsm.mapping")
   set.seed(42)

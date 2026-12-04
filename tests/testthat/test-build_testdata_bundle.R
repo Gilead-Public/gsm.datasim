@@ -875,7 +875,8 @@ test_that("the bundle's lSource$Raw_AE carries death-linked fatal AEs (#142)", {
   lSource <- read_testdata_object(out, "lSource")
   ae <- lSource$Raw_AE
   expect_in(c("aeout", "aereldrv", "aesdth"), names(ae))
-  fatal <- ae$aeout %in% "Fatal" |
+  fatal <- ae$aeout %in%
+    "Fatal" |
     ae$aesdth %in% "Yes" |
     as.character(ae$aetoxgr) %in% "5"
   expect_true(any(ae$subjid[fatal] %in% lSource$Raw_Death$subjid))

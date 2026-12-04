@@ -53,19 +53,27 @@ use_gsm_datasim <- function(scope = c("user", "project")) {
     if (missing(node) || !(is.call(node) || is.expression(node))) {
       return(FALSE)
     }
-    if (is.call(node) && (
-      identical(node[[1]], quote(options)) ||
-        identical(node[[1]], quote(base::options))
-    )) {
+    if (
+      is.call(node) &&
+        (identical(node[[1]], quote(options)) ||
+          identical(node[[1]], quote(base::options)))
+    ) {
       args <- as.list(node)[-1L]
       if ("gsm.testdata_builder" %in% names(args)) {
         return(TRUE)
       }
-      if (any(vapply(args, function(arg) {
-        !missing(arg) && is.call(arg) &&
-          identical(arg[[1]], quote(list)) &&
-          "gsm.testdata_builder" %in% names(arg)
-      }, logical(1)))) {
+      if (
+        any(vapply(
+          args,
+          function(arg) {
+            !missing(arg) &&
+              is.call(arg) &&
+              identical(arg[[1]], quote(list)) &&
+              "gsm.testdata_builder" %in% names(arg)
+          },
+          logical(1)
+        ))
+      ) {
         return(TRUE)
       }
     }
