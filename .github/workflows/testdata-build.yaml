@@ -25,7 +25,52 @@ permissions:
   # write: Required to create data-* releases and push to data-index.
   contents: write
 jobs:
+  # Cheap gate before any R setup: a build for a commit that a newer merge has
+  # already replaced on its branch, or that index.json already records, is
+  # skipped (the run still succeeds). The
+  # newer head gets its own build, and wait-for-index stops waiting for the
+  # replaced commit without failing.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Check the triggering commit is still its branch head
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGERED_BY: ${{ inputs.triggered_by }}
+          BRANCH: ${{ github.ref_name }}
+          INDEX: https://raw.githubusercontent.com/${{ github.repository }}/data-index/index.json
+        run: |
+          go=true
+          if [[ "$TRIGGERED_BY" =~ ^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@([0-9a-f]{40})$ ]]; then
+            repo=${BASH_REMATCH[1]}
+            sha=${BASH_REMATCH[2]}
+            # Any API error builds anyway rather than risk a missing build.
+            if head=$(gh api "repos/$repo/commits/$BRANCH" --jq .sha 2>/dev/null) &&
+              [ -n "$head" ] && [ "$head" != "$sha" ] &&
+              status=$(gh api "repos/$repo/compare/$sha...$head" --jq .status 2>/dev/null) &&
+              { [ "$status" = "ahead" ] || [ "$status" = "diverged" ]; }; then
+              go=false
+              echo "::notice::Skipping: $TRIGGERED_BY was superseded on $BRANCH by $head, which gets its own build."
+              echo "Skipped: \`$TRIGGERED_BY\` was superseded on \`$BRANCH\` by \`$head\`." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          # Already built (e.g. dispatched twice): nothing to do.
+          if [ "$go" = "true" ] && [ -n "${sha:-}" ] &&
+            curl -fsSL "$INDEX?t=$(date +%s)" 2>/dev/null | PACKAGE="${repo#*/}" SHA="$sha" jq -e '
+              any(.builds[].packages[]; .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' > /dev/null; then
+            go=false
+            echo "::notice::Skipping: index.json already records $TRIGGERED_BY."
+            echo "Skipped: \`$TRIGGERED_BY\` is already in index.json." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
   testdata:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Generate token
