@@ -109,13 +109,16 @@ runs:
         esac
         # Prints the newer head if sha is no longer BRANCH's head. Any API
         # error counts as not superseded, so the wait continues.
+        # Each call is bounded by the remaining budget, like the index request.
         newer_head() {
-          local head status
-          head=$(gh api "repos/$PACKAGE_REPO/commits/$BRANCH" --jq .sha 2>/dev/null) || return 1
+          local head status left
+          left=$((deadline - SECONDS)); [ "$left" -lt 1 ] && return 1
+          head=$(timeout "$left" gh api "repos/$PACKAGE_REPO/commits/$BRANCH" --jq .sha 2>/dev/null) || return 1
           [ -n "$head" ] && [ "$head" != "$SHA" ] || return 1
           # ahead: head descends from sha. diverged: sha was force-pushed away.
           # Either way, no build of the branch head will record sha.
-          status=$(gh api "repos/$PACKAGE_REPO/compare/$SHA...$head" --jq .status 2>/dev/null) || return 1
+          left=$((deadline - SECONDS)); [ "$left" -lt 1 ] && return 1
+          status=$(timeout "$left" gh api "repos/$PACKAGE_REPO/compare/$SHA...$head" --jq .status 2>/dev/null) || return 1
           case "$status" in ahead|diverged) echo "$head" ;; *) return 1 ;; esac
         }
         deadline=$((SECONDS + TIMEOUT))
@@ -125,12 +128,21 @@ runs:
           # can't outlive the timeout; one last check runs at the deadline.
           left=$((deadline - SECONDS)); [ "$left" -lt 1 ] && left=1
           # Cache-bust: raw.githubusercontent.com caches for up to ~5 minutes.
-          build=$(curl -fsSL --connect-timeout 10 --max-time "$left" "$URL?t=$(date +%s)" 2>/dev/null | jq -c '
-            [.builds[] | select(any(.packages[];
-              .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA))]
-            | first | select(.) | {tag, fingerprint}' 2>/dev/null || true)
+          # indexed=true only when index.json was fetched and parsed, so a
+          # failed lookup is retried rather than treated as "no build".
+          indexed=false
+          build=""
+          if index=$(curl -fsSL --connect-timeout 10 --max-time "$left" "$URL?t=$(date +%s)" 2>/dev/null) &&
+            build=$(jq -ce '
+              [.builds[] | select(any(.packages[];
+                .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA))]
+              | first // "" | if . == "" then . else {tag, fingerprint} end' <<< "$index" 2>/dev/null); then
+            indexed=true
+            [ "$build" = '""' ] && build=""
+          fi
           [ -n "$build" ] && break
-          if [ "$ON_SUPERSEDED" = "skip" ] && [ -n "$BRANCH" ] && [ "$SECONDS" -ge "$next_head_check" ]; then
+          if [ "$ON_SUPERSEDED" = "skip" ] && [ -n "$BRANCH" ] && [ "$indexed" = "true" ] &&
+            [ "$SECONDS" -lt "$deadline" ] && [ "$SECONDS" -ge "$next_head_check" ]; then
             next_head_check=$((SECONDS + SUPERSEDED_INTERVAL))
             if head=$(newer_head); then
               echo "::notice::$PACKAGE@$SHA was superseded on $BRANCH by $head, which gets its own test data build; skipping the steps that need test data for this commit."
