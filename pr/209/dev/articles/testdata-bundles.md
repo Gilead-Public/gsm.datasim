@@ -26,9 +26,9 @@ gsm.core looks for the bundle that was built with exactly the gsm
 package versions you have installed. If there isn’t one, it uses a
 heuristic to pick the closest match:
 
-- A bundle built from the same commit of a package beats one built from
-  the same version number
-- That beats one built from an older version.
+- A bundle built from the same package commit takes precedence over one
+  built from the same package version, which in turn takes precedence
+  over one built from an older version.
 - Bundles built from newer versions than yours are never used.
 - When several bundles are equally close, gsm.core takes the most
   recent.
@@ -90,8 +90,8 @@ bundle you built earlier.
 
 ## Working on gsm packages on GitHub
 
-In any gsm repo whose code feeds the data, GitHub Actions builds the
-bundles automatically.
+GitHub Actions automatically builds bundles in any GSM repository whose
+code feeds the data.
 
 When you open a pull request, a bundle is built from your branch (plus
 the dev version of gsm.datasim and its dependencies other than the

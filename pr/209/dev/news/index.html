@@ -56,6 +56,11 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="gsmdatasim-development-version">gsm.datasim (development version)<a class="anchor" aria-label="anchor" href="#gsmdatasim-development-version"></a></h2>
+<ul><li>New <code><a href="../reference/apply_premature_death_derivations.html">apply_premature_death_derivations()</a></code> simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on <code>Raw_SUBJ</code>: <code>drv_days_lapsed_enrl_death</code>, <code>drv_premature_death_status</code>, <code>drv_treatment_related_death</code> and <code>drv_ae_medra_coded_terms</code>. They are derived from the snapshot’s <code>Raw_Death</code>, <code>Raw_AE</code> and <code>Raw_STUDCOMP</code> without RNG draws (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/213" class="external-link">#213</a>).</li>
+<li>Both raw-data generation paths now add upstream study disposition fields on every snapshot, including unenrolled participants. The simulation follows the draft gsm.roadmap#61 date-precedence examples without defining metric denominators.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.2.0" id="gsmdatasim-v220">gsm.datasim v2.2.0<a class="anchor" aria-label="anchor" href="#gsmdatasim-v220"></a></h2>
 <p>This minor release makes gsm.datasim the source of the shared gsm test data: it builds the bundles that gsm.core serves, and publishes them automatically.</p>
 <ul><li>New <code><a href="../reference/build_testdata_bundle.html">build_testdata_bundle()</a></code> produces the shared gsm test data (<code>lSource</code>, <code>analytics*</code>, <code>reporting*</code>) for use in other gsm packages (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/151" class="external-link">#151</a>, <a href="https://github.com/Gilead-Public/gsm.datasim/issues/187" class="external-link">#187</a>). <code><a href="../reference/read_testdata_config.html">read_testdata_config()</a></code>, <code><a href="../reference/read_testdata_object.html">read_testdata_object()</a></code> and <code><a href="../reference/read_testdata_snapshot.html">read_testdata_snapshot()</a></code> read a bundle’s configuration, objects and snapshot.</li>

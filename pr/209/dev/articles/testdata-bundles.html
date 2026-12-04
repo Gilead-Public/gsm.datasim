@@ -111,9 +111,9 @@ test data bundles stay up to date with your changes.</p>
 package versions you have installed. If there isn’t one, it uses a
 heuristic to pick the closest match:</p>
 <ul>
-<li>A bundle built from the same commit of a package beats one built
-from the same version number</li>
-<li>That beats one built from an older version.</li>
+<li>A bundle built from the same package commit takes precedence over
+one built from the same package version, which in turn takes precedence
+over one built from an older version.</li>
 <li>Bundles built from newer versions than yours are never used.</li>
 <li>When several bundles are equally close, gsm.core takes the most
 recent.</li>
@@ -162,8 +162,8 @@ nobody else has that code and so nobody else could use the bundle. Use
 <div class="section level2">
 <h2 id="working-on-gsm-packages-on-github">Working on gsm packages on GitHub<a class="anchor" aria-label="anchor" href="#working-on-gsm-packages-on-github"></a>
 </h2>
-<p>In any gsm repo whose code feeds the data, GitHub Actions builds the
-bundles automatically.</p>
+<p>GitHub Actions automatically builds bundles in any GSM repository
+whose code feeds the data.</p>
 <p>When you open a pull request, a bundle is built from your branch
 (plus the dev version of gsm.datasim and its dependencies other than the
 package you’re modifying), and the PR’s tests use it. This bundle is
