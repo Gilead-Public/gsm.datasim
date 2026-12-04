@@ -9,7 +9,8 @@
 name: testdata-schedule
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    # Hourly, off the top of the hour (GitHub delays busy times most).
+    - cron: '17 * * * *'
   workflow_dispatch:
 # One sweep at a time; a pending sweep replaced by a newer one loses nothing.
 concurrency:
