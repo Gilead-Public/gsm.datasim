@@ -205,8 +205,11 @@ fatal_ae_terms <- c(
 apply_fatal_ae_scenarios <- function(Raw_AE, Raw_Death) {
   ae_cols <- c("subjid", "aetoxgr", "aeout", "aereldrv", "aesdth", "mdrpt_nsv")
   if (
-    is.null(Raw_AE) || nrow(Raw_AE) == 0 || !all(ae_cols %in% names(Raw_AE)) ||
-      is.null(Raw_Death) || nrow(Raw_Death) == 0 ||
+    is.null(Raw_AE) ||
+      nrow(Raw_AE) == 0 ||
+      !all(ae_cols %in% names(Raw_AE)) ||
+      is.null(Raw_Death) ||
+      nrow(Raw_Death) == 0 ||
       !all(c("subjid", "death_dt") %in% names(Raw_Death))
   ) {
     return(Raw_AE)
@@ -245,7 +248,9 @@ apply_fatal_ae_scenarios <- function(Raw_AE, Raw_Death) {
   rel <- unlist(rel)
   row_death <- rep(seq_along(death_ids), n_rows)
   death_dt <- as.Date(deaths$death_dt[row_death])
-  term <- names(fatal_ae_terms)[(seq_along(rel) - 1L) %% length(fatal_ae_terms) + 1L]
+  term <- names(fatal_ae_terms)[
+    (seq_along(rel) - 1L) %% length(fatal_ae_terms) + 1L
+  ]
 
   seeded <- template[rep(1L, length(rel)), , drop = FALSE]
   values <- list(
@@ -264,7 +269,10 @@ apply_fatal_ae_scenarios <- function(Raw_AE, Raw_Death) {
     aeout = ifelse(is.na(rel), NA_character_, "Fatal"),
     aesdth = ifelse(is.na(rel), NA_character_, "Yes")
   )
-  for (col in intersect(names(Filter(Negate(is.null), values)), names(seeded))) {
+  for (col in intersect(
+    names(Filter(Negate(is.null), values)),
+    names(seeded)
+  )) {
     seeded[[col]] <- values[[col]]
   }
 

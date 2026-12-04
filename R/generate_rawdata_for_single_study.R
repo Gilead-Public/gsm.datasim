@@ -464,7 +464,7 @@ generate_snapshots_from_combined_specs <- function(
 #'
 #' This function is deprecated. Please use the study configuration approach
 #' instead: [create_study_config()], [add_dataset_config()], and
-#' [generate_study_data()]. See `vignette("study-setup", package = "gsm.datasim")`
+#' [generate_study_data()]. See `vignette("gsm.datasim", package = "gsm.datasim")`
 #' for a full walkthrough.
 #'
 #' @param SnapshotCount Number of snapshots to generate.
@@ -502,7 +502,7 @@ generate_rawdata_for_single_study <- function(
     what = "generate_rawdata_for_single_study()",
     details = paste0(
       "Please use create_study_config(), add_dataset_config(), and generate_study_data() instead. ",
-      "See vignette(\"study-setup\", package = \"gsm.datasim\") for a full walkthrough."
+      "See vignette(\"gsm.datasim\", package = \"gsm.datasim\") for a full walkthrough."
     )
   )
   combined_specs <- load_specs(workflow_path, mappings, package)
