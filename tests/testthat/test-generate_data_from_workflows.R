@@ -262,7 +262,7 @@ test_that("default death targets follow snapshot subject counts", {
     calls <<- 0L
     generate_data_from_workflows(wf, n_participants = 60, snapshot_count = 3, ...)
   }
-  counts <- function(x, domain) vapply(x, function(s) s[[domain]], numeric(1))
+  counts <- function(x, domain) unname(vapply(x, function(s) s[[domain]], numeric(1)))
 
   full <- targets(death_rate = 1)
   expect_equal(counts(full, "Raw_SUBJ"), c(10, 30, 60))
