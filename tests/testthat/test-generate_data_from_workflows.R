@@ -234,6 +234,81 @@ test_that("generate_data_from_workflows respects domain_counts (#106)", {
   expect_equal(nrow(result$Raw_MYDOM), 25)
 })
 
+test_that("default death targets follow snapshot subject counts", {
+  test_at_log_threshold()
+  calls <- 0L
+  local_mocked_bindings(
+    count_gen = function(max_n, SnapshotCount) {
+      if (max_n == 60) {
+        calls <<- calls + 1L
+        if (calls == 1L) c(10, 30, 60) else c(20, 40, 60)
+      } else if (max_n == 30) {
+        c(5, 15, 30)
+      } else {
+        c(2, 8, max_n)
+      }
+    },
+    .generate_single_snapshot = function(domain_n, ...) domain_n
+  )
+  wf <- list(wf1 = list(
+    meta = list(),
+    spec = list(
+      Raw_SUBJ = list(subjid = list(type = "character")),
+      Raw_Death = list(subjid = list(type = "character"))
+    ),
+    steps = list()
+  ))
+  targets <- function(...) {
+    calls <<- 0L
+    generate_data_from_workflows(wf, n_participants = 60, snapshot_count = 3, ...)
+  }
+  counts <- function(x, domain) vapply(x, function(s) s[[domain]], numeric(1))
+
+  full <- targets(death_rate = 1)
+  expect_equal(counts(full, "Raw_SUBJ"), c(10, 30, 60))
+  expect_equal(counts(full, "Raw_Death"), counts(full, "Raw_SUBJ"))
+
+  partial <- targets(death_rate = 0.1, domain_counts = list(Raw_SUBJ = 30))
+  expect_equal(counts(partial, "Raw_Death"), c(1, 2, 3))
+
+  default <- targets()
+  expect_equal(counts(default, "Raw_Death"), c(1, 1, 1))
+
+  zero <- targets(death_rate = 0)
+  expect_equal(counts(zero, "Raw_Death"), c(0, 0, 0))
+
+  overridden <- targets(death_rate = 1, domain_counts = list(Raw_Death = 24))
+  expect_equal(counts(overridden, "Raw_Death"), c(2, 8, 24))
+
+  single <- generate_data_from_workflows(
+    wf, n_participants = 60, death_rate = 0.1,
+    domain_counts = list(Raw_SUBJ = 30)
+  )
+  expect_equal(single$Raw_Death, 3)
+})
+
+test_that("a full death rate can be generated across snapshots", {
+  test_at_log_threshold()
+  skip_if_not_installed("gsm.mapping")
+  workflows <- workr::MakeWorkflowList(
+    strPath = "workflow/1_mappings",
+    strNames = c("STUDY", "SITE", "SUBJ", "Death"),
+    strPackage = "gsm.mapping"
+  )
+  set.seed(42)
+  snapshots <- generate_data_from_workflows(
+    workflows,
+    n_participants = 60,
+    n_sites = 6,
+    snapshot_count = 3,
+    death_rate = 1,
+    desired_domains = c("Raw_STUDY", "Raw_SITE", "Raw_SUBJ", "Raw_Death")
+  )
+  for (snapshot in snapshots) {
+    expect_equal(nrow(snapshot$Raw_Death), nrow(snapshot$Raw_SUBJ))
+  }
+})
+
 test_that("generate_data_from_workflows respects desired_domains filter (#106)", {
   set.seed(42)
   test_at_log_threshold()
