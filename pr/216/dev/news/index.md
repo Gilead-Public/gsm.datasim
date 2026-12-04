@@ -25,9 +25,10 @@
   without RNG draws
   ([\#213](https://github.com/Gilead-Public/gsm.datasim/issues/213)).
 - Simulated `Raw_ENROLL` data now carries the screen-failure reason
-  `sfreas` on screen-failure rows, with Inclusion/Exclusion failures
-  most common. The codelist is provisional until the raw+ codelist is
-  confirmed
+  `sfreas` on screen-failure rows. As in raw+, `sfreas` is blank for
+  Inclusion/Exclusion failures; those participants get a violated
+  criterion in `Raw_IE` instead, and gsm.mapping derives the I/E reason.
+  The codelist is provisional until the raw+ codelist is confirmed
   ([\#215](https://github.com/Gilead-Public/gsm.datasim/issues/215)).
 - Simulated data now covers every category of the COD tracker
   distributions (Gilead-BioStats/gsm.roadmap#617), all without extra RNG

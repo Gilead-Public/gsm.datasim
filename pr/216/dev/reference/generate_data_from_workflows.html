@@ -144,8 +144,10 @@ each itself a named list of domain data.frames.</p></dd>
 <em>final</em> row counts (e.g. <code>list(Raw_AE = 300, Raw_LB = 500)</code>). In
 multi-snapshot mode these are the targets for the <em>last</em> snapshot; earlier
 snapshots ramp up via <code>count_gen()</code>. Domains not listed here receive a
-default based on heuristic multipliers of <code>n_participants</code>. Exception:
-<code>Raw_VS</code> is generated per subject-visit, so its value is a <em>subject</em>
+default based on heuristic multipliers of <code>n_participants</code>. When
+<code>Raw_SUBJ</code> is present, default <code>Raw_Death</code> counts follow each snapshot's
+subject count and <code>death_rate</code>. <code>Raw_VS</code> is generated per subject-visit,
+so its value is a <em>subject</em>
 count (capped at the enrolled roster); each selected subject contributes
 one row per scheduled visit.</p></dd>
 
