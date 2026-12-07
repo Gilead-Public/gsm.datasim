@@ -46,6 +46,43 @@ test_that("the registry and bundle config include Raw_BURDEN (#203)", {
   expect_contains(read_testdata_config()$domains, "BURDEN")
 })
 
+test_that("Raw_BURDEN registry generation needs Raw_SITE but not Raw_SUBJ (#203)", {
+  expect_true(.registry_prerequisites_met("Raw_BURDEN", "Raw_SITE"))
+  expect_false(.registry_prerequisites_met("Raw_BURDEN", character(0)))
+})
+
+test_that("a site-only request generates Raw_BURDEN from the registry (#203)", {
+  set.seed(4)
+  test_at_log_threshold()
+  workflows <- list(
+    burden = list(
+      meta = list(),
+      spec = c(
+        make_study_spec(),
+        make_site_spec(),
+        list(Raw_BURDEN = list(
+          edc_site_id = list(required = TRUE, type = "character"),
+          active_protocol_count = list(required = TRUE, type = "integer")
+        ))
+      ),
+      steps = list()
+    )
+  )
+
+  res <- generate_data_from_workflows(
+    lWorkflows = workflows,
+    n_participants = 20,
+    n_sites = 50,
+    desired_domains = c("Raw_STUDY", "Raw_SITE", "Raw_BURDEN")
+  )
+
+  expect_false("Raw_SUBJ" %in% names(res))
+  expect_gt(nrow(res$Raw_BURDEN), 0)
+  expect_type(res$Raw_BURDEN$active_protocol_count, "integer")
+  # The generic fallback would invent site IDs unrelated to Raw_SITE.
+  expect_true(all(res$Raw_BURDEN$edc_site_id %in% res$Raw_SITE$pi_number))
+})
+
 test_that("simulated Raw_BURDEN maps onto Raw_SITE with some sites uncovered (#203)", {
   testthat::skip_if_not_installed("gsm.mapping")
   testthat::skip_if(
