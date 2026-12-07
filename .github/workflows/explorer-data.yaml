@@ -1,0 +1,104 @@
+# name: explorer-data.yaml
+# version: 0.1.0
+# Description: Rebuild the explorer-data branch that feeds the Test Data
+#   Explorer on the pkgdown site (pkgdown/assets/testdata-explorer/). The
+#   branch holds the CSVs and snapshot.json from every data-* release plus a
+#   releases.json index. It is a single orphan commit, force-pushed on every
+#   rebuild, so no history (and no superseded CSVs) accumulates in the repo.
+name: explorer-data
+on:
+  # Fires when publish-bundle creates a release with the app token.
+  release:
+    types: [published, deleted]
+  # Backstop: releases created with GITHUB_TOKEN (the generate-token fallback)
+  # don't fire release events.
+  workflow_run:
+    workflows: [testdata-build]
+    types: [completed]
+  workflow_dispatch:
+  # Lets PRs that change this workflow test it before it reaches dev.
+  pull_request:
+    paths: [.github/workflows/explorer-data.yaml]
+# Each run rebuilds everything from the current releases, so a newer run makes
+# an older pending one redundant.
+concurrency:
+  group: explorer-data
+  cancel-in-progress: true
+permissions:
+  # write: Required to force-push the explorer-data branch.
+  contents: write
+jobs:
+  rebuild:
+    if: >-
+      (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'data-')) &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: explorer-data
+    steps:
+      - name: Collect release CSVs
+        run: |
+          set -euo pipefail
+          mkdir -p site zips
+          cd site
+          gh release list -R "$REPO" -L 1000 --json tagName,createdAt \
+            --jq '.[] | select(.tagName | startswith("data-")) | "\(.tagName) \(.createdAt)"' \
+            > ../tags.txt
+          echo '[]' > ../index.json
+          while read -r tag created; do
+            if ! gh release download "$tag" -R "$REPO" -p "$tag.zip" -D ../zips; then
+              echo "::warning::$tag has no $tag.zip; skipping."
+              continue
+            fi
+            mkdir -p "$tag"
+            unzip -q -o "../zips/$tag.zip" '*.csv' snapshot.json -d "$tag"
+            files=$(cd "$tag" && ls *.csv | jq -R . | jq -s .)
+            jq --arg tag "$tag" --arg created "$created" --argjson files "$files" \
+              --arg url "https://github.com/$REPO/releases/tag/$tag" \
+              '. + [{tag: $tag, created: $created, url: $url, files: $files}]' \
+              ../index.json > ../index.tmp && mv ../index.tmp ../index.json
+            rm "../zips/$tag.zip"
+          done < ../tags.txt
+          jq --arg repo "$REPO" '{repo: $repo, releases: (sort_by(.created) | reverse)}' \
+            ../index.json > releases.json
+          echo "Releases: $(jq '.releases | length' releases.json)"
+
+      - name: Write branch README
+        run: |
+          cat > site/README.md <<EOF
+          # explorer-data
+
+          Generated data for the gsm.datasim Test Data Explorer (pkgdown site, \`testdata-explorer/\`).
+
+          **Do not commit to or open PRs from this branch.** The explorer-data workflow
+          (.github/workflows/explorer-data.yaml) rebuilds it from scratch and force-pushes a
+          single orphan commit, so history is never kept. Each \`data-*\` folder holds the CSVs
+          and \`snapshot.json\` from that release's zip; \`releases.json\` indexes them.
+          EOF
+          sed -i 's/^          //' site/README.md
+          printf '* -text\n' > site/.gitattributes
+
+      - name: Force-push orphan commit
+        run: |
+          set -euo pipefail
+          cd site
+          git init -q -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Explorer data for $(jq '.releases | length' releases.json) releases"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          # Skip the push when the data is unchanged, so raw.githubusercontent.com
+          # caches stay warm and no unreachable objects are created.
+          old_tree=$(git ls-remote "$remote" "refs/heads/$BRANCH" | cut -f1)
+          if [ -n "$old_tree" ]; then
+            git fetch -q --depth 1 "$remote" "$BRANCH"
+            if [ "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})" ]; then
+              echo "explorer-data is already up to date."
+              exit 0
+            fi
+          fi
+          git push -q --force "$remote" "HEAD:refs/heads/$BRANCH"
+          echo "Pushed $(git rev-parse --short HEAD) to $BRANCH."
