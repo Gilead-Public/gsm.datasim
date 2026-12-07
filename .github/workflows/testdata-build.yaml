@@ -18,6 +18,10 @@ on:
       caller_run:
         description: URL of the caller's run, used to make run-name unique.
         default: manual
+      force:
+        description: Build even if triggered_by was superseded on its branch or is already indexed (e.g. a release cut from an older commit).
+        type: boolean
+        default: false
 # No concurrency group: GitHub keeps only one pending run per group, so a third
 # dispatch would cancel the second. Builds run in parallel instead;
 # publish-bundle tolerates concurrent release creation and data-index pushes.
@@ -43,9 +47,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TRIGGERED_BY: ${{ inputs.triggered_by }}
           BRANCH: ${{ github.ref_name }}
+          FORCE: ${{ inputs.force }}
           INDEX: https://raw.githubusercontent.com/${{ github.repository }}/data-index/index.json
         run: |
           go=true
+          if [ "$FORCE" = "true" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ "$TRIGGERED_BY" =~ ^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@([0-9a-f]{40})$ ]]; then
             repo=${BASH_REMATCH[1]}
             sha=${BASH_REMATCH[2]}
