@@ -214,7 +214,7 @@ results <- read_testdata_object("bundle", "reportingResults")
 
 `?build_testdata_bundle` documents `snapshot.json` in full.
 
-To browse the CSV tables of any published bundle, or to compare two bundles, use the [Test Data Explorer](../testdata-explorer/index.html).
+To browse the objects in any published bundle (`lSource` tables, `analytics*`, `reporting*`), use the [Test Data Explorer](../testdata-explorer/index.html).
 
 ## Troubleshooting
 

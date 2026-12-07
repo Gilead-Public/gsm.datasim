@@ -1,10 +1,12 @@
 # name: explorer-data.yaml
-# version: 0.1.0
+# version: 0.2.0
 # Description: Rebuild the explorer-data branch that feeds the Test Data
-#   Explorer on the pkgdown site (pkgdown/assets/testdata-explorer/). The
-#   branch holds the CSVs and snapshot.json from every data-* release plus a
-#   releases.json index. It is a single orphan commit, force-pushed on every
-#   rebuild, so no history (and no superseded CSVs) accumulates in the repo.
+#   Explorer on the pkgdown site (pkgdown/assets/testdata-explorer/). For every
+#   data-* release, .github/scripts/build-explorer-data.R writes the objects
+#   gsm.core serves (lSource, analytics*, reporting*) as JSON, read straight
+#   from the bundle's RDS files. The branch is a single orphan commit,
+#   force-pushed on every rebuild, so no history (and no superseded data)
+#   accumulates in the repo.
 name: explorer-data
 on:
   # Fires when publish-bundle creates a release with the app token.
@@ -16,9 +18,11 @@ on:
     workflows: [testdata-build]
     types: [completed]
   workflow_dispatch:
-  # Lets PRs that change this workflow test it before it reaches dev.
+  # Lets PRs that change the builder test it before it reaches dev.
   pull_request:
-    paths: [.github/workflows/explorer-data.yaml]
+    paths:
+      - .github/workflows/explorer-data.yaml
+      - .github/scripts/build-explorer-data.R
 # Each run rebuilds everything from the current releases, so a newer run makes
 # an older pending one redundant.
 concurrency:
@@ -38,44 +42,54 @@ jobs:
       REPO: ${{ github.repository }}
       BRANCH: explorer-data
     steps:
-      - name: Collect release CSVs
+      - name: Check out builder script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          path: src
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install jsonlite
+        run: Rscript -e 'install.packages("jsonlite")'
+
+      - name: Download release bundles
         run: |
           set -euo pipefail
-          mkdir -p site zips
-          cd site
+          mkdir -p zips
           gh release list -R "$REPO" -L 1000 --json tagName,createdAt \
-            --jq '.[] | select(.tagName | startswith("data-")) | "\(.tagName) \(.createdAt)"' \
-            > ../tags.txt
-          echo '[]' > ../index.json
-          while read -r tag created; do
-            if ! gh release download "$tag" -R "$REPO" -p "$tag.zip" -D ../zips; then
+            --jq '.[] | select(.tagName | startswith("data-")) | "\(.tagName)\t\(.createdAt)"' \
+            > releases.tsv
+          while IFS=$'\t' read -r tag created; do
+            gh release download "$tag" -R "$REPO" -p "$tag.zip" -D zips ||
               echo "::warning::$tag has no $tag.zip; skipping."
-              continue
-            fi
-            mkdir -p "$tag"
-            unzip -q -o "../zips/$tag.zip" '*.csv' snapshot.json -d "$tag"
-            files=$(cd "$tag" && ls *.csv | jq -R . | jq -s .)
-            jq --arg tag "$tag" --arg created "$created" --argjson files "$files" \
-              --arg url "https://github.com/$REPO/releases/tag/$tag" \
-              '. + [{tag: $tag, created: $created, url: $url, files: $files}]' \
-              ../index.json > ../index.tmp && mv ../index.tmp ../index.json
-            rm "../zips/$tag.zip"
-          done < ../tags.txt
-          jq --arg repo "$REPO" '{repo: $repo, releases: (sort_by(.created) | reverse)}' \
-            ../index.json > releases.json
-          echo "Releases: $(jq '.releases | length' releases.json)"
+          done < releases.tsv
+
+      - name: Build JSON objects
+        run: Rscript src/.github/scripts/build-explorer-data.R zips site releases.tsv "$REPO"
 
       - name: Write branch README
         run: |
-          cat > site/README.md <<EOF
+          cat > site/README.md <<'EOF'
           # explorer-data
 
-          Generated data for the gsm.datasim Test Data Explorer (pkgdown site, \`testdata-explorer/\`).
+          Generated data for the gsm.datasim Test Data Explorer (pkgdown site, `testdata-explorer/`).
 
           **Do not commit to or open PRs from this branch.** The explorer-data workflow
           (.github/workflows/explorer-data.yaml) rebuilds it from scratch and force-pushes a
-          single orphan commit, so history is never kept. Each \`data-*\` folder holds the CSVs
-          and \`snapshot.json\` from that release's zip; \`releases.json\` indexes them.
+          single orphan commit, so history is never kept.
+
+          - `releases.json`: index of `data-*` releases, newest first.
+          - `<tag>/snapshot.json`: the bundle's snapshot.json.
+          - `<tag>/objects.json`: each object's tables, with rows, columns and file.
+          - `<tag>/<object>.json`: one gsm.core object (for example `reportingResults_country`).
+          - `<tag>/lSource/<table>.json`: one table of `lSource` (for example `Raw_SUBJ`).
+
+          Table files are column-oriented: `{"nrow": n, "columns": [{"name", "type", "values"}]}`,
+          where `type` is the R class of the column. Built from the bundle's RDS files.
           EOF
           sed -i 's/^          //' site/README.md
           printf '* -text\n' > site/.gitattributes
@@ -88,12 +102,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Explorer data for $(jq '.releases | length' releases.json) releases"
+          git commit -q -m "Explorer data for $(ls -d data-* | wc -l) releases"
           remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
           # Skip the push when the data is unchanged, so raw.githubusercontent.com
           # caches stay warm and no unreachable objects are created.
-          old_tree=$(git ls-remote "$remote" "refs/heads/$BRANCH" | cut -f1)
-          if [ -n "$old_tree" ]; then
+          if [ -n "$(git ls-remote "$remote" "refs/heads/$BRANCH")" ]; then
             git fetch -q --depth 1 "$remote" "$BRANCH"
             if [ "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})" ]; then
               echo "explorer-data is already up to date."
