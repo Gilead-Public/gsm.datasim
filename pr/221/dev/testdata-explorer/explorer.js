@@ -1,9 +1,10 @@
-/* gsm Test Data Explorer: loads data-* releases live from the GitHub API. */
+/* gsm Test Data Explorer: loads data-* release CSVs from the explorer-data branch. */
 (function () {
   "use strict";
 
-  const REPO = "Gilead-Public/gsm.datasim";
-  const API = "https://api.github.com/repos/" + REPO;
+  // The explorer-data branch is a history-less copy of each release's CSVs.
+  // raw.githubusercontent.com allows cross-origin reads; release downloads don't.
+  const DATA_URL = "https://raw.githubusercontent.com/Gilead-Public/gsm.datasim/explorer-data/";
   const PAGE_SIZE = 50;
 
   const $ = (id) => document.getElementById(id);
@@ -25,71 +26,24 @@
     $("status").className = isError ? "error" : "";
   }
 
-  // ---- GitHub API -------------------------------------------------------
+  // ---- Data branch ------------------------------------------------------
 
-  async function apiFetch(url, accept) {
-    const res = await fetch(url, { headers: { Accept: accept || "application/vnd.github+json" } });
-    if (!res.ok) {
-      const remaining = res.headers.get("x-ratelimit-remaining");
-      if ((res.status === 403 || res.status === 429) && remaining === "0") {
-        const reset = new Date(Number(res.headers.get("x-ratelimit-reset")) * 1000);
-        throw new Error("GitHub API rate limit reached (60 requests/hour). Try again after " +
-          reset.toLocaleTimeString() + ".");
-      }
-      throw new Error("GitHub request failed (" + res.status + "): " + url);
+  async function getData(path, as) {
+    let res;
+    try {
+      res = await fetch(DATA_URL + path);
+    } catch (e) {
+      throw new Error("Could not reach " + DATA_URL + path + " (" + e.message + ").");
     }
-    return res;
+    if (!res.ok) throw new Error("Request failed (" + res.status + "): " + DATA_URL + path);
+    return as === "json" ? res.json() : res.text();
   }
 
   async function listReleases() {
-    const cached = sessionStorage.getItem("tde-releases");
-    if (cached) return JSON.parse(cached);
-    const out = [];
-    for (let page = 1; page < 20; page++) {
-      const res = await apiFetch(API + "/releases?per_page=100&page=" + page);
-      const batch = await res.json();
-      out.push(...batch);
-      if (batch.length < 100) break;
-    }
-    const releases = out
-      .filter((r) => r.tag_name.startsWith("data-"))
-      .map((r) => {
-        const zip = r.assets.find((a) => a.name === r.tag_name + ".zip");
-        return {
-          tag: r.tag_name, created: r.created_at, url: r.html_url,
-          zipId: zip && zip.id, zipSize: zip && zip.size
-        };
-      })
-      .filter((r) => r.zipId)
+    const index = await getData("releases.json", "json");
+    return (index.releases || [])
+      .filter((r) => r.tag && r.tag.startsWith("data-"))
       .sort((a, b) => b.created.localeCompare(a.created));
-    sessionStorage.setItem("tde-releases", JSON.stringify(releases));
-    return releases;
-  }
-
-  // ---- IndexedDB cache (releases are immutable) ------------------------
-
-  function idb() {
-    return new Promise((resolve) => {
-      if (!window.indexedDB) return resolve(null);
-      const req = indexedDB.open("gsm-testdata-explorer", 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("zips");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-    });
-  }
-  async function cacheGet(key) {
-    const db = await idb();
-    if (!db) return null;
-    return new Promise((resolve) => {
-      const req = db.transaction("zips").objectStore("zips").get(key);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
-    });
-  }
-  async function cachePut(key, value) {
-    const db = await idb();
-    if (!db) return;
-    try { db.transaction("zips", "readwrite").objectStore("zips").put(value, key); } catch (e) { /* quota */ }
   }
 
   // ---- Release loading ---------------------------------------------------
@@ -98,22 +52,13 @@
     if (state.loaded[tag]) return state.loaded[tag];
     const rel = state.releases.find((r) => r.tag === tag);
     if (!rel) throw new Error("Unknown release " + tag);
-    let buf = await cacheGet(tag);
-    if (!buf) {
-      setStatus("Downloading " + tag + " (" + (rel.zipSize / 1e6).toFixed(1) + " MB)...");
-      const res = await apiFetch(API + "/releases/assets/" + rel.zipId, "application/octet-stream");
-      buf = await res.arrayBuffer();
-      cachePut(tag, buf);
-    }
-    setStatus("Reading " + tag + "...");
-    const files = fflate.unzipSync(new Uint8Array(buf));
-    const dec = new TextDecoder("utf-8");
-    const snapshot = files["snapshot.json"] ? JSON.parse(dec.decode(files["snapshot.json"])) : {};
+    setStatus("Loading " + tag + " (" + rel.files.length + " tables)...");
+    const [snapshot, ...texts] = await Promise.all(
+      [getData(tag + "/snapshot.json", "json")].concat(rel.files.map((f) => getData(tag + "/" + f)))
+    );
     const tables = {};
-    Object.keys(files).filter((f) => f.endsWith(".csv")).sort().forEach((f) => {
-      const parsed = Papa.parse(dec.decode(files[f]), {
-        header: true, dynamicTyping: true, skipEmptyLines: true
-      });
+    rel.files.forEach((f, i) => {
+      const parsed = Papa.parse(texts[i], { header: true, dynamicTyping: true, skipEmptyLines: true });
       tables[f.replace(/\.csv$/, "")] = { rows: parsed.data, columns: parsed.meta.fields || [] };
     });
     const out = { tag, release: rel, snapshot, tables };
