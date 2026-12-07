@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gsm Test Data Explorer</title>
+  <link rel="stylesheet" href="explorer.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="../index.html">&larr; gsm.datasim</a>
+    <h1>Test Data Explorer</h1>
+    <label>Release
+      <select id="release"></select>
+    </label>
+    <label>Compare to
+      <select id="compare"><option value="">(none)</option></select>
+    </label>
+  </header>
+  <div id="status" role="status"></div>
+  <main>
+    <nav id="tree"></nav>
+    <section id="view"></section>
+  </main>
+  <script src="lib/fflate.min.js"></script>
+  <script src="lib/papaparse.min.js"></script>
+  <script src="explorer.js"></script>
+</body>
+</html>
