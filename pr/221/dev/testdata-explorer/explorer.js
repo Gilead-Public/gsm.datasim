@@ -24,7 +24,7 @@
   };
 
   const state = {
-    releases: [], releaseCache: {}, tableCache: {},
+    releases: [], releaseCache: {}, lastTable: null, nav: 0,
     current: null, object: "overview", level: "site", dataset: null
   };
 
@@ -67,9 +67,11 @@
   }
 
   // Table files are column-oriented: {nrow, columns: [{name, type, values}]}.
+  // Only the most recent table is kept, since some (Raw_LB) are ~40 MB of JSON.
   async function loadTable(tag, meta) {
     const key = tag + "/" + meta.file;
-    if (state.tableCache[key]) return state.tableCache[key];
+    if (state.lastTable && state.lastTable.key === key) return state.lastTable.table;
+    state.lastTable = null;
     const big = meta.nrow * meta.ncol > 500000;
     setStatus("Loading " + meta.file + " (" + meta.nrow.toLocaleString() + " rows" +
       (big ? "; this one is large and may take a moment" : "") + ")...");
@@ -83,8 +85,7 @@
       rows[i] = r;
     }
     const out = { rows, columns, types };
-    state.tableCache[key] = out;
-    setStatus("");
+    state.lastTable = { key, table: out };
     return out;
   }
 
@@ -186,10 +187,30 @@
     const view = $("view");
     const ui = { tab: "data", sortCol: null, sortDir: 1, search: "", page: 0 };
 
+    // Redraws replace the DOM, so remember which control had focus (by its
+    // data-focus id) and the search caret, and restore them afterwards.
+    function captureFocus() {
+      const f = document.activeElement;
+      if (!f || !view.contains(f) || !f.dataset || !f.dataset.focus) return null;
+      return { id: f.dataset.focus, start: f.selectionStart, end: f.selectionEnd };
+    }
+    function restoreFocus(saved) {
+      if (!saved) return;
+      const target = Array.from(view.querySelectorAll("[data-focus]")).find((n) => n.dataset.focus === saved.id);
+      if (!target) return;
+      target.focus();
+      if (target.type === "search" && saved.start !== null && saved.start !== undefined) {
+        target.setSelectionRange(saved.start, saved.end);
+      }
+    }
+
     function draw() {
-      const tabs = el("div", { class: "tabs" },
-        el("button", { class: ui.tab === "data" ? "active" : "", onclick: () => { ui.tab = "data"; draw(); } }, "Data"),
-        el("button", { class: ui.tab === "schema" ? "active" : "", onclick: () => { ui.tab = "schema"; draw(); } }, "Schema"));
+      const saved = captureFocus();
+      const tab = (id, text) => el("button", {
+        class: ui.tab === id ? "active" : "", "data-focus": "tab:" + id,
+        onclick: () => { ui.tab = id; draw(); }
+      }, text);
+      const tabs = el("div", { class: "tabs" }, tab("data", "Data"), tab("schema", "Schema"));
       const header = [el("h2", {}, label), el("p", {}, t.rows.length.toLocaleString() + " rows x " + t.columns.length + " columns"), tabs];
 
       if (ui.tab === "schema") {
@@ -200,6 +221,7 @@
             const s = summarizeColumn(t.rows, c, t.types[c]);
             return el("tr", {}, cols.map((k) => el("td", {}, s[k])));
           })));
+        restoreFocus(saved);
         return;
       }
 
@@ -221,23 +243,23 @@
       const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
       ui.page = Math.min(ui.page, pages - 1);
       const pageRows = rows.slice(ui.page * PAGE_SIZE, (ui.page + 1) * PAGE_SIZE);
-      const search = el("input", { type: "search", placeholder: "Search all columns", value: ui.search });
+      const search = el("input", { type: "search", placeholder: "Search all columns", value: ui.search, "data-focus": "search" });
       search.oninput = () => { ui.search = search.value; ui.page = 0; draw(); };
       const controls = el("div", { class: "controls" }, search,
-        el("button", { onclick: () => { if (ui.page > 0) { ui.page--; draw(); } } }, "Prev"),
+        el("button", { "data-focus": "prev", onclick: () => { if (ui.page > 0) { ui.page--; draw(); } } }, "Prev"),
         "Page " + (ui.page + 1) + " of " + pages + " (" + rows.length.toLocaleString() + " rows)",
-        el("button", { onclick: () => { if (ui.page < pages - 1) { ui.page++; draw(); } } }, "Next"));
-      const hadFocus = document.activeElement && document.activeElement.type === "search";
+        el("button", { "data-focus": "next", onclick: () => { if (ui.page < pages - 1) { ui.page++; draw(); } } }, "Next"));
+      const sortHeader = (c) => {
+        const active = ui.sortCol === c;
+        const btn = el("button", { class: "sort", "data-focus": "sort:" + c, onclick: () => {
+          ui.sortDir = active ? -ui.sortDir : 1; ui.sortCol = c; draw();
+        } }, c + (active ? (ui.sortDir > 0 ? " \u25B2" : " \u25BC") : ""));
+        return el("th", { "aria-sort": active ? (ui.sortDir > 0 ? "ascending" : "descending") : "none" }, btn);
+      };
       view.replaceChildren(...header, controls, el("table", {},
-        el("tr", {}, t.columns.map((c) => el("th", {
-          onclick: () => { ui.sortDir = ui.sortCol === c ? -ui.sortDir : 1; ui.sortCol = c; draw(); }
-        }, c + (ui.sortCol === c ? (ui.sortDir > 0 ? " \u25B2" : " \u25BC") : "")))),
+        el("tr", {}, t.columns.map(sortHeader)),
         pageRows.map((r) => el("tr", {}, t.columns.map((c) => el("td", {}, fmt(r[c])))))));
-      if (hadFocus) {
-        const s = view.querySelector("input[type=search]");
-        s.focus();
-        s.setSelectionRange(s.value.length, s.value.length);
-      }
+      restoreFocus(saved);
     }
     draw();
   }
@@ -269,8 +291,9 @@
   }
 
   // Sync menus to state (falling back when a choice isn't available in this
-  // release), then draw the view.
-  async function render() {
+  // release), then draw the view. `nav` identifies this navigation; a newer
+  // one supersedes it.
+  async function render(nav) {
     const data = state.releaseCache[state.current];
     const objects = objectMenu(data);
     if (state.object !== "overview" && !objects.includes(state.object)) state.object = "overview";
@@ -295,21 +318,23 @@
     updateUrl();
     const meta = selectedMeta(data);
     if (!meta) { renderOverview(data); return; }
-    const tag = state.current, object = state.object, level = state.level, dataset = state.dataset;
     $("view").replaceChildren();
-    const table = await loadTable(tag, meta);
-    // Ignore stale loads if the user changed menus while this table downloaded.
-    if (tag !== state.current || object !== state.object || level !== state.level || dataset !== state.dataset) return;
+    const table = await loadTable(state.current, meta);
+    if (nav !== state.nav) return;
+    setStatus("");
     renderTable(meta.label, table);
   }
 
   async function show() {
+    const nav = ++state.nav;
     try {
       await loadRelease(state.current);
+      // Ignore completions of navigations the user has since replaced.
+      if (nav !== state.nav) return;
       setStatus("");
-      await render();
+      await render(nav);
     } catch (e) {
-      setStatus(e.message, true);
+      if (nav === state.nav) setStatus(e.message, true);
     }
   }
 
