@@ -187,10 +187,30 @@
     const view = $("view");
     const ui = { tab: "data", sortCol: null, sortDir: 1, search: "", page: 0 };
 
+    // Redraws replace the DOM, so remember which control had focus (by its
+    // data-focus id) and the search caret, and restore them afterwards.
+    function captureFocus() {
+      const f = document.activeElement;
+      if (!f || !view.contains(f) || !f.dataset || !f.dataset.focus) return null;
+      return { id: f.dataset.focus, start: f.selectionStart, end: f.selectionEnd };
+    }
+    function restoreFocus(saved) {
+      if (!saved) return;
+      const target = Array.from(view.querySelectorAll("[data-focus]")).find((n) => n.dataset.focus === saved.id);
+      if (!target) return;
+      target.focus();
+      if (target.type === "search" && saved.start !== null && saved.start !== undefined) {
+        target.setSelectionRange(saved.start, saved.end);
+      }
+    }
+
     function draw() {
-      const tabs = el("div", { class: "tabs" },
-        el("button", { class: ui.tab === "data" ? "active" : "", onclick: () => { ui.tab = "data"; draw(); } }, "Data"),
-        el("button", { class: ui.tab === "schema" ? "active" : "", onclick: () => { ui.tab = "schema"; draw(); } }, "Schema"));
+      const saved = captureFocus();
+      const tab = (id, text) => el("button", {
+        class: ui.tab === id ? "active" : "", "data-focus": "tab:" + id,
+        onclick: () => { ui.tab = id; draw(); }
+      }, text);
+      const tabs = el("div", { class: "tabs" }, tab("data", "Data"), tab("schema", "Schema"));
       const header = [el("h2", {}, label), el("p", {}, t.rows.length.toLocaleString() + " rows x " + t.columns.length + " columns"), tabs];
 
       if (ui.tab === "schema") {
@@ -201,6 +221,7 @@
             const s = summarizeColumn(t.rows, c, t.types[c]);
             return el("tr", {}, cols.map((k) => el("td", {}, s[k])));
           })));
+        restoreFocus(saved);
         return;
       }
 
@@ -222,14 +243,12 @@
       const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
       ui.page = Math.min(ui.page, pages - 1);
       const pageRows = rows.slice(ui.page * PAGE_SIZE, (ui.page + 1) * PAGE_SIZE);
-      const search = el("input", { type: "search", placeholder: "Search all columns", value: ui.search });
+      const search = el("input", { type: "search", placeholder: "Search all columns", value: ui.search, "data-focus": "search" });
       search.oninput = () => { ui.search = search.value; ui.page = 0; draw(); };
       const controls = el("div", { class: "controls" }, search,
-        el("button", { onclick: () => { if (ui.page > 0) { ui.page--; draw(); } } }, "Prev"),
+        el("button", { "data-focus": "prev", onclick: () => { if (ui.page > 0) { ui.page--; draw(); } } }, "Prev"),
         "Page " + (ui.page + 1) + " of " + pages + " (" + rows.length.toLocaleString() + " rows)",
-        el("button", { onclick: () => { if (ui.page < pages - 1) { ui.page++; draw(); } } }, "Next"));
-      const focused = document.activeElement;
-      const refocus = focused && focused.dataset ? focused.dataset.focus : null;
+        el("button", { "data-focus": "next", onclick: () => { if (ui.page < pages - 1) { ui.page++; draw(); } } }, "Next"));
       const sortHeader = (c) => {
         const active = ui.sortCol === c;
         const btn = el("button", { class: "sort", "data-focus": "sort:" + c, onclick: () => {
@@ -237,18 +256,10 @@
         } }, c + (active ? (ui.sortDir > 0 ? " \u25B2" : " \u25BC") : ""));
         return el("th", { "aria-sort": active ? (ui.sortDir > 0 ? "ascending" : "descending") : "none" }, btn);
       };
-      search.setAttribute("data-focus", "search");
       view.replaceChildren(...header, controls, el("table", {},
         el("tr", {}, t.columns.map(sortHeader)),
         pageRows.map((r) => el("tr", {}, t.columns.map((c) => el("td", {}, fmt(r[c])))))));
-      // Redrawing replaces the DOM; put focus back on the control that had it.
-      if (refocus) {
-        const target = Array.from(view.querySelectorAll("[data-focus]")).find((n) => n.dataset.focus === refocus);
-        if (target) {
-          target.focus();
-          if (target.type === "search") target.setSelectionRange(target.value.length, target.value.length);
-        }
-      }
+      restoreFocus(saved);
     }
     draw();
   }
