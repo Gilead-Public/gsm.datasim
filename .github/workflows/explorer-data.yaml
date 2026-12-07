@@ -23,11 +23,6 @@ on:
     paths:
       - .github/workflows/explorer-data.yaml
       - .github/scripts/build-explorer-data.R
-# Each run rebuilds everything from the current releases, so a newer run makes
-# an older pending one redundant.
-concurrency:
-  group: explorer-data
-  cancel-in-progress: true
 permissions:
   # write: Required to force-push the explorer-data branch.
   contents: write
@@ -37,6 +32,11 @@ jobs:
       (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'data-')) &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    # Job-level, so events skipped by `if` can't cancel a real rebuild. Each run
+    # rebuilds everything, so a newer run makes an older one redundant.
+    concurrency:
+      group: explorer-data
+      cancel-in-progress: true
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
@@ -45,6 +45,11 @@ jobs:
       - name: Check out builder script
         uses: actions/checkout@v4
         with:
+          # release and workflow_run events point at the tag or build commit,
+          # which may predate the builder; use the default branch for those.
+          ref: >-
+            ${{ (github.event_name == 'release' || github.event_name == 'workflow_run')
+            && github.event.repository.default_branch || '' }}
           sparse-checkout: .github/scripts
           path: src
 
@@ -62,11 +67,20 @@ jobs:
           mkdir -p zips
           gh release list -R "$REPO" -L 1000 --json tagName,createdAt \
             --jq '.[] | select(.tagName | startswith("data-")) | "\(.tagName)\t\(.createdAt)"' \
-            > releases.tsv
+            > all.tsv
+          # Releases without a bundle zip are skipped. Any other download
+          # failure fails the run, so a transient error can't drop a release
+          # from the published branch.
+          : > releases.tsv
           while IFS=$'\t' read -r tag created; do
-            gh release download "$tag" -R "$REPO" -p "$tag.zip" -D zips ||
+            assets=$(gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name')
+            if ! grep -qx "$tag.zip" <<< "$assets"; then
               echo "::warning::$tag has no $tag.zip; skipping."
-          done < releases.tsv
+              continue
+            fi
+            gh release download "$tag" -R "$REPO" -p "$tag.zip" -D zips
+            printf '%s\t%s\n' "$tag" "$created" >> releases.tsv
+          done < all.tsv
 
       - name: Build JSON objects
         run: Rscript src/.github/scripts/build-explorer-data.R zips site releases.tsv "$REPO"
