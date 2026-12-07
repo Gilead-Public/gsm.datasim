@@ -2,11 +2,12 @@
 
 ## gsm.datasim (development version)
 
-- The pkgdown site has a new Test Data Explorer (Examples menu), a
-  standalone page that loads published `data-*` test data bundles live
-  from GitHub. It lets you browse each bundle’s CSV tables (sort,
-  search, schema summary) and compare two bundles: package versions,
-  tables, columns, row counts and metrics
+- The pkgdown site has a new Test Data Explorer (Examples menu). It’s a
+  standalone page for browsing the objects gsm.core serves (`lSource`
+  tables, `analytics*`, `reporting*`) from any published `data-*` test
+  data bundle, with sort, search and a schema summary. The
+  `explorer-data` workflow keeps it current by rebuilding the
+  `explorer-data` branch from the releases
   ([\#155](https://github.com/Gilead-Public/gsm.datasim/issues/155)).
 
 - New

@@ -2,6 +2,7 @@ body { font-family: system-ui, sans-serif; margin: 0; color: #222; }
 header { display: flex; gap: 1.5rem; align-items: center; padding: .75rem 1rem; background: #f4f5f7; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
 header h1 { font-size: 1.25rem; margin: 0; }
 header .back { text-decoration: none; }
+header label[hidden] { display: none; }
 #status { padding: .25rem 1rem; min-height: 1.5rem; color: #555; }
 #status.error { color: #b00020; }
 #view { overflow: auto; padding: .5rem 1rem; height: calc(100vh - 6rem); }
