@@ -115,8 +115,9 @@ runs:
         URL: https://raw.githubusercontent.com/${{ inputs.repo }}/${{ inputs.index-branch }}/index.json
         FORCE: ${{ inputs.force }}
       run: |
-        # Both lookups are best effort: on any error, dispatch anyway.
-        if curl -fsSL "$URL?t=$(date +%s)" 2>/dev/null |
+        # Both lookups are best effort and time-limited: on any error or
+        # timeout, dispatch anyway.
+        if curl -fsSL --connect-timeout 10 --max-time 30 "$URL?t=$(date +%s)" 2>/dev/null |
           jq -e 'any(.builds[].packages[]; .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' > /dev/null 2>&1; then
           echo "Test data build not dispatched: index.json already records \`$TRIGGERED_BY\`." | tee -a "$GITHUB_STEP_SUMMARY"
           echo "go=false" >> "$GITHUB_OUTPUT"
@@ -126,7 +127,7 @@ runs:
         # A forced request can't reuse a running build: that build may not be
         # forced, and would then skip a commit that's no longer its branch head.
         [ "$FORCE" = "true" ] ||
-        active=$(TITLE="testdata-build $TRIGGERED_BY " gh run list -R "$REPO" -w "$WORKFLOW" -b "$REF" -L 100 \
+        active=$(TITLE="testdata-build $TRIGGERED_BY " timeout 60 gh run list -R "$REPO" -w "$WORKFLOW" -b "$REF" -L 100 \
           --json displayTitle,status,databaseId,url \
           --jq 'map(select((.displayTitle | startswith($ENV.TITLE)) and .status != "completed")) | first | select(.) | "\(.databaseId) \(.url)"' \
           2>/dev/null || true)
