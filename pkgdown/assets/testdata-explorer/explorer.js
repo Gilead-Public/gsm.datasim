@@ -19,7 +19,7 @@
     return node;
   };
 
-  const state = { releases: [], loaded: {}, current: null, compare: null, table: null };
+  const state = { releases: [], loaded: {}, current: null, level: "site", dataset: "overview" };
 
   function setStatus(msg, isError) {
     $("status").textContent = msg || "";
@@ -66,12 +66,23 @@
     return out;
   }
 
-  // ---- Classification ---------------------------------------------------
+  // ---- Group levels -----------------------------------------------------
 
-  function classify(name) {
-    const level = name.endsWith("_country") ? "Country" : name.endsWith("_study") ? "Study" : "Site";
-    const kind = name.startsWith("analytics") ? "Analytics" : "Reporting";
-    return { level, kind };
+  const LEVELS = ["site", "country", "study"];
+
+  // Site tables have no suffix; others end in `_country` / `_study`.
+  function tableName(dataset, level) {
+    return level === "site" ? dataset : dataset + "_" + level;
+  }
+
+  function datasetsFor(data, level) {
+    return Object.keys(data.tables)
+      .filter((n) => {
+        const m = n.match(/_(country|study)$/);
+        return (m ? m[1] : "site") === level;
+      })
+      .map((n) => n.replace(/_(country|study)$/, ""))
+      .sort();
   }
 
   // ---- Column summaries -------------------------------------------------
@@ -104,92 +115,23 @@
 
   // ---- Rendering --------------------------------------------------------
 
-  function renderTree() {
-    const data = state.loaded[state.current];
-    const tree = $("tree");
-    tree.replaceChildren();
-    tree.append(el("button", { class: state.table === null ? "active" : "", onclick: () => selectTable(null) },
-      state.compare ? "Overview & comparison" : "Overview"));
-    const groups = {};
-    Object.keys(data.tables).forEach((name) => {
-      const { level, kind } = classify(name);
-      const key = level + " / " + kind;
-      (groups[key] = groups[key] || []).push(name);
-    });
-    ["Site / Reporting", "Site / Analytics", "Country / Reporting", "Country / Analytics",
-      "Study / Reporting"].concat(Object.keys(groups)).filter((k, i, a) => groups[k] && a.indexOf(k) === i)
-      .forEach((key) => {
-        tree.append(el("h3", {}, key));
-        groups[key].forEach((name) => {
-          const t = data.tables[name];
-          tree.append(el("button", { class: state.table === name ? "active" : "", onclick: () => selectTable(name) },
-            name, " ", el("small", {}, t.rows.length.toLocaleString() + " x " + t.columns.length)));
-        });
-      });
-  }
-
   function kv(rows) {
     return el("table", { class: "meta" }, rows.map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, v))));
   }
 
-  function packageTable(snapA, snapB) {
-    const pa = snapA.packages || {}, pb = (snapB && snapB.packages) || null;
-    const names = Array.from(new Set(Object.keys(pa).concat(pb ? Object.keys(pb) : []))).sort();
-    const head = ["Package", "Version", "SHA"].concat(pb ? ["Compare version", "Compare SHA"] : []);
+  function packageTable(snapshot) {
+    const pkgs = snapshot.packages || {};
     return el("table", {},
-      el("tr", {}, head.map((h) => el("th", {}, h))),
-      names.map((n) => {
-        const a = pa[n] || {}, b = pb ? pb[n] || {} : null;
-        const changed = b && (a.version !== b.version || a.remote_sha !== b.remote_sha);
-        return el("tr", { class: changed ? "added" : "" },
-          el("td", {}, n), el("td", {}, a.version || "-"), el("td", {}, (a.remote_sha || "-").slice(0, 10)),
-          b ? [el("td", {}, b.version || "-"), el("td", {}, (b.remote_sha || "-").slice(0, 10))] : []);
-      }));
-  }
-
-  function metricIds(data) {
-    const ids = new Set();
-    Object.keys(data.tables).filter((n) => n.startsWith("reportingMetrics")).forEach((n) =>
-      data.tables[n].rows.forEach((r) => r.MetricID && ids.add(r.MetricID)));
-    return ids;
-  }
-
-  function comparison(a, b) {
-    const names = Array.from(new Set(Object.keys(a.tables).concat(Object.keys(b.tables)))).sort();
-    const rows = names.map((n) => {
-      const ta = a.tables[n], tb = b.tables[n];
-      if (!ta) return el("tr", { class: "removed" }, el("td", {}, n), el("td", { colspan: 4 }, "only in " + b.tag));
-      if (!tb) return el("tr", { class: "added" }, el("td", {}, n), el("td", { colspan: 4 }, "only in " + a.tag));
-      const added = ta.columns.filter((c) => !tb.columns.includes(c));
-      const removed = tb.columns.filter((c) => !ta.columns.includes(c));
-      const delta = ta.rows.length - tb.rows.length;
-      return el("tr", {},
-        el("td", {}, n),
-        el("td", {}, ta.rows.length.toLocaleString()),
-        el("td", { class: delta > 0 ? "added" : delta < 0 ? "removed" : "" }, delta === 0 ? "" : (delta > 0 ? "+" : "") + delta),
-        el("td", { class: "added" }, added.join(", ")),
-        el("td", { class: "removed" }, removed.join(", ")));
-    });
-    const ma = metricIds(a), mb = metricIds(b);
-    const mAdded = [...ma].filter((m) => !mb.has(m)).sort();
-    const mRemoved = [...mb].filter((m) => !ma.has(m)).sort();
-    return [
-      el("h3", {}, "Tables (" + a.tag + " vs " + b.tag + ")"),
-      el("table", {},
-        el("tr", {}, ["Table", "Rows", "Row change", "Columns added", "Columns removed"].map((h) => el("th", {}, h))),
-        rows),
-      el("h3", {}, "Metrics"),
-      kv([["Added", el("span", { class: "added" }, mAdded.join(", ") || "none")],
-        ["Removed", el("span", { class: "removed" }, mRemoved.join(", ") || "none")]])
-    ];
+      el("tr", {}, ["Package", "Version", "SHA"].map((h) => el("th", {}, h))),
+      Object.keys(pkgs).sort().map((n) => el("tr", {},
+        el("td", {}, n), el("td", {}, pkgs[n].version || "-"), el("td", {}, (pkgs[n].remote_sha || "-").slice(0, 10)))));
   }
 
   function renderOverview() {
     const data = state.loaded[state.current];
-    const cmp = state.compare && state.loaded[state.compare];
     const s = data.snapshot;
-    const view = $("view");
-    view.replaceChildren(
+    const names = datasetsFor(data, state.level);
+    $("view").replaceChildren(
       el("h2", {}, data.tag),
       kv([
         ["Created", s.created || data.release.created],
@@ -198,8 +140,14 @@
         ["Download", el("a", { href: data.release.url.replace("/tag/", "/download/") + "/" + data.tag + ".zip" }, data.tag + ".zip")]
       ]),
       el("h3", {}, "Packages"),
-      packageTable(s, cmp && cmp.snapshot),
-      cmp ? comparison(data, cmp) : []
+      packageTable(s),
+      el("h3", {}, "Datasets (" + state.level + " level)"),
+      el("table", {},
+        el("tr", {}, ["Dataset", "Rows", "Columns"].map((h) => el("th", {}, h))),
+        names.map((d) => {
+          const t = data.tables[tableName(d, state.level)];
+          return el("tr", {}, el("td", {}, d), el("td", {}, t.rows.length.toLocaleString()), el("td", {}, t.columns.length));
+        }))
     );
   }
 
@@ -261,27 +209,30 @@
 
   function updateUrl() {
     const p = new URLSearchParams();
-    if (state.current) p.set("release", state.current);
-    if (state.compare) p.set("compare", state.compare);
-    if (state.table) p.set("table", state.table);
+    p.set("release", state.current);
+    p.set("level", state.level);
+    p.set("dataset", state.dataset);
     history.replaceState(null, "", "?" + p.toString());
   }
 
-  function selectTable(name) {
-    state.table = name;
+  // Rebuild the Dataset menu for the current level, keeping the selection if available.
+  function render() {
+    const data = state.loaded[state.current];
+    const names = datasetsFor(data, state.level);
+    if (state.dataset !== "overview" && !names.includes(state.dataset)) state.dataset = "overview";
+    $("dataset").replaceChildren(...["overview"].concat(names).map((d) => el("option", { value: d }, d)));
+    $("dataset").value = state.dataset;
+    $("level").value = state.level;
     updateUrl();
-    renderTree();
-    if (name && state.loaded[state.current].tables[name]) renderTable(name);
-    else renderOverview();
+    if (state.dataset === "overview") renderOverview();
+    else renderTable(tableName(state.dataset, state.level));
   }
 
   async function show() {
     try {
       await loadRelease(state.current);
-      if (state.compare) await loadRelease(state.compare);
       setStatus("");
-      if (state.table && !state.loaded[state.current].tables[state.table]) state.table = null;
-      selectTable(state.table);
+      render();
     } catch (e) {
       setStatus(e.message, true);
     }
@@ -297,17 +248,17 @@
       return;
     }
     if (!state.releases.length) { setStatus("No data releases found.", true); return; }
-    const opt = (r) => el("option", { value: r.tag }, r.tag + " (" + r.created.slice(0, 10) + ")");
-    $("release").append(...state.releases.map(opt));
-    $("compare").append(...state.releases.map(opt));
+    $("release").append(...state.releases.map((r) =>
+      el("option", { value: r.tag }, r.tag + " (" + r.created.slice(0, 10) + ")")));
+    $("level").append(...LEVELS.map((l) => el("option", { value: l }, l)));
     const has = (t) => state.releases.some((r) => r.tag === t);
     state.current = has(params.get("release")) ? params.get("release") : state.releases[0].tag;
-    state.compare = has(params.get("compare")) ? params.get("compare") : null;
-    state.table = params.get("table");
+    state.level = LEVELS.includes(params.get("level")) ? params.get("level") : "site";
+    state.dataset = params.get("dataset") || "overview";
     $("release").value = state.current;
-    $("compare").value = state.compare || "";
     $("release").onchange = () => { state.current = $("release").value; show(); };
-    $("compare").onchange = () => { state.compare = $("compare").value || null; state.table = null; show(); };
+    $("level").onchange = () => { state.level = $("level").value; render(); };
+    $("dataset").onchange = () => { state.dataset = $("dataset").value; render(); };
     show();
   }
 
