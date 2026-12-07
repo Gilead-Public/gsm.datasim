@@ -78,12 +78,12 @@ batch generation of study data with shared or per-study configuration.</p>
 <span>  run_reporting <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  outlier_intensity <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  risk_profile <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  death_rate <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">85</span>,</span>
 <span>  study_configs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  export_studies <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  export_dir <span class="op">=</span> <span class="st">"."</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  death_rate <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">85</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -160,12 +160,6 @@ a vital.</p></li>
 </ul></dd>
 
 
-<dt id="arg-death-rate">death_rate<a class="anchor" aria-label="anchor" href="#arg-death-rate"></a></dt>
-<dd><p>Expected share of participants with a <code>Raw_Death</code>
-record, a single number between 0 and 1. The default, <code>1 / 85</code>, keeps the
-historical death volume; raise it to populate death-based breakdowns.</p></dd>
-
-
 <dt id="arg-study-configs">study_configs<a class="anchor" aria-label="anchor" href="#arg-study-configs"></a></dt>
 <dd><p>Optional named list of per-study configurations to override defaults.
 Names should match study_names. Each element can contain any of the parameters
@@ -187,6 +181,12 @@ Requires parallel processing setup if TRUE.</p></dd>
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Whether to print progress/output messages (default FALSE)</p></dd>
+
+
+<dt id="arg-death-rate">death_rate<a class="anchor" aria-label="anchor" href="#arg-death-rate"></a></dt>
+<dd><p>Expected share of participants with a <code>Raw_Death</code>
+record, a single number between 0 and 1. The default, <code>1 / 85</code>, keeps the
+historical death volume; raise it to populate death-based breakdowns.</p></dd>
 
 </dl></div>
     <div class="section level2">

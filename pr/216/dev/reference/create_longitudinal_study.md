@@ -20,8 +20,8 @@ create_longitudinal_study(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1/85,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 ```
 
@@ -93,15 +93,15 @@ create_longitudinal_study(
     domain names, else the top-level `vVitals`, else all eight.
     `vVitals` cannot be set inside a vital.
 
+- verbose:
+
+  Whether to print progress/output messages
+
 - death_rate:
 
   Expected share of participants with a `Raw_Death` record, a single
   number between 0 and 1. The default, `1 / 85`, keeps the historical
   death volume; raise it to populate death-based breakdowns.
-
-- verbose:
-
-  Whether to print progress/output messages
 
 ## Value
 

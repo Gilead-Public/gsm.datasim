@@ -20,12 +20,12 @@ create_multiple_longitudinal_studies(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1/85,
   study_configs = NULL,
   parallel = FALSE,
   export_studies = FALSE,
   export_dir = ".",
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 ```
 
@@ -103,12 +103,6 @@ create_multiple_longitudinal_studies(
     domain names, else the top-level `vVitals`, else all eight.
     `vVitals` cannot be set inside a vital.
 
-- death_rate:
-
-  Expected share of participants with a `Raw_Death` record, a single
-  number between 0 and 1. The default, `1 / 85`, keeps the historical
-  death volume; raise it to populate death-based breakdowns.
-
 - study_configs:
 
   Optional named list of per-study configurations to override defaults.
@@ -132,6 +126,12 @@ create_multiple_longitudinal_studies(
 - verbose:
 
   Whether to print progress/output messages (default FALSE)
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 
