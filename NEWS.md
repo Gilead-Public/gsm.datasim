@@ -1,5 +1,7 @@
 # gsm.datasim (development version)
 
+- The pkgdown site has a new Test Data Explorer (Examples menu), a standalone page that loads published `data-*` test data bundles live from GitHub. It lets you browse each bundle's CSV tables (sort, search, schema summary) and compare two bundles: package versions, tables, columns, row counts and metrics (#155).
+
 - New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Both raw-data generation paths now add upstream study disposition fields on
   every snapshot, including unenrolled participants. The simulation follows the
