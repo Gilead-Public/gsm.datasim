@@ -54,12 +54,15 @@ test_that("Raw_BURDEN registry generation needs Raw_SITE but not Raw_SUBJ (#203)
 test_that("a site-only request generates Raw_BURDEN from the registry (#203)", {
   set.seed(4)
   test_at_log_threshold()
+  # As in gsm.mapping's SITE.yaml, `invid` is read from `pi_number`.
+  site_spec <- make_site_spec()
+  site_spec$Raw_SITE$invid$source_col <- "pi_number"
   workflows <- list(
     burden = list(
       meta = list(),
       spec = c(
         make_study_spec(),
-        make_site_spec(),
+        site_spec,
         list(Raw_BURDEN = list(
           edc_site_id = list(required = TRUE, type = "character"),
           active_protocol_count = list(required = TRUE, type = "integer")
