@@ -113,6 +113,7 @@ runs:
         SHA: ${{ inputs.sha || github.sha }}
         TRIGGERED_BY: ${{ github.repository }}@${{ inputs.sha || github.sha }}
         URL: https://raw.githubusercontent.com/${{ inputs.repo }}/${{ inputs.index-branch }}/index.json
+        FORCE: ${{ inputs.force }}
       run: |
         # Both lookups are best effort: on any error, dispatch anyway.
         if curl -fsSL "$URL?t=$(date +%s)" 2>/dev/null |
@@ -121,6 +122,10 @@ runs:
           echo "go=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
+        active=""
+        # A forced request can't reuse a running build: that build may not be
+        # forced, and would then skip a commit that's no longer its branch head.
+        [ "$FORCE" = "true" ] ||
         active=$(TITLE="testdata-build $TRIGGERED_BY " gh run list -R "$REPO" -w "$WORKFLOW" -b "$REF" -L 100 \
           --json displayTitle,status,databaseId,url \
           --jq 'map(select((.displayTitle | startswith($ENV.TITLE)) and .status != "completed")) | first | select(.) | "\(.databaseId) \(.url)"' \
