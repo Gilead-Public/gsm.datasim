@@ -65,7 +65,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p zips
-          gh release list -R "$REPO" -L 1000 --json tagName,createdAt \
+          # Drafts are unpublished; published pre-releases (all data-* bundles) stay.
+          gh release list -R "$REPO" -L 1000 --exclude-drafts --json tagName,createdAt \
             --jq '.[] | select(.tagName | startswith("data-")) | "\(.tagName)\t\(.createdAt)"' \
             > all.tsv
           # Releases without a bundle zip are skipped. Any other download
