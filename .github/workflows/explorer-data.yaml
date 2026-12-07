@@ -9,16 +9,12 @@
 #   accumulates in the repo.
 name: explorer-data
 on:
-  # Fires when publish-bundle creates a release with the app token.
   release:
     types: [published, deleted]
-  # Backstop: releases created with GITHUB_TOKEN (the generate-token fallback)
-  # don't fire release events.
   workflow_run:
     workflows: [testdata-build]
     types: [completed]
   workflow_dispatch:
-  # Lets PRs that change the builder test it before it reaches dev.
   pull_request:
     paths:
       - .github/workflows/explorer-data.yaml
