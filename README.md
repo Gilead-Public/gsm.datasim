@@ -49,7 +49,7 @@ waiting for, since only branch heads are guaranteed a build.
 
 | Action | Purpose |
 |---|---|
-| [`trigger-build`](trigger-build/action.yml) | Used by `testdata.yaml`. Dispatches `testdata-build.yaml`, links the run, and optionally waits. Skips with a notice when it has no app credentials (the scheduled build covers it). |
+| [`trigger-build`](trigger-build/action.yml) | Used by `testdata.yaml` and qcthat's release reports. Dispatches `testdata-build.yaml` for `sha` (default `github.sha`), links the run, and optionally waits. Skips if `index.json` already records the commit or a build of it is running, and with a notice when it has no app credentials (the scheduled build covers it). `force: true` builds a commit that's no longer its branch head (e.g. a release). |
 | [`build-bundle`](build-bundle/action.yml) | Installs gsm.datasim at a commit with its Suggests (the input packages, e.g. gsm.kri), plus optional `extra-packages`, e.g. `local::.`) and runs `build_testdata_bundle()`. Publishes nothing; outputs `bundle-dir`, `fingerprint`, `inputs-hash`. Needs R already set up. |
 | [`publish-bundle`](publish-bundle/action.yml) | Creates or reuses the `data-<fp12>` release for a built bundle and records it on `data-index`. Needs `contents: write`. |
 | [`needs-testdata`](needs-testdata/action.yml) | Outputs `needed` = `true` if a package is listed in `packages.json` on `data-index` (published from `.bundle_packages` by gsm.datasim's `testdata-packages` workflow on `dev`). |
