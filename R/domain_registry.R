@@ -582,9 +582,13 @@ get_domain_registry <- function() {
           curr_spec$conscat <- list(required = TRUE)
         }
         args <- list(
+          # Skip subjects that already have a withdrawal row.
           subjid = list(
             d$n,
-            external_subjid = context$data$Raw_SUBJ$subjid,
+            external_subjid = setdiff(
+              context$data$Raw_SUBJ$subjid,
+              d$dataset$subjid
+            ),
             ordered = TRUE
           ),
           studyid = list(d$n, context$data$Raw_STUDY$protocol_number[[1]]),

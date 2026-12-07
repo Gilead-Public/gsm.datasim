@@ -57,6 +57,27 @@ test_that("Raw_Consents appends only the delta rows to previous data", {
 
   expect_equal(nrow(second), 7)
   expect_equal(second[seq_len(3), ], first)
+  expect_equal(anyDuplicated(second$subjid), 0)
+})
+
+test_that("Raw_Consents registry adapter does not reuse subjects across snapshots (#617)", {
+  data <- make_consents_data()
+  context <- list(
+    data = data,
+    previous_data = list(),
+    combined_specs = make_consents_spec(),
+    n = 1,
+    start_date = as.Date("2012-01-01")
+  )
+  first <- generate_domain_from_registry("Raw_Consents", context)
+  context$previous_data <- list(Raw_Consents = first)
+  context$n <- 2
+  second <- generate_domain_from_registry("Raw_Consents", context)
+
+  expect_equal(nrow(second), 2)
+  expect_equal(second$subjid[[1]], first$subjid[[1]])
+  expect_equal(anyDuplicated(second$subjid), 0)
+  expect_in(second$subjid, data$Raw_SUBJ$subjid)
 })
 
 test_that("Raw_Consents returns previous data unchanged when the target count is met", {

@@ -33,7 +33,12 @@ Raw_Consents <- function(data, previous_data, spec, startDate, ...) {
   }
 
   args <- list(
-    subjid = list(n, external_subjid = data$Raw_SUBJ$subjid, ordered = TRUE),
+    # Skip subjects that already have a withdrawal row.
+    subjid = list(
+      n,
+      external_subjid = setdiff(data$Raw_SUBJ$subjid, dataset$subjid),
+      ordered = TRUE
+    ),
     studyid = list(n, data$Raw_STUDY$protocol_number[[1]]),
     cons_dt = list(n, startDate),
     default = list(n)
