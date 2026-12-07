@@ -122,12 +122,16 @@ runs:
           exit 0
         fi
         active=$(TITLE="testdata-build $TRIGGERED_BY " gh run list -R "$REPO" -w "$WORKFLOW" -b "$REF" -L 100 \
-          --json displayTitle,status,url \
-          --jq 'map(select((.displayTitle | startswith($ENV.TITLE)) and .status != "completed")) | first | select(.) | .url' \
+          --json displayTitle,status,databaseId,url \
+          --jq 'map(select((.displayTitle | startswith($ENV.TITLE)) and .status != "completed")) | first | select(.) | "\(.databaseId) \(.url)"' \
           2>/dev/null || true)
         if [ -n "$active" ]; then
-          echo "Test data build not dispatched: a build of \`$TRIGGERED_BY\` is already running: $active" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "go=false" >> "$GITHUB_OUTPUT"
+          # Not dispatched again, but "Wait for build" still waits for it.
+          echo "Test data build not dispatched: a build of \`$TRIGGERED_BY\` is already running: ${active#* }" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "go=false"
+            echo "active-id=${active%% *}"
+          } >> "$GITHUB_OUTPUT"
           exit 0
         fi
         echo "go=true" >> "$GITHUB_OUTPUT"
@@ -154,8 +158,19 @@ runs:
         FORCE: ${{ inputs.force }}
       run: |
         args=(-f triggered_by="$TRIGGERED_BY" -f caller_run="$CALLER_RUN")
-        # Retry without force for testdata-build versions that lack the input.
-        if ! { [ "$FORCE" = "true" ] && gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}" -f force=true; }; then
+        if [ "$FORCE" = "true" ]; then
+          if ! err=$(gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}" -f force=true 2>&1); then
+            # Only fall back for testdata-build versions without the input
+            # (HTTP 422 'Unexpected inputs provided: ["force"]'); fail on
+            # anything else rather than build without force.
+            if ! grep -q 'Unexpected inputs provided:.*"force"' <<< "$err"; then
+              echo "$err" >&2
+              exit 1
+            fi
+            echo "::warning::$WORKFLOW at $REF has no force input; dispatching without it, so the build skips $TRIGGERED_BY if it's no longer the head of $REF."
+            gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}"
+          fi
+        else
           gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}"
         fi
         echo "dispatched=true" >> "$GITHUB_OUTPUT"
@@ -193,9 +208,11 @@ runs:
           fi
         } >> "$GITHUB_STEP_SUMMARY"
     - name: Wait for build
-      if: steps.existing.outputs.go == 'true' && inputs.wait == 'true'
+      if: >-
+        inputs.wait == 'true' &&
+        (steps.existing.outputs.go == 'true' || steps.existing.outputs.active-id != '')
       uses: $/wait-run
       with:
-        token: ${{ steps.token.outputs.token }}
+        token: ${{ steps.token.outputs.token || inputs.fallback-token }}
         repo: ${{ inputs.repo }}
-        run-id: ${{ steps.find.outputs.id }}
+        run-id: ${{ steps.find.outputs.id || steps.existing.outputs.active-id }}
