@@ -9,8 +9,9 @@
 name: testdata-schedule
 on:
   schedule:
-    # Every 30 minutes, off the top of the hour (GitHub delays busy times most).
-    - cron: '17,47 * * * *'
+    # Hourly backstop, off the top of the hour (GitHub delays busy times most).
+    # Callers with app credentials dispatch their own builds right away.
+    - cron: '17 * * * *'
   workflow_dispatch:
 # One sweep at a time; a pending sweep replaced by a newer one loses nothing.
 concurrency:
