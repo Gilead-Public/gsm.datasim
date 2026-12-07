@@ -1,8 +1,25 @@
 # gsm.datasim (development version)
 
-- New `build_testdata_bundle()` produces the shared gsm test data (`lSource`, `analytics*`, `reporting*`) for use in other gsm packages (#151, #187).
 - New `Raw_BURDEN` domain simulates the DQS active-protocol count per site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI, with about 8% of sites left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#203).
+- New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
+- Both raw-data generation paths now add upstream study disposition fields on
+  every snapshot, including unenrolled participants. The simulation follows the
+  draft gsm.roadmap#61 date-precedence examples without defining metric
+  denominators.
+
+# gsm.datasim v2.2.0
+
+This minor release makes gsm.datasim the source of the shared gsm test data: it builds the bundles that gsm.core serves, and publishes them automatically.
+
+- New `build_testdata_bundle()` produces the shared gsm test data (`lSource`, `analytics*`, `reporting*`) for use in other gsm packages (#151, #187). `read_testdata_config()`, `read_testdata_object()` and `read_testdata_snapshot()` read a bundle's configuration, objects and snapshot.
+- Bundles are fingerprinted by R object digest using gsm.core's exported snapshot tools (snapshot format 2), so fingerprints no longer depend on CSV line endings, RDS compression or R version. gsm.core moves from Suggests to Imports (#188).
+- Test data bundles are published automatically as `data-<fp12>` releases when gsm.datasim, or another gsm package that feeds the bundle, merges to `dev` or `main` (#153, #182, #183).
 - New `use_gsm_datasim()` adds `options(gsm.testdata_builder = "gsm.datasim::build_testdata_bundle")` to your `.Rprofile`, so gsm.core builds test data from local gsm code when needed (#190).
+- Simulated `Raw_AE` data now carries AE outcome (`aeout`), derived
+  relatedness (`aereldrv`) and serious-death flag (`aesdth`), with
+  deterministic fatal-AE cases linked to `Raw_Death`: participants with one,
+  several or no qualifying fatal AEs, related, not related and missing
+  relatedness, plus a fatal AE on a participant with no death record (#142).
 
 # gsm.datasim v2.1.0
 

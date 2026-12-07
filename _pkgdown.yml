@@ -4,5 +4,94 @@ template:
 
 navbar:
   structure:
-    left: [articles, reference, examples, news]
+    left: [intro, articles, reference, ecosystem, examples, news]
     right: [search, github]
+  components:
+    ecosystem:
+      text: Ecosystem
+      menu:
+      - text: gsm.core
+        href: https://gilead-public.github.io/gsm.core/
+      - text: gsm.mapping
+        href: https://gilead-public.github.io/gsm.mapping/
+      - text: gsm.kri
+        href: https://gilead-public.github.io/gsm.kri/
+      - text: gsm.qtl
+        href: https://gilead-public.github.io/gsm.qtl/
+      - text: gsm.reporting
+        href: https://gilead-public.github.io/gsm.reporting/
+      - text: gsm.vizr
+        href: https://gilead-public.github.io/gsm.vizr/
+      - text: gsm.datasim
+        href: https://gilead-public.github.io/gsm.datasim/
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - gsm.datasim
+  - domain-registry
+  - articles/testdata-bundles
+
+reference:
+- title: Study configuration
+  contents:
+  - create_study_config
+  - create_standard_study_config
+  - add_dataset_config
+  - remove_dataset_config
+  - set_temporal_config
+  - set_outlier_config
+  - validate_study_config
+  - validate_study_inputs
+  - study_config_examples
+- title: Generating study data
+  contents:
+  - generate_study_data
+  - generate_study_snapshots
+  - generate_raw_data_from_config
+  - generate_raw_data_for_endpoints
+  - generate_data_from_workflows
+  - raw_data_generator
+  - prepare_combined_specs_for_generation
+  - ensure_core_mappings
+  - generate_column_by_type
+  - generate_unknown_domain
+  - parse_interval_to_snapshot_width
+- title: Longitudinal studies
+  contents:
+  - create_longitudinal_study
+  - create_longitudinal_study_data
+  - quick_longitudinal_study
+  - create_multiple_longitudinal_studies
+  - study_portfolio
+  - summarize_longitudinal_study
+  - get_snapshot_data
+  - summary.multiple_longitudinal_studies
+  - print.multiple_longitudinal_studies
+  - print.summary.multiple_longitudinal_studies
+- title: Analytics and reporting
+  contents:
+  - execute_analytics_pipeline
+  - execute_reporting_pipeline
+  - run_longitudinal_analytics
+  - run_longitudinal_reporting
+  - generate_analytics_layers
+  - generate_reporting_layers
+- title: Domain registry
+  contents:
+  - get_domain_registry
+  - get_available_domains
+  - get_domain_timeline
+- title: Exporting
+  contents:
+  - export_study_data
+  - export_multiple_studies
+- title: Test data bundles
+  desc: Build and read the shared gsm test data. See the Test data bundles article.
+  contents:
+  - build_testdata_bundle
+  - read_testdata_config
+  - read_testdata_snapshot
+  - read_testdata_object
+  - use_gsm_datasim

@@ -66,7 +66,7 @@ A named list of snapshot data frames, named by snapshot end date.
 
 This function is deprecated. Please use the study configuration approach
 instead: \code{\link[=create_study_config]{create_study_config()}}, \code{\link[=add_dataset_config]{add_dataset_config()}}, and
-\code{\link[=generate_study_data]{generate_study_data()}}. See \code{vignette("study-setup", package = "gsm.datasim")}
+\code{\link[=generate_study_data]{generate_study_data()}}. See \code{vignette("gsm.datasim", package = "gsm.datasim")}
 for a full walkthrough.
 }
 \seealso{

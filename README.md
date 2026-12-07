@@ -2,6 +2,8 @@
 
 <!-- badges: start -->
 
+[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
+
 <div class="pkgdown-release">
 
 [![R-CMD-check](https://github.com/Gilead-Public/gsm.datasim/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/Gilead-Public/gsm.datasim/actions/workflows/R-CMD-check.yaml)
@@ -79,6 +81,25 @@ ae_counts <- sapply(get_domain_timeline(study, "AE"), nrow)
 
 ## Key Functions
 
+### Study disposition test data
+
+Raw snapshots include `drv_study_disposition`, `drv_last_contact_dt`,
+`drv_withdrawn_dt`, `drv_death_dt`, `drv_ae_death_dt`, and `rbqm_flags` on
+`Raw_SUBJ`, including participants who are not enrolled. These fields are
+recomputed after source-domain generation on every snapshot.
+
+The simulation follows the **draft** status and date-precedence rules in
+[gsm.roadmap#61](https://github.com/Gilead-BioStats/gsm.roadmap/issues/61).
+It does not settle the open metric-denominator or definition questions.
+`drv_withdrawn_dt` is the provisional spelling used by the related mapping;
+the upstream withdrawal-date contract still needs DWG confirmation.
+Withdrawal and death dates come from the simulated consent, death, and fatal
+AE records, not from Study Completion reasons alone.
+
+```r
+table(snap$Raw_SUBJ$drv_study_disposition, useNA = "ifany")
+```
+
 ### Study generation
 
 | Function | Description |
@@ -123,6 +144,8 @@ gsm.datasim::use_gsm_datasim("project")   # ./.Rprofile
 ```
 
 This adds `options(gsm.testdata_builder = "gsm.datasim::build_testdata_bundle")`. Restart R; gsm.core then builds the data once, caches it, and reuses it in later sessions.
+
+See the [Test data bundles](https://gilead-public.github.io/gsm.datasim/articles/testdata-bundles.html) article for how the shared test data is built and published, and how to add a domain to it.
 
 ## Common Patterns
 
@@ -240,4 +263,3 @@ cat("Registry-backed domains:", paste(names(registry), collapse = ", "), "\n")
 
 Domains not yet in the registry are handled by a legacy dispatcher and
 can be migrated incrementally.
-

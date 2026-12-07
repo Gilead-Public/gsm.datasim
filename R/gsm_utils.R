@@ -287,7 +287,23 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
         dplyr::filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         dplyr::ungroup()
     }
+    if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
+      data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
+    }
+    if (!is.null(data$Raw_SUBJ)) {
+      data$Raw_SUBJ <- apply_premature_death_derivations(
+        data$Raw_SUBJ,
+        Raw_Death = data$Raw_Death,
+        Raw_AE = data$Raw_AE,
+        Raw_STUDCOMP = data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
 
+    data$Raw_SUBJ <- apply_disposition_derivations(
+      data,
+      endDate = end_dates[[snapshot_idx]]
+    )
     snapshots[[snapshot_idx]] <- data
     logger::log_info(glue::glue(
       " -- Snapshot {snapshot_idx} added successfully"

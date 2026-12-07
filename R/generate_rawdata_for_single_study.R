@@ -430,6 +430,22 @@ generate_snapshots_from_combined_specs <- function(
         filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         ungroup()
     }
+    if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
+      data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
+    }
+    if (!is.null(data$Raw_SUBJ)) {
+      data$Raw_SUBJ <- apply_premature_death_derivations(
+        data$Raw_SUBJ,
+        Raw_Death = data$Raw_Death,
+        Raw_AE = data$Raw_AE,
+        Raw_STUDCOMP = data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
+    data$Raw_SUBJ <- apply_disposition_derivations(
+      data,
+      endDate = end_dates[[snapshot_idx]]
+    )
     snapshots[[snapshot_idx]] <- data
     logger::log_info(glue::glue(
       " -- Snapshot {snapshot_idx} added successfully"
@@ -448,7 +464,7 @@ generate_snapshots_from_combined_specs <- function(
 #'
 #' This function is deprecated. Please use the study configuration approach
 #' instead: [create_study_config()], [add_dataset_config()], and
-#' [generate_study_data()]. See `vignette("study-setup", package = "gsm.datasim")`
+#' [generate_study_data()]. See `vignette("gsm.datasim", package = "gsm.datasim")`
 #' for a full walkthrough.
 #'
 #' @param SnapshotCount Number of snapshots to generate.
@@ -486,7 +502,7 @@ generate_rawdata_for_single_study <- function(
     what = "generate_rawdata_for_single_study()",
     details = paste0(
       "Please use create_study_config(), add_dataset_config(), and generate_study_data() instead. ",
-      "See vignette(\"study-setup\", package = \"gsm.datasim\") for a full walkthrough."
+      "See vignette(\"gsm.datasim\", package = \"gsm.datasim\") for a full walkthrough."
     )
   )
   combined_specs <- load_specs(workflow_path, mappings, package)
