@@ -270,7 +270,8 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       data$Raw_STUDCOMP <- apply_ipns_studcomp(
         data$Raw_STUDCOMP,
         data$Raw_SUBJ,
-        endDate = end_dates[[snapshot_idx]]
+        endDate = end_dates[[snapshot_idx]],
+        allow_death = !isTRUE(sp$death_rate == 0)
       )
     }
     if ("Raw_IE" %in% names(data)) {
@@ -492,8 +493,8 @@ generate_study_snapshots <- function(
   base_date = NULL,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1 / 85,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   snapshot_width <- parse_interval_to_snapshot_width(interval)
 

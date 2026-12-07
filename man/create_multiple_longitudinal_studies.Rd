@@ -17,12 +17,12 @@ create_multiple_longitudinal_studies(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1/85,
   study_configs = NULL,
   parallel = FALSE,
   export_studies = FALSE,
   export_dir = ".",
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 }
 \arguments{
@@ -73,10 +73,6 @@ the top-level \code{vVitals}, else all eight. \code{vVitals} cannot be set insid
 a vital.
 }}
 
-\item{death_rate}{Expected share of participants with a \code{Raw_Death}
-record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
-historical death volume; raise it to populate death-based breakdowns.}
-
 \item{study_configs}{Optional named list of per-study configurations to override defaults.
 Names should match study_names. Each element can contain any of the parameters
 above to override the global settings for that specific study.}
@@ -89,6 +85,10 @@ Requires parallel processing setup if TRUE.}
 \item{export_dir}{Directory to export studies to if export_studies = TRUE}
 
 \item{verbose}{Whether to print progress/output messages (default FALSE)}
+
+\item{death_rate}{Expected share of participants with a \code{Raw_Death}
+record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
+historical death volume; raise it to populate death-based breakdowns.}
 }
 \value{
 Named list of LongitudinalStudy objects, with names corresponding to study_names

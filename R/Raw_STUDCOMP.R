@@ -150,6 +150,9 @@ completion_date <- function(n, ...) {
 #' @param nOtherShare Share of replacement Confirmed reasons set to
 #'   "Physician Decision" (a "Study Discontinuation: Other" disposition).
 #'   Remaining reasons are "Lost to Follow-Up".
+#' @param allow_death Whether "Death" may remain a completion reason. Set to
+#'   `FALSE` when no `Raw_Death` records are generated (`death_rate = 0`), so
+#'   every "Death" reason is replaced with a non-death reason.
 #' @returns Aligned `studcomp`, including missing Confirmed records, or `NULL`.
 #' @keywords internal
 #' @noRd
@@ -158,7 +161,8 @@ apply_ipns_studcomp <- function(
   subj,
   endDate,
   nConsentWithdrawnShare = 0.3,
-  nOtherShare = 0.2
+  nOtherShare = 0.2,
+  allow_death = TRUE
 ) {
   if (
     !all(
@@ -204,12 +208,20 @@ apply_ipns_studcomp <- function(
 
   fix <- dosed & studcomp$compyn %in% "N" & blank
   # "Physician Decision" yields the "Study Discontinuation: Other" disposition.
-  studcomp$compreas[fix] <- c(
+  reasons <- c(
     "Lost to Follow-Up",
     "Death",
     "Withdrew Consent",
     "Physician Decision"
-  )[(id[fix] %/% 10L) %% 4L + 1L]
+  )
+  studcomp$compreas[fix] <- reasons[(id[fix] %/% 10L) %% 4L + 1L]
+  # With death_rate = 0 there is no Raw_Death record to back a "Death" reason.
+  if (!allow_death) {
+    fix <- studcomp$compreas %in% "Death"
+    studcomp$compreas[fix] <- setdiff(reasons, "Death")[
+      (id[fix] %/% 10L) %% 3L + 1L
+    ]
+  }
   studcomp$compreas[dosed & !(studcomp$compyn %in% "N")] <- ""
 
   anchor <- dplyr::coalesce(

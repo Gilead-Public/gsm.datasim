@@ -48,8 +48,8 @@ create_longitudinal_study <- function(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1 / 85,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   # Validate inputs
   validate_study_inputs(participants, sites, snapshots, domains)
@@ -164,8 +164,8 @@ quick_longitudinal_study <- function(
   include_pipeline = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1 / 85,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   if (isTRUE(verbose)) {
     cat("Creating", study_type, "longitudinal study:", study_name, "\n")
@@ -429,12 +429,12 @@ create_multiple_longitudinal_studies <- function(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  death_rate = 1 / 85,
   study_configs = NULL,
   parallel = FALSE,
   export_studies = FALSE,
   export_dir = ".",
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   # Validate inputs
   if (length(study_names) == 0) {

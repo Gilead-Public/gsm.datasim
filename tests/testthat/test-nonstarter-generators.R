@@ -277,6 +277,37 @@ test_that("blank reasons of dosed discontinuations include an Other reason (#617
   )
 })
 
+test_that("Death completion reasons are replaced when deaths are disabled (#617)", {
+  ids <- sprintf("S%04d", 0:39)
+  subj <- data.frame(
+    subjid = ids,
+    drv_ip_nonstarter_status = "Dosed",
+    drv_ip_first_dose_dt = as.Date("2025-01-10"),
+    drv_enrollment_dt = as.Date("2025-01-01")
+  )
+  studcomp <- data.frame(
+    studyid = "X",
+    invid = "I1",
+    subjid = ids,
+    compyn = "N",
+    compreas = rep(c("", "Death"), 20),
+    mincreated_dts = as.POSIXct("2025-02-01", tz = "UTC")
+  )
+  kept <- apply_ipns_studcomp(studcomp, subj, as.Date("2025-03-15"))
+  res <- apply_ipns_studcomp(
+    studcomp,
+    subj,
+    as.Date("2025-03-15"),
+    allow_death = FALSE
+  )
+
+  expect_true("Death" %in% kept$compreas)
+  expect_setequal(
+    res$compreas,
+    c("Lost to Follow-Up", "Withdrew Consent", "Physician Decision")
+  )
+})
+
 test_that("completion records of non-enrolled subjects are left untouched (#157)", {
   subj <- apply_ipns_derivations(make_subj(), as.Date("2025-03-15"))
   res <- apply_ipns_studcomp(make_studcomp(), subj, as.Date("2025-03-15"))

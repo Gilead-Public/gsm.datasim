@@ -362,3 +362,31 @@ test_that("death_rate sets the number of deaths in the config and legacy paths (
   ))
   expect_equal(nrow(legacy[[2]]$Raw_Death), 6)
 })
+
+test_that("death_rate = 0 leaves no unbacked Death completion reasons (#617)", {
+  test_at_log_threshold()
+  skip_if_not_installed("gsm.mapping")
+  mappings <- c("SUBJ", "ENROLL", "STUDY", "SITE", "STUDCOMP", "Death")
+
+  set.seed(1234)
+  snapshots <- suppressWarnings(generate_study_snapshots(
+    "TEST", 300, 6, 2, "1 month", mappings,
+    death_rate = 0
+  ))
+  for (snapshot in snapshots) {
+    expect_equal(NROW(snapshot$Raw_Death), 0)
+    expect_false(any(snapshot$Raw_STUDCOMP$compreas %in% "Death"))
+  }
+})
+
+test_that("death_rate is appended after existing study builder arguments (#617)", {
+  builders <- list(
+    create_longitudinal_study,
+    quick_longitudinal_study,
+    create_multiple_longitudinal_studies,
+    generate_study_snapshots
+  )
+  for (builder in builders) {
+    expect_identical(utils::tail(names(formals(builder)), 1), "death_rate")
+  }
+})
