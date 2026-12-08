@@ -2,6 +2,22 @@
 
 ## gsm.datasim (development version)
 
+- Added deterministic ActionLog simulators and source-neutral
+  `AllRiskSignals` and `Actions` domains for workflow and report testing
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- Added
+  [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md)
+  to generate reproducible review scenarios for action-aware Site Risk
+  Score examples
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- Aligned simulated ActionLog records with grail’s source-neutral
+  reporting schema
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
+  skips metric workflows whose spec needs an input that no mapping
+  produces, such as gsm.kri’s ActionLog-based `srs0002`, so bundles can
+  be built with packages that include them
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
 - New
   [`apply_premature_death_derivations()`](https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.md)
   simulates the four premature death fields from the Premature Death

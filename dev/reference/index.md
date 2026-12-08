@@ -116,3 +116,22 @@ article.
   : Read one object from a test data bundle
 - [`use_gsm_datasim()`](https://gilead-public.github.io/gsm.datasim/dev/reference/use_gsm_datasim.md)
   : Use gsm.datasim as gsm.core's local test data builder
+
+## ActionLog simulation
+
+Simulate source-neutral ActionLog data for action-aware Site Risk Score
+examples and tests.
+
+- [`simulate_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log.md)
+  : Simulate a frozen ActionLog extraction
+- [`simulate_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_domains.md)
+  : Simulate source-neutral Action Log input domains
+- [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md)
+  : Simulate source-aligned review scenarios
+- [`simulate_action_log_lookback_scenarios()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_lookback_scenarios.md)
+  : Simulate deterministic Action Log lookback scenarios
+- [`simulate_risk_signal_work_items()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_risk_signal_work_items.md)
+  : Simulate Azure DevOps risk signal work items
+- [`project_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/project_action_log_domains.md)
+  : Project synthetic ADO work items into source-neutral Action Log
+  domains
