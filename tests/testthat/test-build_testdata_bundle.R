@@ -881,3 +881,24 @@ test_that("the bundle's lSource$Raw_AE carries death-linked fatal AEs (#142)", {
     as.character(ae$aetoxgr) %in% "5"
   expect_true(any(ae$subjid[fatal] %in% lSource$Raw_Death$subjid))
 })
+
+test_that(".runnable_metric_workflows() skips workflows needing non-mapped inputs (#134)", {
+  metrics <- list(
+    kri0001 = list(meta = list(ID = "kri0001"), spec = list(Mapped_AE = list(), Mapped_SUBJ = list())),
+    srs0001 = list(meta = list(ID = "srs0001")),
+    srs0002 = list(meta = list(ID = "srs0002"),
+      spec = list(Analysis_Summary = list(), Reporting_ActionLog = list())),
+    kri0013 = list(meta = list(ID = "kri0013"), spec = list(Mapped_PK = list()))
+  )
+  mapped <- list(Mapped_AE = data.frame(), Mapped_SUBJ = data.frame())
+  expect_message(
+    kept <- .runnable_metric_workflows(metrics, mapped),
+    "srs0002"
+  )
+  # A missing Mapped_* input is a simulation gap and still reaches the run.
+  expect_named(kept, c("kri0001", "srs0001", "kri0013"))
+  expect_no_message(expect_identical(
+    .runnable_metric_workflows(metrics[c("kri0001", "srs0001")], mapped),
+    metrics[c("kri0001", "srs0001")]
+  ))
+})

@@ -518,6 +518,33 @@ read_testdata_object <- function(path, name) {
   })
 }
 
+#' Metric workflows the simulated data can run
+#'
+#' Drops metric workflows whose spec declares an input that no mapping
+#' produces and that isn't a `Mapped_*` domain, such as gsm.kri's `srs0002`,
+#' which scores a persisted `Analysis_Summary` against a `Reporting_ActionLog`.
+#' A missing `Mapped_*` input is kept so the run still fails loudly on a
+#' simulation gap.
+#'
+#' @param metrics Named list of metric workflows.
+#' @param mapped Named list of mapped domains.
+#' @returns `metrics` without the workflows that can't run.
+#' @keywords internal
+.runnable_metric_workflows <- function(metrics, mapped) {
+  runnable <- vapply(metrics, function(wf) {
+    spec <- if (is.list(wf)) wf$spec else NULL
+    missing <- setdiff(names(spec), names(mapped))
+    length(missing) == 0L || any(startsWith(missing, "Mapped_"))
+  }, logical(1))
+  if (!all(runnable)) {
+    skipped <- names(metrics)[!runnable]
+    cli::cli_inform(
+      "Skipping metric workflow{?s} with inputs the simulated data doesn't provide: {.val {skipped}}."
+    )
+  }
+  metrics[runnable]
+}
+
 #' Run the bundle pipeline for one snapshot
 #'
 #' Ingests raw data, then runs mapping, metric, and reporting workflows and
@@ -531,13 +558,14 @@ read_testdata_object <- function(path, name) {
 .run_bundle_pipeline <- function(raw, workflows, snapshot_date) {
   lRaw <- gsm.mapping::Ingest(raw, workflows$spec)
   mapped <- workr::RunWorkflows(workflows$mappings, lRaw)
+  metrics <- .runnable_metric_workflows(workflows$metrics, mapped)
   analyzed <- workr::RunWorkflows(
-    workflows$metrics,
-    c(mapped, list(lWorkflows = workflows$metrics))
+    metrics,
+    c(mapped, list(lWorkflows = metrics))
   )
   reporting <- workr::RunWorkflows(
     workflows$reporting,
-    c(mapped, list(lAnalyzed = analyzed, lWorkflows = workflows$metrics))
+    c(mapped, list(lAnalyzed = analyzed, lWorkflows = metrics))
   )
   reporting$Reporting_Results$SnapshotDate <- snapshot_date
   reporting$Reporting_Bounds$SnapshotDate <- snapshot_date
