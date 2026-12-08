@@ -1,5 +1,6 @@
 # gsm.datasim (development version)
 
+- New `apply_ae_denominator_derivations()` simulates the three AE / SAE Rate exposure denominators proposed in Gilead-BioStats/gsm.roadmap#481 on `Raw_SUBJ`: `drv_time_on_study`, `drv_time_on_treatment` and `drv_sae_exposure_period` (integer days). They are derived from the simulated enrollment, first dose, treatment completion and study disposition fields on every snapshot, with a 30-day safety follow-up window and without RNG draws (#212).
 - New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Both raw-data generation paths now add upstream study disposition fields on
   every snapshot, including unenrolled participants. The simulation follows the
