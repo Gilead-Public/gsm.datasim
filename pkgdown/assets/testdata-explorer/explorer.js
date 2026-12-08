@@ -193,8 +193,8 @@
           const mc = m.columns, oc = o.columns;
           const known = Array.isArray(mc) && Array.isArray(oc);
           cells.push(num(signed(m.nrow - o.nrow)), num(signed(m.ncol - o.ncol)),
-            el("td", { class: "added" }, known ? mc.filter((c) => !oc.includes(c)).join(", ") : "?"),
-            el("td", { class: "removed" }, known ? oc.filter((c) => !mc.includes(c)).join(", ") : "?"));
+            el("td", { class: "added cols" }, known ? mc.filter((c) => !oc.includes(c)).join(", ") : "?"),
+            el("td", { class: "removed cols" }, known ? oc.filter((c) => !mc.includes(c)).join(", ") : "?"));
         }
       }
       return el("tr", { "data-name": n.toLowerCase() }, cells);

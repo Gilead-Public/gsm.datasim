@@ -22,3 +22,4 @@ th button.sort:focus-visible { outline: 2px solid #1a5fb4; outline-offset: -2px;
 .removed { color: #b00020; }
 tr[hidden] { display: none; }
 .objects-head { display: flex; align-items: baseline; gap: 2rem; }
+td.cols { white-space: normal; min-width: 16rem; max-width: 32rem; overflow-wrap: anywhere; }
