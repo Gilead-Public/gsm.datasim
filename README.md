@@ -2,6 +2,8 @@
 
 <!-- badges: start -->
 
+[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
+
 <div class="pkgdown-release">
 
 [![R-CMD-check](https://github.com/Gilead-Public/gsm.datasim/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/Gilead-Public/gsm.datasim/actions/workflows/R-CMD-check.yaml)
@@ -152,6 +154,8 @@ gsm.datasim::use_gsm_datasim("project")   # ./.Rprofile
 ```
 
 This adds `options(gsm.testdata_builder = "gsm.datasim::build_testdata_bundle")`. Restart R; gsm.core then builds the data once, caches it, and reuses it in later sessions.
+
+See the [Test data bundles](https://gilead-public.github.io/gsm.datasim/articles/testdata-bundles.html) article for how the shared test data is built and published, and how to add a domain to it.
 
 ## Common Patterns
 

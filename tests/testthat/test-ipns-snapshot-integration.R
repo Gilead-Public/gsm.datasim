@@ -95,7 +95,7 @@ test_that("a later snapshot with no new subjects still advances an undosed subje
   )
 })
 
-test_that("the final Raw_ENROLL reconciliation leaves non-enrolled subjects with NA IP and treatment fields, and blank drv_drg_completion (#140, #157, #138, #173)", {
+test_that("the final Raw_ENROLL reconciliation leaves every non-enrolled subject with NA in every drv_ field, and blank drv_drg_completion (#140, #157, #138, #173, #213)", {
   test_at_log_threshold()
   skip_if_not_installed("gsm.mapping")
   set.seed(42)
@@ -121,7 +121,11 @@ test_that("the final Raw_ENROLL reconciliation leaves non-enrolled subjects with
       "drv_treatment_discontinuation_dt",
       "drv_premature_discontinuation_reason",
       "drv_days_lapsed_enrl_discontinuation",
-      "drv_drg_completion"
+      "drv_drg_completion",
+      "drv_days_lapsed_enrl_death",
+      "drv_premature_death_status",
+      "drv_treatment_related_death",
+      "drv_ae_medra_coded_terms"
     ) %in%
       drv_cols
   ))
@@ -133,7 +137,7 @@ test_that("the final Raw_ENROLL reconciliation leaves non-enrolled subjects with
   )))
 })
 
-test_that("the legacy and config-native generation paths produce the same drv_ contract (#140, #157, #138, #173, #169)", {
+test_that("the legacy and config-native generation paths produce the same drv_ contract (#140, #157, #138, #173, #169, #213)", {
   test_at_log_threshold()
   skip_if_not_installed("gsm.mapping")
 
@@ -191,6 +195,10 @@ test_that("the legacy and config-native generation paths produce the same drv_ c
     drv_premature_discontinuation_reason = "character",
     drv_days_lapsed_enrl_discontinuation = "integer",
     drv_drg_completion = "character",
+    drv_days_lapsed_enrl_death = "integer",
+    drv_premature_death_status = "character",
+    drv_treatment_related_death = "character",
+    drv_ae_medra_coded_terms = "character",
     drv_last_contact_dt = "double",
     drv_withdrawn_dt = "double",
     drv_death_dt = "double",

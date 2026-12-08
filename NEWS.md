@@ -1,4 +1,4 @@
-# gsm.datasim (in development)
+# gsm.datasim (development version)
 
 - Added deterministic ActionLog simulators and source-neutral `AllRiskSignals`
   and `Actions` domains for workflow and report testing (#134).
@@ -9,6 +9,7 @@
 - `build_testdata_bundle()` skips metric workflows whose spec needs an input
   that no mapping produces, such as gsm.kri's ActionLog-based `srs0002`, so
   bundles can be built with packages that include them (#134).
+- New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Both raw-data generation paths now add upstream study disposition fields on
   every snapshot, including unenrolled participants. The simulation follows the
   draft gsm.roadmap#61 date-precedence examples without defining metric

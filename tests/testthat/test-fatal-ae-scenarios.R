@@ -4,7 +4,10 @@
 # qualifying and non-qualifying fatal-AE cases linked to Raw_Death.
 
 is_fatal_ae <- function(ae) {
-  ae$aeout %in% "Fatal" | as.character(ae$aetoxgr) %in% "5" | ae$aesdth %in% "Yes"
+  ae$aeout %in%
+    "Fatal" |
+    as.character(ae$aetoxgr) %in% "5" |
+    ae$aesdth %in% "Yes"
 }
 
 make_fatal_ae_fixture <- function() {
@@ -22,7 +25,11 @@ make_fatal_ae_fixture <- function() {
       aetoxgr = c(1L, 2L, 1L, 2L, 5L, 2L, rep(1L, 10)),
       aeongo = "N",
       aerel = "N",
-      aeout = c(rep("Recovered/Resolved", 4), "Fatal", rep("Recovered/Resolved", 11)),
+      aeout = c(
+        rep("Recovered/Resolved", 4),
+        "Fatal",
+        rep("Recovered/Resolved", 11)
+      ),
       aereldrv = "No",
       aesdth = c(rep("No", 4), "Yes", rep("No", 11)),
       stringsAsFactors = FALSE
@@ -95,16 +102,24 @@ test_that("Raw_AE returns previous data when it already exceeds the target count
   data <- make_ae_data()
   spec <- make_ae_spec()
   first <- Raw_AE(
-    data, list(), spec,
-    startDate = as.Date("2012-01-01"), endDate = as.Date("2012-12-31"),
-    n = 6, split_vars = ae_split
+    data,
+    list(),
+    spec,
+    startDate = as.Date("2012-01-01"),
+    endDate = as.Date("2012-12-31"),
+    n = 6,
+    split_vars = ae_split
   )
   # Seeded scenario rows can push the carried-forward frame past the next
   # snapshot's target; that must not request a negative row count.
   again <- Raw_AE(
-    data, previous_data = list(Raw_AE = first), spec = spec,
-    startDate = as.Date("2012-01-01"), endDate = as.Date("2012-12-31"),
-    n = 4, split_vars = ae_split
+    data,
+    previous_data = list(Raw_AE = first),
+    spec = spec,
+    startDate = as.Date("2012-01-01"),
+    endDate = as.Date("2012-12-31"),
+    n = 4,
+    split_vars = ae_split
   )
   expect_identical(again, first)
 })
@@ -177,7 +192,10 @@ test_that("apply_fatal_ae_scenarios preserves column types (#142)", {
 
 test_that("apply_fatal_ae_scenarios leaves legacy or incomplete inputs unchanged (#142)", {
   fx <- make_fatal_ae_fixture()
-  legacy <- fx$Raw_AE[, setdiff(names(fx$Raw_AE), c("aeout", "aereldrv", "aesdth"))]
+  legacy <- fx$Raw_AE[, setdiff(
+    names(fx$Raw_AE),
+    c("aeout", "aereldrv", "aesdth")
+  )]
 
   expect_identical(apply_fatal_ae_scenarios(legacy, fx$Raw_Death), legacy)
   expect_identical(apply_fatal_ae_scenarios(fx$Raw_AE, NULL), fx$Raw_AE)
