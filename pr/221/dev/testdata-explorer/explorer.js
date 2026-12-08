@@ -104,7 +104,9 @@
 
   // Table files are column-oriented: {nrow, columns: [{name, type, values}]}.
   // Only the most recent table is kept, since some (Raw_LB) are ~40 MB of JSON.
-  async function loadTable(tag, meta) {
+  // A load superseded by a newer navigation returns null without caching, so a
+  // slow stale fetch can't evict the table on screen.
+  async function loadTable(tag, meta, nav) {
     const key = tag + "/" + meta.file;
     if (state.lastTable && state.lastTable.key === key) return state.lastTable.table;
     state.lastTable = null;
@@ -112,6 +114,7 @@
     setStatus("Loading " + meta.file + " (" + meta.nrow.toLocaleString() + " rows" +
       (big ? "; this one is large and may take a moment" : "") + ")...");
     const json = await getJson(key);
+    if (nav !== state.nav) return null;
     const columns = json.columns.map((c) => c.name);
     const types = Object.fromEntries(json.columns.map((c) => [c.name, c.type]));
     const rows = new Array(json.nrow);
@@ -421,7 +424,7 @@
     const meta = selectedMeta(data);
     if (!meta) { renderOverview(data); return; }
     $("view").replaceChildren();
-    const table = await loadTable(state.current, meta);
+    const table = await loadTable(state.current, meta, nav);
     if (nav !== state.nav) return;
     setStatus("");
     renderTable(meta.label, table);
