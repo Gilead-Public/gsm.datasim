@@ -1,9 +1,11 @@
 # name: testdata-build.yaml
-# version: 0.4.0
+# version: 0.5.0
 # Description: Build the shared gsm test data bundle, create a data-<fp12>
 #   pre-release when the data is new, and record the build on the data-index
 #   branch. Dispatched at dev or main by the testdata.yaml caller (see the
-#   actions branch) in any gsm repo. See the README on data-index.
+#   actions branch) in any gsm repo, or by testdata-schedule.yaml for branch
+#   heads not built yet. The triggering package is installed at its
+#   triggered_by commit. See the README on data-index.
 name: testdata-build
 # trigger-build on the actions branch finds the run by this title; keep in sync.
 run-name: testdata-build ${{ inputs.triggered_by }} (${{ inputs.caller_run }})
@@ -16,6 +18,10 @@ on:
       caller_run:
         description: URL of the caller's run, used to make run-name unique.
         default: manual
+      force:
+        description: Build even if triggered_by was superseded on its branch or is already indexed (e.g. a release cut from an older commit).
+        type: boolean
+        default: false
 # No concurrency group: GitHub keeps only one pending run per group, so a third
 # dispatch would cancel the second. Builds run in parallel instead;
 # publish-bundle tolerates concurrent release creation and data-index pushes.
@@ -23,7 +29,57 @@ permissions:
   # write: Required to create data-* releases and push to data-index.
   contents: write
 jobs:
+  # Cheap gate before any R setup: a build for a commit that a newer merge has
+  # already replaced on its branch, or that index.json already records, is
+  # skipped (the run still succeeds). The
+  # newer head gets its own build, and wait-for-index stops waiting for the
+  # replaced commit without failing.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Check the triggering commit is still its branch head
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGERED_BY: ${{ inputs.triggered_by }}
+          BRANCH: ${{ github.ref_name }}
+          FORCE: ${{ inputs.force }}
+          INDEX: https://raw.githubusercontent.com/${{ github.repository }}/data-index/index.json
+        run: |
+          go=true
+          if [ "$FORCE" = "true" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$TRIGGERED_BY" =~ ^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@([0-9a-f]{40})$ ]]; then
+            repo=${BASH_REMATCH[1]}
+            sha=${BASH_REMATCH[2]}
+            # Any API error builds anyway rather than risk a missing build.
+            if head=$(gh api "repos/$repo/commits/$BRANCH" --jq .sha 2>/dev/null) &&
+              [ -n "$head" ] && [ "$head" != "$sha" ] &&
+              status=$(gh api "repos/$repo/compare/$sha...$head" --jq .status 2>/dev/null) &&
+              { [ "$status" = "ahead" ] || [ "$status" = "diverged" ]; }; then
+              go=false
+              echo "::notice::Skipping: $TRIGGERED_BY was superseded on $BRANCH by $head, which gets its own build."
+              echo "Skipped: \`$TRIGGERED_BY\` was superseded on \`$BRANCH\` by \`$head\`." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          # Already built (e.g. dispatched twice): nothing to do.
+          if [ "$go" = "true" ] && [ -n "${sha:-}" ] &&
+            curl -fsSL "$INDEX?t=$(date +%s)" 2>/dev/null | PACKAGE="${repo#*/}" SHA="$sha" jq -e '
+              any(.builds[].packages[]; .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' > /dev/null; then
+            go=false
+            echo "::notice::Skipping: index.json already records $TRIGGERED_BY."
+            echo "Skipped: \`$TRIGGERED_BY\` is already in index.json." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
   testdata:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Generate token
@@ -46,6 +102,27 @@ jobs:
           token: ${{ steps.token.outputs.token }}
           use-public-rspm: true
           extra-packages: ''
+      # Build with the triggering package at the merged commit (overriding
+      # the version gsm.datasim's Remotes install), so index.json records that
+      # commit and wait-for-index in the triggering repo finds it.
+      - name: Resolve triggering package
+        id: trigger
+        shell: bash
+        env:
+          TRIGGERED_BY: ${{ inputs.triggered_by }}
+          SELF: ${{ github.repository }}
+        run: |
+          extra=""
+          if [[ "$TRIGGERED_BY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$ ]]; then
+            repo=${TRIGGERED_BY%@*}
+            # gsm.datasim itself is already installed at github.sha.
+            if [ "${repo,,}" != "${SELF,,}" ]; then
+              extra="github::$TRIGGERED_BY"
+            fi
+          else
+            echo "::notice::triggered_by '$TRIGGERED_BY' isn't <owner>/<repo>@<40-char sha>; building with gsm.datasim's Remotes only."
+          fi
+          echo "extra=$extra" >> "$GITHUB_OUTPUT"
       - name: Build bundle
         id: build
         uses: gilead-public/gsm.datasim/build-bundle@actions
@@ -53,6 +130,7 @@ jobs:
           token: ${{ steps.token.outputs.token }}
           repo: ${{ github.repository }}
           ref: ${{ github.sha }}
+          extra-packages: ${{ steps.trigger.outputs.extra }}
       - name: Publish bundle
         uses: gilead-public/gsm.datasim/publish-bundle@actions
         with:
