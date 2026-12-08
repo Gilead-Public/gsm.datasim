@@ -18,6 +18,13 @@
   produces, such as gsm.kri’s ActionLog-based `srs0002`, so bundles can
   be built with packages that include them
   ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- The pkgdown site has a new Test Data Explorer (Examples menu). It’s a
+  standalone page for browsing the objects gsm.core serves (`lSource`
+  tables, `analytics*`, `reporting*`) from any published `data-*` test
+  data bundle, with sort, search and a schema summary. The
+  `explorer-data` workflow keeps it current by rebuilding the
+  `explorer-data` branch from the releases
+  ([\#155](https://github.com/Gilead-Public/gsm.datasim/issues/155)).
 - New
   [`apply_premature_death_derivations()`](https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.md)
   simulates the four premature death fields from the Premature Death
