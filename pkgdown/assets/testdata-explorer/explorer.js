@@ -228,7 +228,7 @@
         Object.keys(pkgs).sort().map((n) => el("tr", {},
           el("td", {}, n), el("td", {}, pkgs[n].version || "-"), el("td", {}, (pkgs[n].remote_sha || "-").slice(0, 10))))),
       el("h3", {}, cmp ? "Objects (compared with " + cmp.tag + ")" : "Objects"),
-      objectsTable(data, cmp)
+      ...objectsTable(data, cmp)
     );
   }
 
