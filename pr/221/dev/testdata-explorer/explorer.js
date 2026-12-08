@@ -269,10 +269,10 @@
     function draw() {
       const saved = captureFocus();
       const tab = (id, text) => el("button", {
-        class: ui.tab === id ? "active" : "", "data-focus": "tab:" + id,
+        class: ui.tab === id ? "active" : "", "aria-pressed": String(ui.tab === id), "data-focus": "tab:" + id,
         onclick: () => { ui.tab = id; draw(); }
       }, text);
-      const tabs = el("div", { class: "tabs" }, tab("data", "Data"), tab("schema", "Schema"));
+      const tabs = el("div", { class: "tabs", role: "group", "aria-label": "View" }, tab("data", "Data"), tab("schema", "Schema"));
       const header = [el("h2", {}, label), el("p", {}, t.rows.length.toLocaleString() + " rows x " + t.columns.length + " columns"), tabs];
 
       if (ui.tab === "schema") {
