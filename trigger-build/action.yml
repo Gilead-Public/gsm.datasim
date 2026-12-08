@@ -1,5 +1,5 @@
 name: "Trigger test data build"
-description: "Dispatches gsm.datasim's testdata-build.yaml at the caller's branch, links the run in the job summary, and optionally waits for it."
+description: "Dispatches gsm.datasim's testdata-build.yaml for a commit (default: the caller's, at the caller's branch), links the run in the job summary, and optionally waits for it. Skips the dispatch if index.json already records the commit or a build of it is already queued or running."
 inputs:
   app-id:
     description: "GitHub App ID used to generate a token with actions: write on gsm.datasim."
@@ -19,6 +19,12 @@ inputs:
   ref:
     description: "Branch of the build repo to dispatch at. Defaults to the caller's branch, which must be dev or main."
     default: ""
+  sha:
+    description: "Commit of the caller's repo to build (recorded as triggered_by). Defaults to github.sha; set it when that isn't the commit to build, e.g. a release tag's commit."
+    default: ""
+  force:
+    description: "'true' to build sha even if it's no longer its branch head (e.g. a release cut from an older commit). Needs testdata-build.yaml 0.5.0+; older versions are dispatched without it."
+    default: "false"
   repo:
     description: "Repository that owns testdata-build.yaml."
     default: "Gilead-Public/gsm.datasim"
@@ -75,6 +81,9 @@ runs:
         ENABLED: ${{ inputs.enabled }}
         NEEDED: ${{ steps.needs.outputs.needed }}
         CALLER: ${{ github.event.repository.name }}
+        CALLER_REPO: ${{ github.repository }}
+        REPO: ${{ inputs.repo }}
+        HAS_APP: ${{ inputs.app-id != '' && inputs.app-private-key != '' }}
         INDEX_BRANCH: ${{ inputs.index-branch }}
       run: |
         if [ "$GO" = "true" ] && [ "$ENABLED" = "auto" ] && [ "$NEEDED" != "true" ]; then
@@ -82,9 +91,58 @@ runs:
             tee -a "$GITHUB_STEP_SUMMARY"
           GO=false
         fi
+        # Without app credentials, only REPO's own token can dispatch there.
+        # Skip rather than fail: REPO's testdata-schedule workflow builds every
+        # input package's dev/main head that index.json doesn't have yet.
+        if [ "$GO" = "true" ] && [ "$HAS_APP" != "true" ] && [ "${CALLER_REPO,,}" != "${REPO,,}" ]; then
+          echo "::notice::No app credentials to dispatch a test data build in $REPO; its scheduled build (testdata-schedule.yaml) will build this branch's head."
+          echo "Test data build not dispatched: no app credentials; $REPO's scheduled build will pick up this branch's head." >> "$GITHUB_STEP_SUMMARY"
+          GO=false
+        fi
         echo "go=$GO" >> "$GITHUB_OUTPUT"
-    - name: Generate token
+    - name: Check for an existing build
       if: steps.check.outputs.go == 'true'
+      id: existing
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.fallback-token }}
+        REPO: ${{ inputs.repo }}
+        WORKFLOW: ${{ inputs.workflow }}
+        REF: ${{ inputs.ref || github.ref_name }}
+        PACKAGE: ${{ github.event.repository.name }}
+        SHA: ${{ inputs.sha || github.sha }}
+        TRIGGERED_BY: ${{ github.repository }}@${{ inputs.sha || github.sha }}
+        URL: https://raw.githubusercontent.com/${{ inputs.repo }}/${{ inputs.index-branch }}/index.json
+        FORCE: ${{ inputs.force }}
+      run: |
+        # Both lookups are best effort and time-limited: on any error or
+        # timeout, dispatch anyway.
+        if curl -fsSL --connect-timeout 10 --max-time 30 "$URL?t=$(date +%s)" 2>/dev/null |
+          jq -e 'any(.builds[].packages[]; .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' > /dev/null 2>&1; then
+          echo "Test data build not dispatched: index.json already records \`$TRIGGERED_BY\`." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "go=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        active=""
+        # A forced request can't reuse a running build: that build may not be
+        # forced, and would then skip a commit that's no longer its branch head.
+        [ "$FORCE" = "true" ] ||
+        active=$(TITLE="testdata-build $TRIGGERED_BY " timeout 60 gh run list -R "$REPO" -w "$WORKFLOW" -b "$REF" -L 100 \
+          --json displayTitle,status,databaseId,url \
+          --jq 'map(select((.displayTitle | startswith($ENV.TITLE)) and .status != "completed")) | first | select(.) | "\(.databaseId) \(.url)"' \
+          2>/dev/null || true)
+        if [ -n "$active" ]; then
+          # Not dispatched again, but "Wait for build" still waits for it.
+          echo "Test data build not dispatched: a build of \`$TRIGGERED_BY\` is already running: ${active#* }" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "go=false"
+            echo "active-id=${active%% *}"
+          } >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        echo "go=true" >> "$GITHUB_OUTPUT"
+    - name: Generate token
+      if: steps.existing.outputs.go == 'true'
       id: token
       uses: gilead-public/gsm.utils/generate-token@actions-v1
       with:
@@ -93,7 +151,7 @@ runs:
         owner: ${{ github.repository_owner }}
         fallback-token: ${{ inputs.fallback-token }}
     - name: Dispatch build
-      if: steps.check.outputs.go == 'true'
+      if: steps.existing.outputs.go == 'true'
       id: dispatch
       shell: bash
       env:
@@ -101,16 +159,31 @@ runs:
         REPO: ${{ inputs.repo }}
         WORKFLOW: ${{ inputs.workflow }}
         REF: ${{ inputs.ref || github.ref_name }}
-        TRIGGERED_BY: ${{ github.repository }}@${{ github.sha }}
+        TRIGGERED_BY: ${{ github.repository }}@${{ inputs.sha || github.sha }}
         CALLER_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        FORCE: ${{ inputs.force }}
       run: |
-        gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" \
-          -f triggered_by="$TRIGGERED_BY" -f caller_run="$CALLER_RUN"
+        args=(-f triggered_by="$TRIGGERED_BY" -f caller_run="$CALLER_RUN")
+        if [ "$FORCE" = "true" ]; then
+          if ! err=$(gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}" -f force=true 2>&1); then
+            # Only fall back for testdata-build versions without the input
+            # (HTTP 422 'Unexpected inputs provided: ["force"]'); fail on
+            # anything else rather than build without force.
+            if ! grep -q 'Unexpected inputs provided:.*"force"' <<< "$err"; then
+              echo "$err" >&2
+              exit 1
+            fi
+            echo "::warning::$WORKFLOW at $REF has no force input; dispatching without it, so the build skips $TRIGGERED_BY if it's no longer the head of $REF."
+            gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}"
+          fi
+        else
+          gh workflow run "$WORKFLOW" -R "$REPO" --ref "$REF" "${args[@]}"
+        fi
         echo "dispatched=true" >> "$GITHUB_OUTPUT"
         # Must match run-name in testdata-build.yaml.
         echo "title=testdata-build $TRIGGERED_BY ($CALLER_RUN)" >> "$GITHUB_OUTPUT"
     - name: Find dispatched run
-      if: steps.check.outputs.go == 'true'
+      if: steps.existing.outputs.go == 'true'
       id: find
       uses: $/find-run
       with:
@@ -121,13 +194,13 @@ runs:
         branch: ${{ inputs.ref || github.ref_name }}
         event: workflow_dispatch
     - name: Summarize
-      if: steps.check.outputs.go == 'true'
+      if: steps.existing.outputs.go == 'true'
       shell: bash
       env:
         REPO: ${{ inputs.repo }}
         WORKFLOW: ${{ inputs.workflow }}
         REF: ${{ inputs.ref || github.ref_name }}
-        TRIGGERED_BY: ${{ github.repository }}@${{ github.sha }}
+        TRIGGERED_BY: ${{ github.repository }}@${{ inputs.sha || github.sha }}
         URL: ${{ steps.find.outputs.url }}
       run: |
         {
@@ -141,9 +214,11 @@ runs:
           fi
         } >> "$GITHUB_STEP_SUMMARY"
     - name: Wait for build
-      if: steps.check.outputs.go == 'true' && inputs.wait == 'true'
+      if: >-
+        inputs.wait == 'true' &&
+        (steps.existing.outputs.go == 'true' || steps.existing.outputs.active-id != '')
       uses: $/wait-run
       with:
-        token: ${{ steps.token.outputs.token }}
+        token: ${{ steps.token.outputs.token || inputs.fallback-token }}
         repo: ${{ inputs.repo }}
-        run-id: ${{ steps.find.outputs.id }}
+        run-id: ${{ steps.find.outputs.id || steps.existing.outputs.active-id }}

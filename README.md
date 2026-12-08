@@ -35,23 +35,29 @@ gsm.utils' standard workflows). Both do nothing in repos where
 - [`testdata-pr-cleanup.yaml`](testdata-pr-cleanup.yaml): when a PR closes,
   deletes its bundles.
 
-Callers need the `CM_BOT_APP_ID` and `CM_BOT_PRIVATE_KEY` secrets for an app
-with `actions: write` on gsm.datasim. Without them, only gsm.datasim itself
-can dispatch (using `GITHUB_TOKEN`).
+To dispatch, callers need the `CM_BOT_APP_ID` and `CM_BOT_PRIVATE_KEY` secrets
+for an app with `actions: write` on gsm.datasim. Without them,
+`trigger-build` skips the dispatch with a notice (only gsm.datasim itself can
+dispatch with `GITHUB_TOKEN`), and gsm.datasim's scheduled
+`testdata-schedule.yaml` builds the head of `dev`/`main` of every input package
+that `index.json` doesn't have yet. Either way, `wait-for-index` waits for that
+build; with `on-superseded: skip` it stops early (successfully, exporting
+`GSM_TESTDATA_SUPERSEDED=true`) once a newer commit replaces the one it's
+waiting for, since only branch heads are guaranteed a build.
 
 ## Actions
 
 | Action | Purpose |
 |---|---|
-| [`trigger-build`](trigger-build/action.yml) | Used by `testdata.yaml`. Dispatches `testdata-build.yaml`, links the run, and optionally waits. |
-| [`build-bundle`](build-bundle/action.yml) | Installs gsm.datasim at a commit with its Suggests (the input packages, e.g. gsm.kri), plus optional `extra-packages`, e.g. `local::.`, which overrides any packages gsm.datasim's Remotes installed and runs `build_testdata_bundle()`. Publishes nothing; outputs `bundle-dir`, `fingerprint`, `inputs-hash`. Needs R already set up. |
+| [`trigger-build`](trigger-build/action.yml) | Used by `testdata.yaml` and qcthat's release reports. Dispatches `testdata-build.yaml` for `sha` (default `github.sha`), links the run, and optionally waits. Skips if `index.json` already records the commit or a build of it is running, and with a notice when it has no app credentials (the scheduled build covers it). `force: true` builds a commit that's no longer its branch head (e.g. a release). |
+| [`build-bundle`](build-bundle/action.yml) | Installs gsm.datasim at a commit with its Suggests (the input packages, e.g. gsm.kri), plus optional `extra-packages`, e.g. `local::.`) and runs `build_testdata_bundle()`. Publishes nothing; outputs `bundle-dir`, `fingerprint`, `inputs-hash`. Needs R already set up. |
 | [`publish-bundle`](publish-bundle/action.yml) | Creates or reuses the `data-<fp12>` release for a built bundle and records it on `data-index`. Needs `contents: write`. |
 | [`needs-testdata`](needs-testdata/action.yml) | Outputs `needed` = `true` if a package is listed in `packages.json` on `data-index` (published from `.bundle_packages` by gsm.datasim's `testdata-packages` workflow on `dev`). |
 | [`find-run`](find-run/action.yml) | Polls for a workflow run by exact `run-name`, e.g. one just dispatched. |
 | [`wait-run`](wait-run/action.yml) | Waits for a run and fails if it didn't succeed. |
 | [`has-workflow`](has-workflow/action.yml) | Outputs `found` = `true` if a repo has a given `.github/workflows/` file at a commit. Used by the wait actions' install check. |
-| [`wait-for-index`](wait-for-index/action.yml) | After a merge: polls `data-index` `index.json` until a build records `package` at `sha`. Outputs `tag` and `fingerprint`; with `download: true`, downloads the release zip and exports `GSM_TESTDATA_SNAPSHOT`. On `timeout`, fails with a link to the build runs. Skips with a warning (output `waited: false`) if the repo doesn't have `testdata.yaml`, since then no build is dispatched. |
-| [`build-pr-bundle.yaml`](.github/workflows/build-pr-bundle.yaml) | Reusable workflow for PRs: builds the bundle with the caller's package (`local::.`) and uploads the artifact `testdata-pr<number>-<sha>`, deleting the PR's older bundles once it succeeds. Called by the [`testdata-pr.yaml`](testdata-pr.yaml) template, not directly; the template's `datasim-ref` (default `dev`, for PRs into both `dev` and `main`) sets the gsm.datasim ref, whose Remotes set the input packages. |
+| [`wait-for-index`](wait-for-index/action.yml) | After a merge: polls `data-index` `index.json` until a build records `package` at `sha`. Outputs `tag` and `fingerprint`; with `download: true`, downloads the release zip and exports `GSM_TESTDATA_SNAPSHOT`. On `timeout`, fails with a link to the build runs. With `on-superseded: skip`, checks `branch`'s head every `superseded-interval` seconds and, once a newer commit replaces `sha`, succeeds early with output `superseded: true` and env `GSM_TESTDATA_SUPERSEDED=true`. Skips with a warning (output `waited: false`) if the repo doesn't have `testdata.yaml`, since then no build is dispatched. |
+| [`build-pr-bundle.yaml`](.github/workflows/build-pr-bundle.yaml) | Reusable workflow for PRs: builds the bundle with the caller's package (`local::.`) and uploads the artifact `testdata-pr<number>-<sha>`, deleting the PR's older bundles once it succeeds. Called by the [`testdata-pr.yaml`](testdata-pr.yaml) template, not directly; the template's `datasim-ref` (default `dev`) sets the gsm.datasim ref. |
 | [`wait-for-bundle`](wait-for-bundle/action.yml) | Finds the `build-pr-bundle` run for a SHA, waits for it, downloads its artifact, and exports `GSM_TESTDATA_SNAPSHOT`. Skips with a warning (output `waited: false`) if the repo doesn't have `testdata-pr.yaml` at that SHA, so shared workflows can add the wait before every repo installs the template. Needs `actions: read`. |
 | [`delete-pr-bundles`](delete-pr-bundles/action.yml) | Deletes a PR's `testdata-pr<number>-*` artifacts, optionally keeping one. `build-pr-bundle` uses it to drop superseded bundles; the [`testdata-pr-cleanup.yaml`](testdata-pr-cleanup.yaml) template (copy it into every gsm repo) uses it when a PR closes. Needs `actions: write`. |
 
