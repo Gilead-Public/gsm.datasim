@@ -9,7 +9,6 @@
   // The data-index branch records every bundle build with the gsm.datasim branch
   // it ran on (`source`); one bundle can be built from several branches.
   const INDEX_URL = "https://raw.githubusercontent.com/Gilead-Public/gsm.datasim/data-index/index.json";
-  const BRANCHES = ["both", "main", "dev"];
   const PAGE_SIZE = 50;
   const LEVELS = ["site", "country", "study"];
   // Objects with country/study variants: `<base>`, `<base>_country`, `<base>_study`.
@@ -28,7 +27,7 @@
   };
 
   const state = {
-    releases: [], sources: null, branch: "both", releaseCache: {}, lastTable: null, nav: 0,
+    releases: [], sources: null, production: false, releaseCache: {}, lastTable: null, nav: 0,
     current: null, compare: null, object: "overview", level: "site", dataset: null
   };
 
@@ -73,11 +72,12 @@
     }
   }
 
-  // Releases for the branch menu. Bundles built only from other branches (old
-  // experimental builds) or missing from the index are never listed.
+  // Releases built from main or dev, or only main when "production only" is
+  // checked. Bundles built only from other branches (old experimental builds) or
+  // missing from the index are never listed.
   function branchReleases() {
     if (!state.sources) return state.releases;
-    const want = state.branch === "both" ? ["main", "dev"] : [state.branch];
+    const want = state.production ? ["main"] : ["main", "dev"];
     return state.releases.filter((r) => want.some((b) => state.sources[r.tag] && state.sources[r.tag].has(b)));
   }
 
@@ -383,7 +383,7 @@
 
   function updateUrl() {
     const p = new URLSearchParams();
-    if (state.branch !== "both") p.set("branch", state.branch);
+    if (state.production) p.set("production", "1");
     p.set("release", state.current);
     if (state.compare) p.set("compare", state.compare);
     p.set("object", state.object);
@@ -431,7 +431,7 @@
     const nav = ++state.nav;
     if (!state.current) {
       $("view").replaceChildren();
-      setStatus("No data releases found for " + state.branch + ".", true);
+      setStatus("No data releases found.", true);
       return;
     }
     try {
@@ -459,20 +459,19 @@
     }
     if (!state.releases.length) { setStatus("No data releases found.", true); return; }
     if (!state.sources) setStatus("Could not read the build index; showing every release.", true);
-    showMenu("branch", !!state.sources);
-    $("branch").append(...BRANCHES.map((b) => el("option", { value: b }, b)));
-    state.branch = BRANCHES.includes(params.get("branch")) ? params.get("branch") : "both";
-    $("branch").value = state.branch;
+    showMenu("production", !!state.sources);
+    state.production = !!state.sources && params.get("production") === "1";
+    $("production").checked = state.production;
     state.current = params.get("release");
     fillReleaseMenu();
-    if (!state.current) { setStatus("No data releases found for " + state.branch + ".", true); return; }
+    if (!state.current) { setStatus("No data releases found.", true); return; }
     const has = (t) => branchReleases().some((r) => r.tag === t);
     state.compare = has(params.get("compare")) ? params.get("compare") : null;
     state.object = params.get("object") || "overview";
     state.level = LEVELS.includes(params.get("level")) ? params.get("level") : "site";
     state.dataset = params.get("dataset");
-    $("branch").onchange = () => {
-      state.branch = $("branch").value;
+    $("production").onchange = () => {
+      state.production = $("production").checked;
       fillReleaseMenu();
       if (state.compare && !branchReleases().some((r) => r.tag === state.compare)) state.compare = null;
       show();
