@@ -135,9 +135,9 @@
     for (const r of rows) {
       const v = r[col];
       if (v === null || v === undefined) { na++; continue; }
-      if (v === "") { empty++; continue; }
+      if (v === "") empty++;
       if (distinct.size < 10001) distinct.add(v);
-      if (examples.length < 3 && !examples.includes(v)) examples.push(v);
+      if (v !== "" && examples.length < 3 && !examples.includes(v)) examples.push(v);
     }
     const pct = (n) => rows.length ? (100 * n / rows.length).toFixed(1) + "%" : "-";
     return {
@@ -214,6 +214,8 @@
     const s = data.snapshot;
     const pkgs = s.packages || {};
     const cmp = state.compare && state.releaseCache[state.compare];
+    // The compare select is rebuilt on every redraw; keep keyboard focus on it.
+    const refocus = document.activeElement && document.activeElement.id === "compare";
     $("view").replaceChildren(
       el("h2", {}, data.tag),
       kv([
@@ -230,6 +232,7 @@
       el("div", { class: "objects-head" }, el("h3", {}, "Objects"), compareMenu(data.tag)),
       ...objectsTable(data, cmp)
     );
+    if (refocus) $("compare").focus();
   }
 
   // "Compare to" menu for the Overview: every release except the one shown.
