@@ -95,9 +95,17 @@ subjid <- function(
   external_subjid = NULL,
   replace = TRUE,
   previous_subjid = NULL,
+  ordered = FALSE,
   ...
 ) {
   args <- list(...)
+
+  if (!is.null(external_subjid) && isTRUE(ordered)) {
+    if (n > length(external_subjid)) {
+      stop("Not enough subject ids available to take ", n, " in order.")
+    }
+    return(external_subjid[seq_len(n)])
+  }
 
   if (!is.null(external_subjid)) {
     return(sample(external_subjid, n, replace = replace))
@@ -470,7 +478,10 @@ apply_premature_death_derivations <- function(
 
   death_dt <- rep(as.Date(NA), nrow(df))
   if (!is.null(Raw_Death) && all(c("subjid", "death_dt") %in% names(Raw_Death))) {
-    deaths <- Raw_Death[!is.na(Raw_Death$death_dt), , drop = FALSE]
+    deaths <- Raw_Death[
+      !is.na(Raw_Death$death_dt) & as.Date(Raw_Death$death_dt) <= as.Date(endDate),
+      , drop = FALSE
+    ]
     deaths <- deaths[order(deaths$death_dt), , drop = FALSE]
     deaths <- deaths[!duplicated(deaths$subjid), , drop = FALSE]
     death_dt <- as.Date(deaths$death_dt)[match(subjid, as.character(deaths$subjid))]

@@ -40,7 +40,7 @@ describing the build.
 The pipeline is:
 \enumerate{
 \item Simulate raw data with \code{\link[=create_longitudinal_study]{create_longitudinal_study()}} using the config's
-seed and parameters.
+seed and parameters, for config \code{domains} plus \code{raw_domains}.
 \item Set \code{Raw_SITE$site_status} to \code{"Active"} on every snapshot.
 \item Map each snapshot with \code{gsm.mapping::Ingest()} and the \code{gsm.mapping}
 mapping workflows (config \code{domains} plus \code{extra_mappings}).

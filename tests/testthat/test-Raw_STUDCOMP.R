@@ -5,6 +5,17 @@ test_that("compyn samples Y/N/NA and compreas samples its reason set", {
   expect_setequal(unique(compreas(1000)), studcomp_compreas_values)
 })
 
+test_that("compreas includes an other-type reason without extra RNG draws (#617)", {
+  set.seed(42)
+  x <- compreas(2000)
+  after <- .Random.seed
+  set.seed(42)
+  stats::runif(2000)
+  expect_identical(after, .Random.seed)
+  expect_gt(sum(x == "Physician Decision"), 0)
+  expect_gt(mean(x == ""), 0.7)
+})
+
 test_that("completion_date returns today's date repeated n times", {
   d <- completion_date(4)
 

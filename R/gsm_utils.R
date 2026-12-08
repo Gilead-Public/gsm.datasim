@@ -143,7 +143,7 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
     sdrgcomp_count = ceiling(subject_count / 10),
     studcomp_count = ceiling(subject_count / 10),
     consents_count = ceiling(subject_count / 75),
-    death_count = ceiling(subject_count / 85),
+    death_count = .death_count(subject_count, sp$death_rate),
     anticancer_count = ceiling(subject_count / 75)
   )
 
@@ -270,7 +270,8 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       data$Raw_STUDCOMP <- apply_ipns_studcomp(
         data$Raw_STUDCOMP,
         data$Raw_SUBJ,
-        endDate = end_dates[[snapshot_idx]]
+        endDate = end_dates[[snapshot_idx]],
+        allow_death = !isTRUE(sp$death_rate == 0)
       )
     }
     if ("Raw_IE" %in% names(data)) {
@@ -280,12 +281,31 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       data$Raw_IE <- data$Raw_IE %>%
         dplyr::slice_sample(n = round(participant_count / 3)) %>%
         dplyr::filter(!(subjid %in% unenrolled))
+      data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
     }
     if ("Raw_Randomization" %in% names(data)) {
       data$Raw_Randomization <- data$Raw_Randomization %>%
         dplyr::group_by(subjid) %>%
         dplyr::filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         dplyr::ungroup()
+    }
+    if (!is.null(data$Raw_Death)) {
+      data$Raw_Death <- apply_death_timing(
+        data$Raw_Death,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(previous_data$Raw_Death),
+        studcomp = data$Raw_STUDCOMP
+      )
+    }
+    if (!is.null(data$Raw_Consents)) {
+      data$Raw_Consents <- apply_consent_withdrawals(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(previous_data$Raw_Consents)
+      )
     }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
@@ -473,7 +493,8 @@ generate_study_snapshots <- function(
   base_date = NULL,
   outlier_intensity = 1,
   risk_profile = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   snapshot_width <- parse_interval_to_snapshot_width(interval)
 
@@ -501,7 +522,8 @@ generate_study_snapshots <- function(
     participant_count = participants,
     site_count = sites,
     outlier_intensity = outlier_intensity,
-    risk_profile = risk_profile
+    risk_profile = risk_profile,
+    death_rate = death_rate
   )
 
   config <- set_temporal_config(

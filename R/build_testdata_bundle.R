@@ -6,7 +6,7 @@
 #' The pipeline is:
 #'
 #' 1. Simulate raw data with [create_longitudinal_study()] using the config's
-#'    seed and parameters.
+#'    seed and parameters, for config `domains` plus `raw_domains`.
 #' 2. Set `Raw_SITE$site_status` to `"Active"` on every snapshot.
 #' 3. Map each snapshot with `gsm.mapping::Ingest()` and the `gsm.mapping`
 #'    mapping workflows (config `domains` plus `extra_mappings`).
@@ -426,7 +426,7 @@ read_testdata_object <- function(path, name) {
     sites = config$sites,
     snapshots = config$snapshots,
     interval = config$interval,
-    domains = config$domains,
+    domains = c(config$domains, config$raw_domains),
     run_analytics = FALSE,
     run_reporting = FALSE
   )
