@@ -3,8 +3,9 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/CONTRIBUTING.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/LICENSE.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/articles/domain-registry.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/articles/gsm.datasim.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/articles/index.html</loc></url>
-<url><loc>https://gilead-public.github.io/gsm.datasim/dev/articles/study-setup.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/articles/testdata-bundles.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/authors.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/examples/example_demo.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/examples/example_domain_registry.html</loc></url>
@@ -16,6 +17,7 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/add_dataset_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/allocate_site_risk.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_ipns_derivations.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_ptd_derivations.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/assign_schedule_dates.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.html</loc></url>

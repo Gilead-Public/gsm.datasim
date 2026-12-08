@@ -1,5 +1,37 @@
 # Changelog
 
+## gsm.datasim (development version)
+
+- Added deterministic ActionLog simulators and source-neutral
+  `AllRiskSignals` and `Actions` domains for workflow and report testing
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- Added
+  [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md)
+  to generate reproducible review scenarios for action-aware Site Risk
+  Score examples
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- Aligned simulated ActionLog records with grail’s source-neutral
+  reporting schema
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
+  skips metric workflows whose spec needs an input that no mapping
+  produces, such as gsm.kri’s ActionLog-based `srs0002`, so bundles can
+  be built with packages that include them
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- New
+  [`apply_premature_death_derivations()`](https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.md)
+  simulates the four premature death fields from the Premature Death
+  data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`:
+  `drv_days_lapsed_enrl_death`, `drv_premature_death_status`,
+  `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are
+  derived from the snapshot’s `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP`
+  without RNG draws
+  ([\#213](https://github.com/Gilead-Public/gsm.datasim/issues/213)).
+- Both raw-data generation paths now add upstream study disposition
+  fields on every snapshot, including unenrolled participants. The
+  simulation follows the draft gsm.roadmap#61 date-precedence examples
+  without defining metric denominators.
+
 ## gsm.datasim v2.2.0
 
 This minor release makes gsm.datasim the source of the shared gsm test
