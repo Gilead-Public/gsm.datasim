@@ -25,7 +25,7 @@
 
   const state = {
     releases: [], releaseCache: {}, lastTable: null, nav: 0,
-    current: null, object: "overview", level: "site", dataset: null
+    current: null, compare: null, object: "overview", level: "site", dataset: null
   };
 
   function setStatus(msg, isError) {
@@ -127,19 +127,22 @@
 
   // ---- Column summaries -------------------------------------------------
 
+  // NA (JSON null) and "" are counted separately: they mean different things in R.
   function summarizeColumn(rows, col, type) {
-    let missing = 0;
+    let na = 0, empty = 0;
     const distinct = new Set();
     const examples = [];
     for (const r of rows) {
       const v = r[col];
-      if (v === null || v === undefined || v === "") { missing++; continue; }
+      if (v === null || v === undefined) { na++; continue; }
+      if (v === "") { empty++; continue; }
       if (distinct.size < 10001) distinct.add(v);
       if (examples.length < 3 && !examples.includes(v)) examples.push(v);
     }
+    const pct = (n) => rows.length ? (100 * n / rows.length).toFixed(1) + "%" : "-";
     return {
       column: col, type: type || "-",
-      missing: rows.length ? (100 * missing / rows.length).toFixed(1) + "%" : "-",
+      na: pct(na), empty: pct(empty),
       distinct: distinct.size > 10000 ? ">10000" : distinct.size,
       examples: examples.join(", ")
     };
@@ -151,17 +154,66 @@
     return el("table", { class: "meta" }, rows.map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, v))));
   }
 
+  // Every table in a release, keyed by display name (`lSource$Raw_AE`, `reportingResults_country`).
+  function inventory(data) {
+    const out = {};
+    Object.entries(data.objects).forEach(([name, obj]) => {
+      if (obj.type === "list") {
+        Object.entries(obj.tables).forEach(([t, m]) => { out[name + "$" + t] = m; });
+      } else {
+        out[name] = obj;
+      }
+    });
+    return out;
+  }
+
+  function signed(n) {
+    if (n === null) return el("span", { class: "na" }, "-");
+    if (n === 0) return "0";
+    return el("span", { class: n > 0 ? "added" : "removed" }, (n > 0 ? "+" : "") + n.toLocaleString());
+  }
+
+  function objectsTable(data, cmp) {
+    const cur = inventory(data);
+    const old = cmp ? inventory(cmp) : {};
+    const names = Object.keys(cur).concat(Object.keys(old).filter((n) => !(n in cur)));
+    const head = ["Object", "Rows", "Columns"].concat(cmp ? ["\u0394 rows", "\u0394 columns", "Columns added", "Columns removed"] : []);
+    const num = (v) => el("td", { class: "num" }, v);
+    const rows = names.map((n) => {
+      const m = cur[n], o = old[n];
+      const cells = [el("td", {}, n),
+        num(m ? m.nrow.toLocaleString() : el("span", { class: "na" }, "-")),
+        num(m ? m.ncol : el("span", { class: "na" }, "-"))];
+      if (cmp) {
+        if (!o) {
+          cells.push(el("td", { colspan: 4, class: "added" }, "new in " + data.tag));
+        } else if (!m) {
+          cells.push(el("td", { colspan: 4, class: "removed" }, "only in " + cmp.tag));
+        } else {
+          const mc = m.columns, oc = o.columns;
+          const known = Array.isArray(mc) && Array.isArray(oc);
+          cells.push(num(signed(m.nrow - o.nrow)), num(signed(m.ncol - o.ncol)),
+            el("td", { class: "added" }, known ? mc.filter((c) => !oc.includes(c)).join(", ") : "?"),
+            el("td", { class: "removed" }, known ? oc.filter((c) => !mc.includes(c)).join(", ") : "?"));
+        }
+      }
+      return el("tr", { "data-name": n.toLowerCase() }, cells);
+    });
+    const body = el("tbody", {}, rows);
+    // Filtering hides rows instead of redrawing, so the search box keeps focus.
+    const search = el("input", { type: "search", placeholder: "Filter objects" });
+    search.oninput = () => {
+      const q = search.value.toLowerCase();
+      rows.forEach((r) => { r.hidden = !!q && !r.dataset.name.includes(q); });
+    };
+    return [el("div", { class: "controls" }, search),
+      el("table", {}, el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i > 0 && i < 5 ? "num" : "" }, h)))), body)];
+  }
+
   function renderOverview(data) {
     const s = data.snapshot;
     const pkgs = s.packages || {};
-    const inventory = [];
-    Object.entries(data.objects).forEach(([name, obj]) => {
-      if (obj.type === "list") {
-        Object.entries(obj.tables).forEach(([t, m]) => inventory.push([name + "$" + t, m]));
-      } else {
-        inventory.push([name, obj]);
-      }
-    });
+    const cmp = state.compare && state.releaseCache[state.compare];
     $("view").replaceChildren(
       el("h2", {}, data.tag),
       kv([
@@ -175,11 +227,8 @@
         el("tr", {}, ["Package", "Version", "SHA"].map((h) => el("th", {}, h))),
         Object.keys(pkgs).sort().map((n) => el("tr", {},
           el("td", {}, n), el("td", {}, pkgs[n].version || "-"), el("td", {}, (pkgs[n].remote_sha || "-").slice(0, 10))))),
-      el("h3", {}, "Objects"),
-      el("table", {},
-        el("tr", {}, ["Object", "Rows", "Columns"].map((h) => el("th", {}, h))),
-        inventory.map(([name, m]) => el("tr", {},
-          el("td", {}, name), el("td", {}, m.nrow.toLocaleString()), el("td", {}, m.ncol))))
+      el("h3", {}, cmp ? "Objects (compared with " + cmp.tag + ")" : "Objects"),
+      objectsTable(data, cmp)
     );
   }
 
@@ -214,12 +263,13 @@
       const header = [el("h2", {}, label), el("p", {}, t.rows.length.toLocaleString() + " rows x " + t.columns.length + " columns"), tabs];
 
       if (ui.tab === "schema") {
-        const cols = ["column", "type", "missing", "distinct", "examples"];
+        const cols = ["column", "type", "na", "empty", "distinct", "examples"];
+        const heads = { na: "NA", empty: "\"\" (empty)" };
         view.replaceChildren(...header, el("table", {},
-          el("tr", {}, cols.map((c) => el("th", {}, c))),
+          el("tr", {}, cols.map((c) => el("th", { class: c === "na" || c === "empty" || c === "distinct" ? "num" : "" }, heads[c] || c))),
           t.columns.map((c) => {
             const s = summarizeColumn(t.rows, c, t.types[c]);
-            return el("tr", {}, cols.map((k) => el("td", {}, s[k])));
+            return el("tr", {}, cols.map((k) => el("td", { class: k === "na" || k === "empty" || k === "distinct" ? "num" : "" }, s[k])));
           })));
         restoreFocus(saved);
         return;
@@ -264,8 +314,9 @@
     draw();
   }
 
+  // NA (JSON null) shows as a greyed "NA", distinct from an empty string.
   function fmt(v) {
-    if (v === null || v === undefined) return "";
+    if (v === null || v === undefined) return el("span", { class: "na" }, "NA");
     if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
     return v;
   }
@@ -284,6 +335,7 @@
   function updateUrl() {
     const p = new URLSearchParams();
     p.set("release", state.current);
+    if (state.compare) p.set("compare", state.compare);
     p.set("object", state.object);
     if (!$("level").closest("label").hidden) p.set("level", state.level);
     if (!$("dataset").closest("label").hidden) p.set("dataset", state.dataset);
@@ -328,7 +380,9 @@
   async function show() {
     const nav = ++state.nav;
     try {
-      await loadRelease(state.current);
+      if (state.compare === state.current) state.compare = null;
+      $("compare").value = state.compare || "";
+      await Promise.all([loadRelease(state.current)].concat(state.compare ? [loadRelease(state.compare)] : []));
       // Ignore completions of navigations the user has since replaced.
       if (nav !== state.nav) return;
       setStatus("");
@@ -350,15 +404,18 @@
       return;
     }
     if (!state.releases.length) { setStatus("No data releases found.", true); return; }
-    $("release").append(...state.releases.map((r) =>
-      el("option", { value: r.tag }, r.tag + " (" + r.created.slice(0, 10) + ")")));
+    const label = (r) => r.tag + " (" + r.created.slice(0, 10) + ")";
+    $("release").append(...state.releases.map((r) => el("option", { value: r.tag }, label(r))));
+    $("compare").append(el("option", { value: "" }, ""), ...state.releases.map((r) => el("option", { value: r.tag }, label(r))));
     const has = (t) => state.releases.some((r) => r.tag === t);
     state.current = has(params.get("release")) ? params.get("release") : state.releases[0].tag;
+    state.compare = has(params.get("compare")) ? params.get("compare") : null;
     state.object = params.get("object") || "overview";
     state.level = LEVELS.includes(params.get("level")) ? params.get("level") : "site";
     state.dataset = params.get("dataset");
     $("release").value = state.current;
     $("release").onchange = () => { state.current = $("release").value; show(); };
+    $("compare").onchange = () => { state.compare = $("compare").value || null; show(); };
     $("object").onchange = () => { state.object = $("object").value; show(); };
     $("level").onchange = () => { state.level = $("level").value; show(); };
     $("dataset").onchange = () => { state.dataset = $("dataset").value; show(); };
