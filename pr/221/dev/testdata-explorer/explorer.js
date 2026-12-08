@@ -464,7 +464,6 @@
     $("production").checked = state.production;
     state.current = params.get("release");
     fillReleaseMenu();
-    if (!state.current) { setStatus("No data releases found.", true); return; }
     const has = (t) => branchReleases().some((r) => r.tag === t);
     state.compare = has(params.get("compare")) ? params.get("compare") : null;
     state.object = params.get("object") || "overview";
