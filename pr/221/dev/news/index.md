@@ -2,6 +2,22 @@
 
 ## gsm.datasim (development version)
 
+- Added deterministic ActionLog simulators and source-neutral
+  `AllRiskSignals` and `Actions` domains for workflow and report testing
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- Added
+  [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md)
+  to generate reproducible review scenarios for action-aware Site Risk
+  Score examples
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- Aligned simulated ActionLog records with grail’s source-neutral
+  reporting schema
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
+  skips metric workflows whose spec needs an input that no mapping
+  produces, such as gsm.kri’s ActionLog-based `srs0002`, so bundles can
+  be built with packages that include them
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
 - The pkgdown site has a new Test Data Explorer (Examples menu). It’s a
   standalone page for browsing the objects gsm.core serves (`lSource`
   tables, `analytics*`, `reporting*`) from any published `data-*` test
@@ -9,7 +25,6 @@
   `explorer-data` workflow keeps it current by rebuilding the
   `explorer-data` branch from the releases
   ([\#155](https://github.com/Gilead-Public/gsm.datasim/issues/155)).
-
 - New
   [`apply_premature_death_derivations()`](https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.md)
   simulates the four premature death fields from the Premature Death
@@ -19,7 +34,6 @@
   derived from the snapshot’s `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP`
   without RNG draws
   ([\#213](https://github.com/Gilead-Public/gsm.datasim/issues/213)).
-
 - Both raw-data generation paths now add upstream study disposition
   fields on every snapshot, including unenrolled participants. The
   simulation follows the draft gsm.roadmap#61 date-precedence examples

@@ -6,6 +6,9 @@
   // objects, built by .github/workflows/explorer-data.yaml. raw.githubusercontent.com
   // allows cross-origin reads; release downloads don't.
   const DATA_URL = "https://raw.githubusercontent.com/Gilead-Public/gsm.datasim/explorer-data/";
+  // The data-index branch records every bundle build with the gsm.datasim branch
+  // it ran on (`source`); one bundle can be built from several branches.
+  const INDEX_URL = "https://raw.githubusercontent.com/Gilead-Public/gsm.datasim/data-index/index.json";
   const PAGE_SIZE = 50;
   const LEVELS = ["site", "country", "study"];
   // Objects with country/study variants: `<base>`, `<base>_country`, `<base>_study`.
@@ -24,7 +27,7 @@
   };
 
   const state = {
-    releases: [], releaseCache: {}, lastTable: null, nav: 0,
+    releases: [], sources: null, production: false, releaseCache: {}, lastTable: null, nav: 0,
     current: null, compare: null, object: "overview", level: "site", dataset: null
   };
 
@@ -51,6 +54,39 @@
     return (index.releases || [])
       .filter((r) => r.tag && r.tag.startsWith("data-"))
       .sort((a, b) => b.created.localeCompare(a.created));
+  }
+
+  // Map each tag to the gsm.datasim branches it was built from, or null if the
+  // index can't be read (then nothing is filtered).
+  async function loadSources() {
+    try {
+      const res = await fetch(INDEX_URL);
+      if (!res.ok) return null;
+      const out = {};
+      ((await res.json()).builds || []).forEach((b) => {
+        (out[b.tag] = out[b.tag] || new Set()).add(b.source);
+      });
+      return out;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Releases built from main or dev, or only main when "production only" is
+  // checked. Bundles built only from other branches (old experimental builds) or
+  // missing from the index are never listed.
+  function branchReleases() {
+    if (!state.sources) return state.releases;
+    const want = state.production ? ["main"] : ["main", "dev"];
+    return state.releases.filter((r) => want.some((b) => state.sources[r.tag] && state.sources[r.tag].has(b)));
+  }
+
+  function fillReleaseMenu() {
+    const label = (r) => r.tag + " (" + r.created.slice(0, 10) + ")";
+    const list = branchReleases();
+    $("release").replaceChildren(...list.map((r) => el("option", { value: r.tag }, label(r))));
+    if (!list.some((r) => r.tag === state.current)) state.current = list.length ? list[0].tag : null;
+    $("release").value = state.current;
   }
 
   async function loadRelease(tag) {
@@ -238,7 +274,7 @@
   // "Compare to" menu for the Overview: every release except the one shown.
   function compareMenu(current) {
     const sel = el("select", { id: "compare" }, el("option", { value: "" }, ""),
-      ...state.releases.filter((r) => r.tag !== current)
+      ...branchReleases().filter((r) => r.tag !== current)
         .map((r) => el("option", { value: r.tag }, r.tag + " (" + r.created.slice(0, 10) + ")")));
     sel.value = state.compare || "";
     sel.onchange = () => { state.compare = sel.value || null; show(); };
@@ -347,6 +383,7 @@
 
   function updateUrl() {
     const p = new URLSearchParams();
+    if (state.production) p.set("production", "1");
     p.set("release", state.current);
     if (state.compare) p.set("compare", state.compare);
     p.set("object", state.object);
@@ -392,6 +429,11 @@
 
   async function show() {
     const nav = ++state.nav;
+    if (!state.current) {
+      $("view").replaceChildren();
+      setStatus("No data releases found.", true);
+      return;
+    }
     try {
       if (state.compare === state.current) state.compare = null;
       await Promise.all([loadRelease(state.current)].concat(state.compare ? [loadRelease(state.compare)] : []));
@@ -410,21 +452,30 @@
     showMenu("dataset", false);
     setStatus("Listing releases...");
     try {
-      state.releases = await listReleases();
+      [state.releases, state.sources] = await Promise.all([listReleases(), loadSources()]);
     } catch (e) {
       setStatus(e.message, true);
       return;
     }
     if (!state.releases.length) { setStatus("No data releases found.", true); return; }
-    const label = (r) => r.tag + " (" + r.created.slice(0, 10) + ")";
-    $("release").append(...state.releases.map((r) => el("option", { value: r.tag }, label(r))));
-    const has = (t) => state.releases.some((r) => r.tag === t);
-    state.current = has(params.get("release")) ? params.get("release") : state.releases[0].tag;
+    if (!state.sources) setStatus("Could not read the build index; showing every release.", true);
+    showMenu("production", !!state.sources);
+    state.production = !!state.sources && params.get("production") === "1";
+    $("production").checked = state.production;
+    state.current = params.get("release");
+    fillReleaseMenu();
+    if (!state.current) { setStatus("No data releases found.", true); return; }
+    const has = (t) => branchReleases().some((r) => r.tag === t);
     state.compare = has(params.get("compare")) ? params.get("compare") : null;
     state.object = params.get("object") || "overview";
     state.level = LEVELS.includes(params.get("level")) ? params.get("level") : "site";
     state.dataset = params.get("dataset");
-    $("release").value = state.current;
+    $("production").onchange = () => {
+      state.production = $("production").checked;
+      fillReleaseMenu();
+      if (state.compare && !branchReleases().some((r) => r.tag === state.compare)) state.compare = null;
+      show();
+    };
     $("release").onchange = () => { state.current = $("release").value; show(); };
     $("object").onchange = () => { state.object = $("object").value; show(); };
     $("level").onchange = () => { state.level = $("level").value; show(); };

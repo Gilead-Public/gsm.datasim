@@ -55,6 +55,7 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-resolve_output_dir.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-rprofile_path.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-run_bundle_pipeline.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-runnable_metric_workflows.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-sets_testdata_builder.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-simulate_bundle_snapshots.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/dot-sort_reporting.html</loc></url>
@@ -92,6 +93,7 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/prepare_combined_specs_for_generation.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/print.multiple_longitudinal_studies.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/print.summary.multiple_longitudinal_studies.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/project_action_log_domains.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/quick_longitudinal_study.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/raw_data_generator.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/read_testdata_config.html</loc></url>
@@ -102,6 +104,11 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/run_longitudinal_reporting.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/set_outlier_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/set_temporal_config.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_domains.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_lookback_scenarios.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_risk_signal_work_items.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/study_config_examples.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/study_portfolio.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/summarize_longitudinal_study.html</loc></url>
