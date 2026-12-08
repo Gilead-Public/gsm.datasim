@@ -78,6 +78,9 @@ subject_to_enrollment <- function(n, data, previous_data, ...) {
 .sfreas_values <- c(
   "Withdrew consent",
   "Lost to follow-up",
+  "Outside of visit window",
+  "Adverse event",
+  "Investigator's discretion",
   "Other"
 )
 
