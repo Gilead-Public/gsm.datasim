@@ -82,8 +82,11 @@ supplied default should almost always be used.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with elements <code>seed</code>, <code>study_id</code>, <code>participants</code>, <code>sites</code>,
-<code>snapshots</code>, <code>interval</code>, <code>snapshot_dates</code> (<code>Date</code>), <code>domains</code>, and
-<code>extra_mappings</code>.</p>
+<code>snapshots</code>, <code>interval</code>, <code>snapshot_dates</code> (<code>Date</code>), <code>domains</code>,
+<code>extra_mappings</code>, and <code>raw_domains</code>. <code>raw_domains</code> are simulated with
+<code>domains</code> but have no mapping workflow run, for raw inputs (such as
+<code>Consents</code>, whose mapping needs gsm.endpoints) that only feed simulated
+derivations.</p>
     </div>
 
     <div class="section level2">

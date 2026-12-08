@@ -26,7 +26,8 @@ generate_rawdata_for_single_study(
   package,
   strStartDate = "2012-01-01",
   desired_specs = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1/85
 )
 ```
 
@@ -93,6 +94,12 @@ generate_rawdata_for_single_study(
     if given (named vitals must then be among them), else the vitals the
     domain names, else the top-level `vVitals`, else all eight.
     `vVitals` cannot be set inside a vital.
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 

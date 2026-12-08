@@ -71,7 +71,8 @@
 <span>  include_pipeline <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  outlier_intensity <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  risk_profile <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  death_rate <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">85</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -128,6 +129,12 @@ a vital.</p></li>
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Whether to print progress/output messages</p></dd>
+
+
+<dt id="arg-death-rate">death_rate<a class="anchor" aria-label="anchor" href="#arg-death-rate"></a></dt>
+<dd><p>Expected share of participants with a <code>Raw_Death</code>
+record, a single number between 0 and 1. The default, <code>1 / 85</code>, keeps the
+historical death volume; raise it to populate death-based breakdowns.</p></dd>
 
 </dl></div>
     <div class="section level2">

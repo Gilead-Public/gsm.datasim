@@ -85,7 +85,8 @@ for a full walkthrough.</p>
 <span>  <span class="va">package</span>,</span>
 <span>  strStartDate <span class="op">=</span> <span class="st">"2012-01-01"</span>,</span>
 <span>  desired_specs <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  risk_profile <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  risk_profile <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  death_rate <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">85</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -150,6 +151,12 @@ vitals must then be among them), else the vitals the domain names, else
 the top-level <code>vVitals</code>, else all eight. <code>vVitals</code> cannot be set inside
 a vital.</p></li>
 </ul></dd>
+
+
+<dt id="arg-death-rate">death_rate<a class="anchor" aria-label="anchor" href="#arg-death-rate"></a></dt>
+<dd><p>Expected share of participants with a <code>Raw_Death</code>
+record, a single number between 0 and 1. The default, <code>1 / 85</code>, keeps the
+historical death volume; raise it to populate death-based breakdowns.</p></dd>
 
 </dl></div>
     <div class="section level2">

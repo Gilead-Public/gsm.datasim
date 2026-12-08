@@ -109,7 +109,7 @@ local builds that won't be published.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The pipeline is:</p><ol><li><p>Simulate raw data with <code><a href="create_longitudinal_study.html">create_longitudinal_study()</a></code> using the config's
-seed and parameters.</p></li>
+seed and parameters, for config <code>domains</code> plus <code>raw_domains</code>.</p></li>
 <li><p>Set <code>Raw_SITE$site_status</code> to <code>"Active"</code> on every snapshot.</p></li>
 <li><p>Map each snapshot with <code><a href="https://gilead-public.github.io/gsm.mapping/reference/Ingest.html" class="external-link">gsm.mapping::Ingest()</a></code> and the <code>gsm.mapping</code>
 mapping workflows (config <code>domains</code> plus <code>extra_mappings</code>).</p></li>
