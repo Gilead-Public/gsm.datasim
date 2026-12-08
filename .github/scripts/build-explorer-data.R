@@ -11,7 +11,7 @@
 # Output layout:
 #   releases.json                 index of releases, newest first
 #   <tag>/snapshot.json           copied from the bundle
-#   <tag>/objects.json            object -> table metadata (rows, columns, file)
+#   <tag>/objects.json            object -> table metadata (rows, columns, column names, file)
 #   <tag>/<object>.json           one data frame
 #   <tag>/lSource/<table>.json    one lSource table
 #
@@ -55,7 +55,8 @@ table_json <- function(df) {
 }
 
 table_meta <- function(df, file) {
-  list(nrow = nrow(df), ncol = ncol(df), file = file)
+  # Column names let the explorer compare releases without downloading tables.
+  list(nrow = nrow(df), ncol = ncol(df), columns = I(names(df)), file = file)
 }
 
 releases <- utils::read.delim(
