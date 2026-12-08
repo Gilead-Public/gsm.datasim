@@ -17,7 +17,7 @@ th button.sort:focus-visible { outline: 2px solid #1a5fb4; outline-offset: -2px;
 .controls { margin: .5rem 0; display: flex; gap: 1rem; align-items: center; }
 .meta td:first-child { font-weight: bold; }
 .num { text-align: right; }
-.na { color: #999; font-style: italic; }
+.na { color: #6b6b6b; font-style: italic; }
 .added { color: #1b7f3b; }
 .removed { color: #b00020; }
 tr[hidden] { display: none; }
