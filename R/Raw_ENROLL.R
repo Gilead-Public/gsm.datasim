@@ -87,9 +87,10 @@ subject_to_enrollment <- function(n, data, previous_data, ...) {
 #' Bucket a screen failure's reason from its subject ID
 #'
 #' Buckets the numeric part of `subjid` without RNG draws, so a subject keeps
-#' its reason across snapshots. Of 20 buckets, 10 are I/E failures (`"I/E"`),
-#' 4 withdrew consent, 3 other, 2 lost to follow-up, and 1 is `NA` (reason not
-#' recorded).
+#' its reason across snapshots. Of 40 buckets, 20 are I/E failures (`"I/E"`),
+#' 5 withdrew consent, 3 each lost to follow-up, outside of visit window and
+#' adverse event, 2 each investigator's discretion and other, and 2 are `NA`
+#' (reason not recorded).
 #'
 #' @param subjid Subject IDs.
 #' @returns A character vector of `"I/E"`, an `.sfreas_values` entry, or `NA`.
@@ -97,13 +98,16 @@ subject_to_enrollment <- function(n, data, previous_data, ...) {
 #' @noRd
 screen_failure_reason <- function(subjid) {
   id <- suppressWarnings(as.integer(gsub("\\D", "", subjid)))
-  bucket <- (id %/% 7L) %% 20L
+  bucket <- (id %/% 7L) %% 40L
   c(
-    rep("I/E", 10),
-    rep(.sfreas_values[[1]], 4),
-    rep(.sfreas_values[[3]], 3),
-    rep(.sfreas_values[[2]], 2),
-    NA_character_
+    rep("I/E", 20),
+    rep("Withdrew consent", 5),
+    rep("Lost to follow-up", 3),
+    rep("Outside of visit window", 3),
+    rep("Adverse event", 3),
+    rep("Investigator's discretion", 2),
+    rep("Other", 2),
+    rep(NA_character_, 2)
   )[bucket + 1L]
 }
 

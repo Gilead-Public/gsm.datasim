@@ -117,11 +117,7 @@ test_that("Raw_ENROLL renames columns per source_col in the spec", {
   expect_disjoint(names(res), "studyid")
 })
 
-sfreas_values <- c(
-  "Withdrew consent",
-  "Lost to follow-up",
-  "Other"
-)
+sfreas_values <- .sfreas_values
 
 test_that("apply_sfreas sets a reason only on screen failures (#215)", {
   enroll <- data.frame(
@@ -166,7 +162,7 @@ test_that("apply_sfreas is keyed on subjid and draws no random numbers (#215)", 
 })
 
 test_that("apply_sfreas follows a renamed enrollyn column and skips frames without one (#215)", {
-  enroll <- data.frame(subjid = "S0070", ENROLLYN = "N")
+  enroll <- data.frame(subjid = "S0140", ENROLLYN = "N")
   spec <- list(enrollyn = list(source_col = "ENROLLYN"))
 
   expect_false(is.na(apply_sfreas(enroll, spec)$sfreas))
@@ -175,7 +171,7 @@ test_that("apply_sfreas follows a renamed enrollyn column and skips frames witho
 })
 
 test_that("apply_sfreas writes to the sfreas column named in the spec (#215)", {
-  enroll <- data.frame(subjid = "S0070", enrollyn = "N", SFREAS = NA_character_)
+  enroll <- data.frame(subjid = "S0140", enrollyn = "N", SFREAS = NA_character_)
 
   res <- apply_sfreas(enroll, list(sfreas = list(source_col = "SFREAS")))
   expect_named(res, c("subjid", "enrollyn", "SFREAS"))
