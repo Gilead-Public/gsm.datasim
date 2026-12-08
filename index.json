@@ -53,6 +53,50 @@
   },
   "builds": [
     {
+      "inputs_hash": "1d38ff0582b270542f81fa62189e15c3f844d732b2de040d931e8a7a181ba963",
+      "fingerprint": "1dd45f2b766cc4cdee1a255c4636f3a8a282a2f5e74f1f85aaf35e556b547100",
+      "tag": "data-1dd45f2b766c",
+      "source": "dev",
+      "built_at": "2026-12-08T21:47:17Z",
+      "packages": [
+        {
+          "package": "gsm.core",
+          "version": "1.4.0",
+          "remote_sha": "4e393a29cfbda047901e373c7031f520f8deddbc"
+        },
+        {
+          "package": "gsm.datasim",
+          "version": "2.2.0.9000",
+          "remote_sha": "7e9eeffa18fb98aa99578781d79d582b98274c0f"
+        },
+        {
+          "package": "gsm.kri",
+          "version": "1.9.0",
+          "remote_sha": "e461a2909d3c126c1ad180f738eacb25b38f1c96"
+        },
+        {
+          "package": "gsm.mapping",
+          "version": "1.3.0",
+          "remote_sha": "085a7e94e3ac58e951343c1070e68bb163c32a92"
+        },
+        {
+          "package": "gsm.qtl",
+          "version": "1.4.0",
+          "remote_sha": "10d61781495e7b15231860b2f7879c6e00b792d0"
+        },
+        {
+          "package": "gsm.reporting",
+          "version": "1.1.9",
+          "remote_sha": "ba5cd2233660ce6a137804281ecdd85ce0375a69"
+        },
+        {
+          "package": "workr",
+          "version": "1.1.1",
+          "remote_sha": "f8346be02ed3e10971d96441ac82e13a49c0cd4f"
+        }
+      ]
+    },
+    {
       "inputs_hash": "f25a9489c1e69867ab548b3317c89b104aa9f5922dd006b9ee0343fbefbce598",
       "fingerprint": "1dd45f2b766cc4cdee1a255c4636f3a8a282a2f5e74f1f85aaf35e556b547100",
       "tag": "data-1dd45f2b766c",
