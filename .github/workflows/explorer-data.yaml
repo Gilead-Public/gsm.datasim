@@ -1,0 +1,128 @@
+# name: explorer-data.yaml
+# version: 0.2.0
+# Description: Rebuild the explorer-data branch that feeds the Test Data
+#   Explorer on the pkgdown site (pkgdown/assets/testdata-explorer/). For every
+#   data-* release, .github/scripts/build-explorer-data.R writes the objects
+#   gsm.core serves (lSource, analytics*, reporting*) as JSON, read straight
+#   from the bundle's RDS files. The branch is a single orphan commit,
+#   force-pushed on every rebuild, so no history (and no superseded data)
+#   accumulates in the repo.
+name: explorer-data
+on:
+  release:
+    types: [published, deleted]
+  workflow_run:
+    workflows: [testdata-build]
+    types: [completed]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/explorer-data.yaml
+      - .github/scripts/build-explorer-data.R
+permissions:
+  # write: Required to force-push the explorer-data branch.
+  contents: write
+jobs:
+  rebuild:
+    if: >-
+      (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'data-')) &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    # Job-level, so events skipped by `if` can't cancel a real rebuild. Each run
+    # rebuilds everything, so a newer run makes an older one redundant.
+    concurrency:
+      group: explorer-data
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: explorer-data
+    steps:
+      - name: Check out builder script
+        uses: actions/checkout@v4
+        with:
+          # release and workflow_run events point at the tag or build commit,
+          # which may predate the builder; use the default branch for those.
+          ref: >-
+            ${{ (github.event_name == 'release' || github.event_name == 'workflow_run')
+            && github.event.repository.default_branch || '' }}
+          sparse-checkout: .github/scripts
+          path: src
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install jsonlite
+        run: Rscript -e 'install.packages("jsonlite")'
+
+      - name: Download release bundles
+        run: |
+          set -euo pipefail
+          mkdir -p zips
+          # Drafts are unpublished; published pre-releases (all data-* bundles) stay.
+          gh release list -R "$REPO" -L 1000 --exclude-drafts --json tagName,createdAt \
+            --jq '.[] | select(.tagName | startswith("data-")) | "\(.tagName)\t\(.createdAt)"' \
+            > all.tsv
+          # Releases without a bundle zip are skipped. Any other download
+          # failure fails the run, so a transient error can't drop a release
+          # from the published branch.
+          : > releases.tsv
+          while IFS=$'\t' read -r tag created; do
+            assets=$(gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name')
+            if ! grep -qx "$tag.zip" <<< "$assets"; then
+              echo "::warning::$tag has no $tag.zip; skipping."
+              continue
+            fi
+            gh release download "$tag" -R "$REPO" -p "$tag.zip" -D zips
+            printf '%s\t%s\n' "$tag" "$created" >> releases.tsv
+          done < all.tsv
+
+      - name: Build JSON objects
+        run: Rscript src/.github/scripts/build-explorer-data.R zips site releases.tsv "$REPO"
+
+      - name: Write branch README
+        run: |
+          cat > site/README.md <<'EOF'
+          # explorer-data
+
+          Generated data for the gsm.datasim Test Data Explorer (pkgdown site, `testdata-explorer/`).
+
+          **Do not commit to or open PRs from this branch.** The explorer-data workflow
+          (.github/workflows/explorer-data.yaml) rebuilds it from scratch and force-pushes a
+          single orphan commit, so history is never kept.
+
+          - `releases.json`: index of `data-*` releases, newest first.
+          - `<tag>/snapshot.json`: the bundle's snapshot.json.
+          - `<tag>/objects.json`: each object's tables, with rows, columns and file.
+          - `<tag>/<object>.json`: one gsm.core object (for example `reportingResults_country`).
+          - `<tag>/lSource/<table>.json`: one table of `lSource` (for example `Raw_SUBJ`).
+
+          Table files are column-oriented: `{"nrow": n, "columns": [{"name", "type", "values"}]}`,
+          where `type` is the R class of the column. Built from the bundle's RDS files.
+          EOF
+          sed -i 's/^          //' site/README.md
+          printf '* -text\n' > site/.gitattributes
+
+      - name: Force-push orphan commit
+        run: |
+          set -euo pipefail
+          cd site
+          git init -q -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Explorer data for $(ls -d data-* | wc -l) releases"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          # Skip the push when the data is unchanged, so raw.githubusercontent.com
+          # caches stay warm and no unreachable objects are created.
+          if [ -n "$(git ls-remote "$remote" "refs/heads/$BRANCH")" ]; then
+            git fetch -q --depth 1 "$remote" "$BRANCH"
+            if [ "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})" ]; then
+              echo "explorer-data is already up to date."
+              exit 0
+            fi
+          fi
+          git push -q --force "$remote" "HEAD:refs/heads/$BRANCH"
+          echo "Pushed $(git rev-parse --short HEAD) to $BRANCH."
