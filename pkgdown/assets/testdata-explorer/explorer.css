@@ -9,9 +9,10 @@ header label[hidden] { display: none; }
 .tabs button { margin-right: .25rem; }
 .tabs button.active { font-weight: bold; }
 table { border-collapse: collapse; font-size: .85rem; }
-th, td { border: 1px solid #ddd; padding: .2rem .4rem; white-space: nowrap; }
-th { background: #f4f5f7; position: sticky; top: 0; padding: 0; }
-th button.sort { all: unset; display: block; padding: .2rem .4rem; cursor: pointer; font-weight: bold; }
+th, td { border: 1px solid #ddd; padding: .25rem .6rem; white-space: nowrap; }
+th { background: #f4f5f7; position: sticky; top: 0; }
+th:has(> button.sort) { padding: 0; }
+th button.sort { all: unset; display: block; padding: .25rem .6rem; cursor: pointer; font-weight: bold; }
 th button.sort:focus-visible { outline: 2px solid #1a5fb4; outline-offset: -2px; }
 .controls { margin: .5rem 0; display: flex; gap: 1rem; align-items: center; }
 .meta td:first-child { font-weight: bold; }
@@ -20,3 +21,4 @@ th button.sort:focus-visible { outline: 2px solid #1a5fb4; outline-offset: -2px;
 .added { color: #1b7f3b; }
 .removed { color: #b00020; }
 tr[hidden] { display: none; }
+.objects-head { display: flex; align-items: baseline; gap: 2rem; }

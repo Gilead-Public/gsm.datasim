@@ -227,9 +227,19 @@
         el("tr", {}, ["Package", "Version", "SHA"].map((h) => el("th", {}, h))),
         Object.keys(pkgs).sort().map((n) => el("tr", {},
           el("td", {}, n), el("td", {}, pkgs[n].version || "-"), el("td", {}, (pkgs[n].remote_sha || "-").slice(0, 10))))),
-      el("h3", {}, cmp ? "Objects (compared with " + cmp.tag + ")" : "Objects"),
+      el("div", { class: "objects-head" }, el("h3", {}, "Objects"), compareMenu(data.tag)),
       ...objectsTable(data, cmp)
     );
+  }
+
+  // "Compare to" menu for the Overview: every release except the one shown.
+  function compareMenu(current) {
+    const sel = el("select", { id: "compare" }, el("option", { value: "" }, ""),
+      ...state.releases.filter((r) => r.tag !== current)
+        .map((r) => el("option", { value: r.tag }, r.tag + " (" + r.created.slice(0, 10) + ")")));
+    sel.value = state.compare || "";
+    sel.onchange = () => { state.compare = sel.value || null; show(); };
+    return el("label", {}, "Compare to ", sel);
   }
 
   function renderTable(label, t) {
@@ -381,7 +391,6 @@
     const nav = ++state.nav;
     try {
       if (state.compare === state.current) state.compare = null;
-      $("compare").value = state.compare || "";
       await Promise.all([loadRelease(state.current)].concat(state.compare ? [loadRelease(state.compare)] : []));
       // Ignore completions of navigations the user has since replaced.
       if (nav !== state.nav) return;
@@ -406,7 +415,6 @@
     if (!state.releases.length) { setStatus("No data releases found.", true); return; }
     const label = (r) => r.tag + " (" + r.created.slice(0, 10) + ")";
     $("release").append(...state.releases.map((r) => el("option", { value: r.tag }, label(r))));
-    $("compare").append(el("option", { value: "" }, ""), ...state.releases.map((r) => el("option", { value: r.tag }, label(r))));
     const has = (t) => state.releases.some((r) => r.tag === t);
     state.current = has(params.get("release")) ? params.get("release") : state.releases[0].tag;
     state.compare = has(params.get("compare")) ? params.get("compare") : null;
@@ -415,7 +423,6 @@
     state.dataset = params.get("dataset");
     $("release").value = state.current;
     $("release").onchange = () => { state.current = $("release").value; show(); };
-    $("compare").onchange = () => { state.compare = $("compare").value || null; show(); };
     $("object").onchange = () => { state.object = $("object").value; show(); };
     $("level").onchange = () => { state.level = $("level").value; show(); };
     $("dataset").onchange = () => { state.dataset = $("dataset").value; show(); };
