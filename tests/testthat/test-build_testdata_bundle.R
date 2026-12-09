@@ -132,7 +132,7 @@ test_that(".split_reporting() splits combined reporting tables by group level (#
   expect_s3_class(out$reportingResults$SnapshotDate, "Date")
 })
 
-test_that("build_testdata_bundle() writes the expected CSV and RDS files (#151)", {
+test_that("build_testdata_bundle() writes the expected CSV and RDS files (#134, #151)", {
   out <- build_fake_bundle()
   reporting <- paste0(
     rep(
@@ -342,7 +342,7 @@ test_that(".run_bundle_pipeline() chains mapping, metrics, and reporting and sta
   expect_null(out$reporting$Reporting_Groups$SnapshotDate)
 })
 
-test_that("snapshot.json follows the refresh snapshot format (#151)", {
+test_that("snapshot.json follows the refresh snapshot format (#134, #151)", {
   skip_if_no_bundle_pipeline()
   out <- build_fake_bundle()
   expect_false(file.exists(file.path(out, "manifest.json")))
