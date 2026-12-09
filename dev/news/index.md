@@ -2,21 +2,19 @@
 
 ## gsm.datasim (development version)
 
-- Added deterministic ActionLog simulators and source-neutral
-  `AllRiskSignals` and `Actions` domains for workflow and report testing
-  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
-- Added
-  [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md)
-  to generate reproducible review scenarios for action-aware Site Risk
-  Score examples
-  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
-- Aligned simulated ActionLog records with grail’s source-neutral
-  reporting schema
-  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
-- [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
-  skips metric workflows whose spec needs an input that no mapping
-  produces, such as gsm.kri’s ActionLog-based `srs0002`, so bundles can
-  be built with packages that include them
+- New ActionLog simulators generate reproducible synthetic ActionLog
+  data in grail’s source-neutral schema for testing action-aware
+  workflows and reports such as the Site Risk Score:
+  [`simulate_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log.md),
+  [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md),
+  [`simulate_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_domains.md),
+  [`simulate_action_log_lookback_scenarios()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_lookback_scenarios.md),
+  [`simulate_risk_signal_work_items()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_risk_signal_work_items.md),
+  and
+  [`project_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/project_action_log_domains.md).
+  The test data bundle now includes `reportingActionLog`, an ActionLog
+  for the bundle’s flagged site KRI results across every snapshot, so it
+  always matches `reportingResults`
   ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
 - The pkgdown site has a new Test Data Explorer (Examples menu). It’s a
   standalone page for browsing the objects gsm.core serves (`lSource`

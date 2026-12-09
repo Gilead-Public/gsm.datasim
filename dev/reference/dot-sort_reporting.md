@@ -3,7 +3,9 @@
 Sort a table so reruns never produce row-order-only diffs. Reporting
 Metrics/Results/Bounds/Groups use curated keys (natural `MetricID` rank
 with `srs` last, `SnapshotDate` descending, curated Study `Param`
-order); anything else is sorted on every column.
+order); the ActionLog is sorted by extraction, snapshot, group, metric,
+signal, and action, then every column; anything else is sorted on every
+column.
 
 ## Usage
 

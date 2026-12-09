@@ -119,10 +119,12 @@ example reports show them), and the <code>gsm.qtl</code> metrics.</p></li>
 <li><p>Run the <code>gsm.reporting</code> workflows, then stamp <code>SnapshotDate</code> from
 <code>snapshot_dates</code> onto <code>Reporting_Results</code> and <code>Reporting_Bounds</code>.</p></li>
 <li><p>Combine reporting tables across snapshots and split them by group level.</p></li>
+<li><p>Simulate <code>reportingActionLog</code> from the site-level reporting tables: one
+frozen <code><a href="simulate_action_log_reviews.html">simulate_action_log_reviews()</a></code> extraction per snapshot date.</p></li>
 <li><p>Write CSVs of the <code>kri0001</code> and <code>cou0001</code> analytics (<code>Analysis_Input</code> and
-<code>Analysis_Summary</code>) from the final snapshot and of the 12 <code>reporting*</code>
-tables.</p></li>
-<li><p>Write RDS files of <code>lSource</code> (the final raw snapshot) and of 14 tables
+<code>Analysis_Summary</code>) from the final snapshot, of the 12 <code>reporting*</code>
+tables, and of <code>reportingActionLog</code>.</p></li>
+<li><p>Write RDS files of <code>lSource</code> (the final raw snapshot) and of 15 tables
 read back from those CSVs.</p></li>
 </ol><p>Rows are sorted on explicit keys so identical inputs always produce
 byte-identical files.</p>
@@ -145,9 +147,11 @@ calls <code>build_testdata_bundle(output_dir, overwrite = TRUE, allow_local = TR
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  snapshot.json</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  analytics{Input,Summary}{,_country}.csv</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.csv</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  lSource.rds</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  analytics{Input,Summary}.rds</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds</span></code></pre><p></p></div>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  reportingActionLog.csv</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  lSource.rds</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  analytics{Input,Summary}.rds</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  reportingActionLog.rds</span></code></pre><p></p></div>
     </div>
     <div class="section level2">
     <h2 id="snapshot">Snapshot<a class="anchor" aria-label="anchor" href="#snapshot"></a></h2>
