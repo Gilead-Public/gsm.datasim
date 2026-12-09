@@ -18,9 +18,8 @@ Builds \code{reportingActionLog} from the build's own site-level KRI results, so
 it always describes the reporting data it ships with. Each snapshot date is
 a frozen extraction: \code{\link[=simulate_action_log_reviews]{simulate_action_log_reviews()}} sees only results up to
 that date. Extractions are stacked and their lifecycle dates frozen with
-\code{\link[=.freeze_action_log_lifecycle]{.freeze_action_log_lifecycle()}}. Metric labels come from
-\code{reportingMetrics}; site labels (\code{InvestigatorLastName}) and countries from
-\code{reportingGroups}.
+\code{\link[=.freeze_action_log_lifecycle]{.freeze_action_log_lifecycle()}}. Metric labels come from \code{reportingMetrics};
+site labels (\code{InvestigatorLastName}) and countries from \code{reportingGroups}.
 }
 \details{
 RNG kinds are pinned (the simulator seeds itself with \code{\link[=set.seed]{set.seed()}}) and the

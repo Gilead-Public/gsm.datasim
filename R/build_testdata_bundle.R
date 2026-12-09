@@ -682,9 +682,8 @@ read_testdata_object <- function(path, name) {
 #' it always describes the reporting data it ships with. Each snapshot date is
 #' a frozen extraction: [simulate_action_log_reviews()] sees only results up to
 #' that date. Extractions are stacked and their lifecycle dates frozen with
-#' [.freeze_action_log_lifecycle()]. Metric labels come from
-#' `reportingMetrics`; site labels (`InvestigatorLastName`) and countries from
-#' `reportingGroups`.
+#' [.freeze_action_log_lifecycle()]. Metric labels come from `reportingMetrics`;
+#' site labels (`InvestigatorLastName`) and countries from `reportingGroups`.
 #'
 #' RNG kinds are pinned (the simulator seeds itself with [set.seed()]) and the
 #' caller's RNG state is restored.

@@ -95,7 +95,6 @@ subject_to_enrollment <- function(n, data, previous_data, ...) {
 #' @param subjid Subject IDs.
 #' @returns A character vector of `"I/E"`, an `.sfreas_values` entry, or `NA`.
 #' @keywords internal
-#' @noRd
 screen_failure_reason <- function(subjid) {
   id <- suppressWarnings(as.integer(gsub("\\D", "", subjid)))
   bucket <- (id %/% 7L) %% 40L
@@ -166,7 +165,6 @@ apply_sfreas <- function(df, spec = NULL) {
 #' @returns `ie` with appended rows, or unchanged when either frame lacks the
 #'   needed columns.
 #' @keywords internal
-#' @noRd
 apply_ie_screen_failures <- function(ie, enroll) {
   if (
     is.null(ie) || is.null(enroll) ||
