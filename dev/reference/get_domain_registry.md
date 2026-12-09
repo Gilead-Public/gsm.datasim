@@ -29,6 +29,7 @@ names(registry) # all supported domain keys
 #> [13] "Raw_SDRGCOMP"        "Raw_Consents"        "Raw_Death"          
 #> [16] "Raw_AntiCancer"      "Raw_Randomization"   "Raw_OverallResponse"
 #> [19] "Raw_PK"              "Raw_VS"              "Raw_Baseline"       
+#> [22] "Raw_BURDEN"         
 names(registry[["Raw_AE"]]) # structure of a single entry
 #> [1] "dataset"         "required_inputs" "count_fn"        "generate_fn"    
 ```
