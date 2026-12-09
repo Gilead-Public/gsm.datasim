@@ -17,7 +17,8 @@ An ActionLog data frame (zero rows when nothing is flagged).
 Builds \code{reportingActionLog} from the build's own site-level KRI results, so
 it always describes the reporting data it ships with. Each snapshot date is
 a frozen extraction: \code{\link[=simulate_action_log_reviews]{simulate_action_log_reviews()}} sees only results up to
-that date. Extractions are stacked and their lifecycle dates frozen with
+that date. Extractions are stacked, their action IDs made consistent with
+\code{\link[=.stabilize_action_ids]{.stabilize_action_ids()}}, and their lifecycle dates frozen with
 \code{\link[=.freeze_action_log_lifecycle]{.freeze_action_log_lifecycle()}}. Metric labels come from \code{reportingMetrics};
 site labels (\code{InvestigatorLastName}) and countries from \code{reportingGroups}.
 }

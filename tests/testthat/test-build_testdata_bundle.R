@@ -986,6 +986,37 @@ test_that(".bundle_action_log() returns a typed empty log when nothing is flagge
   expect_setequal(names(log), names(.action_log_types))
 })
 
+test_that(".bundle_action_log() keeps action IDs stable across extractions (#134)", {
+  skip_if_not_installed("withr")
+  # Open (one action) in the first extraction, Closed (two actions) in the
+  # second, so the simulator's ID scheme differs between extractions.
+  d <- as.Date(c("2025-02-01", "2025-03-01"))
+  reporting <- list(
+    reportingResults = data.frame(
+      StudyID = "S",
+      SnapshotDate = d,
+      GroupLevel = "Site",
+      GroupID = "1",
+      MetricID = "Analysis_kri0001",
+      Flag = c(1, 0)
+    ),
+    reportingMetrics = data.frame(MetricID = "Analysis_kri0001"),
+    reportingGroups = data.frame(
+      GroupLevel = "Site", GroupID = "1", Param = "Country", Value = "US"
+    )
+  )
+  log <- .bundle_action_log(reporting)
+  expect_setequal(log$State, c("Open Action", "Closed Action"))
+  expect_true(all(grepl("^ACT-", log$ActionID)))
+  expect_identical(
+    log$ActionURL,
+    paste0("https://example.invalid/actions/", log$ActionID)
+  )
+  first <- log[log$ActionID == log$ActionID[log$ExtractionDate == d[[1]]], ]
+  expect_equal(nrow(first), 2)
+  expect_equal(unique(first$ActionCreatedDate), min(first$ActionCreatedDate))
+})
+
 test_that(".read_bundle_csv() applies registered column types (#134)", {
   skip_if_not_installed("withr")
   dir <- withr::local_tempdir()

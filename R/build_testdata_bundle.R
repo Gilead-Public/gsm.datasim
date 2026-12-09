@@ -681,7 +681,8 @@ read_testdata_object <- function(path, name) {
 #' Builds `reportingActionLog` from the build's own site-level KRI results, so
 #' it always describes the reporting data it ships with. Each snapshot date is
 #' a frozen extraction: [simulate_action_log_reviews()] sees only results up to
-#' that date. Extractions are stacked and their lifecycle dates frozen with
+#' that date. Extractions are stacked, their action IDs made consistent with
+#' [.stabilize_action_ids()], and their lifecycle dates frozen with
 #' [.freeze_action_log_lifecycle()]. Metric labels come from `reportingMetrics`;
 #' site labels (`InvestigatorLastName`) and countries from `reportingGroups`.
 #'
@@ -756,7 +757,9 @@ read_testdata_object <- function(path, name) {
       work_item_id_start = 900001L
     )
   })
-  action_log <- .freeze_action_log_lifecycle(do.call(rbind, extractions))
+  action_log <- .freeze_action_log_lifecycle(
+    .stabilize_action_ids(do.call(rbind, extractions))
+  )
 
   labels <- unique(eligible[c("GroupID", "GroupLabel")])
   action_log$GroupLabel <- labels$GroupLabel[
