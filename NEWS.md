@@ -9,6 +9,12 @@
 - `build_testdata_bundle()` skips metric workflows whose spec needs an input
   that no mapping produces, such as gsm.kri's ActionLog-based `srs0002`, so
   bundles can be built with packages that include them (#134).
+- `build_testdata_bundle()` now publishes `reportingActionLog`
+  (`reportingActionLog.rds` and `.csv`), a synthetic ActionLog built from the
+  bundle's own site-level KRI results: one frozen
+  `simulate_action_log_reviews()` extraction per snapshot, with lifecycle dates
+  kept from the first extraction that saw each signal or action. Because it's
+  built from the same `reportingResults`, it always matches them (#134).
 - The pkgdown site has a new Test Data Explorer (Examples menu). It's a standalone page for browsing the objects gsm.core serves (`lSource` tables, `analytics*`, `reporting*`) from any published `data-*` test data bundle, with sort, search and a schema summary. The `explorer-data` workflow keeps it current by rebuilding the `explorer-data` branch from the releases (#155).
 - New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Both raw-data generation paths now add upstream study disposition fields on

@@ -16,7 +16,8 @@ A data frame.
 }
 \description{
 \code{GroupID} is read as character wherever present, so IDs such as \code{"001"}
-keep leading zeros; \code{SnapshotDate} is converted to \code{Date}. Other columns
-keep \code{\link[utils:read.csv]{utils::read.csv()}} types.
+keep leading zeros; \code{SnapshotDate} is converted to \code{Date}. Tables listed in
+\code{.bundle_col_types} get those column types. Other columns keep
+\code{\link[utils:read.csv]{utils::read.csv()}} types.
 }
 \keyword{internal}
