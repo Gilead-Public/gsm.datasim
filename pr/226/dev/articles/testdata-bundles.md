@@ -235,9 +235,11 @@ If the metric needs mapped data that doesn’t exist yet, add it first, as
 described in [Adding or changing a
 domain](#adding-or-changing-a-domain).
 
-Metrics with an input that no mapping produces are skipped, with a
-message. For example, gsm.kri’s `srs0002` needs a `Reporting_ActionLog`
-during the pipeline run, so the bundle doesn’t run it.
+Metrics that need a non-mapped input the pipeline doesn’t produce are
+skipped, with a message. For example, gsm.kri’s `srs0002` needs a
+`Reporting_ActionLog` during the pipeline run, so the bundle doesn’t run
+it. A missing `Mapped_*` input is not skipped: the build fails, so gaps
+in the simulation are caught.
 
 ### Adding a dataset
 
@@ -443,7 +445,7 @@ Explorer](https://gilead-public.github.io/gsm.datasim/dev/testdata-explorer/inde
 | Problem | What to do |
 |----|----|
 | gsm.core warns that no published bundle matches your packages | The warning names the package that ruled out every bundle. Update it (or the other gsm packages) to a released or `dev` version, or pin a bundle with [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html). |
-| A gsm.core test data object is `NULL`, with a warning that it’s unavailable | The selected bundle predates the object. Update your gsm packages or pin a newer bundle with [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html). For a local build, update gsm.datasim and run [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html). |
+| A gsm.core test data object is `NULL`, with a warning that it’s unavailable | The warning’s “Caused by” message gives the reason. If no bundle could be loaded, see the row above. If the selected bundle’s `snapshot.json` doesn’t list the object, the bundle predates it: update your gsm packages or pin a newer bundle with [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html). For a local build, update gsm.datasim and run [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html). |
 | [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md) stops with “No RemoteSha” | One of your gsm packages is a local install. Pass `allow_local = TRUE`, or set up [`use_gsm_datasim()`](https://gilead-public.github.io/gsm.datasim/dev/reference/use_gsm_datasim.md). |
 | The example data doesn’t reflect your latest local changes | Run [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html). |
 | The build fails after you add a domain to the config | The gsm.mapping workflow for it probably isn’t merged or installed yet. |

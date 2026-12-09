@@ -332,10 +332,11 @@ tables.</p>
 <p>If the metric needs mapped data that doesn’t exist yet, add it first,
 as described in <a href="#adding-or-changing-a-domain">Adding or
 changing a domain</a>.</p>
-<p>Metrics with an input that no mapping produces are skipped, with a
-message. For example, gsm.kri’s <code>srs0002</code> needs a
-<code>Reporting_ActionLog</code> during the pipeline run, so the bundle
-doesn’t run it.</p>
+<p>Metrics that need a non-mapped input the pipeline doesn’t produce are
+skipped, with a message. For example, gsm.kri’s <code>srs0002</code>
+needs a <code>Reporting_ActionLog</code> during the pipeline run, so the
+bundle doesn’t run it. A missing <code>Mapped_*</code> input is not
+skipped: the build fails, so gaps in the simulation are caught.</p>
 </div>
 <div class="section level3">
 <h3 id="adding-a-dataset">Adding a dataset<a class="anchor" aria-label="anchor" href="#adding-a-dataset"></a>
@@ -600,9 +601,12 @@ or pin a bundle with <code><a href="https://gilead-public.github.io/gsm.core/ref
 <tr class="even">
 <td>A gsm.core test data object is <code>NULL</code>, with a warning
 that it’s unavailable</td>
-<td>The selected bundle predates the object. Update your gsm packages or
-pin a newer bundle with <code><a href="https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html" class="external-link">gsm.core::use_testdata_tag()</a></code>. For a
-local build, update gsm.datasim and run
+<td>The warning’s “Caused by” message gives the reason. If no bundle
+could be loaded, see the row above. If the selected bundle’s
+<code>snapshot.json</code> doesn’t list the object, the bundle predates
+it: update your gsm packages or pin a newer bundle with
+<code><a href="https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html" class="external-link">gsm.core::use_testdata_tag()</a></code>. For a local build, update
+gsm.datasim and run
 <code><a href="https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html" class="external-link">gsm.core::rebuild_local_testdata()</a></code>.</td>
 </tr>
 <tr class="odd">
