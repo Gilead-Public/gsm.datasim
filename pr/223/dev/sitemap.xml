@@ -16,7 +16,6 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/news/index.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/add_dataset_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/allocate_site_risk.html</loc></url>
-<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_ie_screen_failures.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_ipns_derivations.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_ptd_derivations.html</loc></url>
@@ -107,7 +106,6 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/remove_dataset_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/run_longitudinal_analytics.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/run_longitudinal_reporting.html</loc></url>
-<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/screen_failure_reason.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/set_outlier_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/set_temporal_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log.html</loc></url>
