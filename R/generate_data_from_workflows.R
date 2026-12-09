@@ -33,8 +33,10 @@
 #'   *final* row counts (e.g. `list(Raw_AE = 300, Raw_LB = 500)`). In
 #'   multi-snapshot mode these are the targets for the *last* snapshot; earlier
 #'   snapshots ramp up via `count_gen()`. Domains not listed here receive a
-#'   default based on heuristic multipliers of `n_participants`. Exception:
-#'   `Raw_VS` is generated per subject-visit, so its value is a *subject*
+#'   default based on heuristic multipliers of `n_participants`. When
+#'   `Raw_SUBJ` is present, default `Raw_Death` counts follow each snapshot's
+#'   subject count and `death_rate`. `Raw_VS` is generated per subject-visit,
+#'   so its value is a *subject*
 #'   count (capped at the enrolled roster); each selected subject contributes
 #'   one row per scheduled visit.
 #' @param desired_domains Optional character vector of domain names to generate.
@@ -185,8 +187,10 @@ generate_data_from_workflows <- function(
   domain_counts = NULL,
   desired_domains = NULL,
   column_overrides = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
+  .validate_death_rate(death_rate)
   # -- Validate inputs -------------------------------------------------------
   workflow_names <- names(lWorkflows)
   if (
@@ -241,8 +245,14 @@ generate_data_from_workflows <- function(
     domain_names = names(combined_specs),
     n_participants = n_participants,
     n_sites = n_sites,
-    user_counts = domain_counts
+    user_counts = domain_counts,
+    death_rate = death_rate
   )
+  default_death_count <- all(c("Raw_SUBJ", "Raw_Death") %in% names(domain_max_n)) &&
+    !("Raw_Death" %in% names(domain_counts))
+  if (default_death_count) {
+    domain_max_n$Raw_Death <- .death_count(domain_max_n$Raw_SUBJ, death_rate)
+  }
 
   # -- Single-snapshot shortcut -----------------------------------------------
   if (snapshot_count <= 1L) {
@@ -278,7 +288,9 @@ generate_data_from_workflows <- function(
   domain_count_vectors <- stats::setNames(
     lapply(names(domain_max_n), function(d) {
       max_n <- domain_max_n[[d]]
-      if (max_n <= 1L) {
+      if (d == "Raw_Death" && default_death_count) {
+        NULL
+      } else if (max_n <= 1L) {
         rep(max_n, snapshot_count)
       } else {
         count_gen(max_n, snapshot_count)
@@ -286,6 +298,11 @@ generate_data_from_workflows <- function(
     }),
     names(domain_max_n)
   )
+  if (default_death_count) {
+    domain_count_vectors$Raw_Death <- .death_count(
+      domain_count_vectors$Raw_SUBJ, death_rate
+    )
+  }
 
   snapshots <- list()
   previous_data <- list()
@@ -574,7 +591,8 @@ generate_data_from_workflows <- function(
   domain_names,
   n_participants,
   n_sites,
-  user_counts = NULL
+  user_counts = NULL,
+  death_rate = NULL
 ) {
   # Heuristic: map domain name patterns to multipliers of n_participants
   multipliers <- list(
@@ -593,7 +611,7 @@ generate_data_from_workflows <- function(
     Raw_DATAENT = function(np, ns) np,
     Raw_QUERY = function(np, ns) np,
     Raw_Consents = function(np, ns) ceiling(np / 75),
-    Raw_Death = function(np, ns) ceiling(np / 85),
+    Raw_Death = function(np, ns) .death_count(np, death_rate),
     Raw_AntiCancer = function(np, ns) ceiling(np / 10),
     Raw_Randomization = function(np, ns) np,
     Raw_OverallResponse = function(np, ns) np,

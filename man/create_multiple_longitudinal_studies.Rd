@@ -21,7 +21,8 @@ create_multiple_longitudinal_studies(
   parallel = FALSE,
   export_studies = FALSE,
   export_dir = ".",
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 }
 \arguments{
@@ -84,6 +85,10 @@ Requires parallel processing setup if TRUE.}
 \item{export_dir}{Directory to export studies to if export_studies = TRUE}
 
 \item{verbose}{Whether to print progress/output messages (default FALSE)}
+
+\item{death_rate}{Expected share of participants with a \code{Raw_Death}
+record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
+historical death volume; raise it to populate death-based breakdowns.}
 }
 \value{
 Named list of LongitudinalStudy objects, with names corresponding to study_names

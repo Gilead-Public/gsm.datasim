@@ -59,7 +59,11 @@ fake_pipeline <- function(raw, workflows, snapshot_date) {
       "Analysis_cou0007",
       "Analysis_qtl0001"
     ),
-    Score = c(1.5, 0.5, 2, 3, 4)
+    Score = c(1.5, 0.5, 2, 3, 4),
+    StudyID = "AA-AA-000-0000",
+    # Site 1's kri0001 flag clears after the first snapshot, so the ActionLog
+    # has a reviewed-now-green finding.
+    Flag = c(2, if (snapshot_date == as.Date("2025-02-01")) 1 else 0, 1, 0, 0)
   )
   bounds <- data.frame(
     MetricID = c("Analysis_kri0001", "Analysis_cou0007", "Analysis_qtl0001"),
@@ -90,14 +94,25 @@ fake_pipeline <- function(raw, workflows, snapshot_date) {
     reporting = list(
       Reporting_Results = results,
       Reporting_Groups = data.frame(
-        GroupLevel = c("Site", "Study", "Country"),
-        GroupID = c("S1", "AA", "US"),
-        Param = "status"
+        GroupLevel = c("Site", "Study", "Country", rep("Site", 4)),
+        GroupID = c("S1", "AA", "US", "1", "1", "2", "2"),
+        Param = c(
+          "status",
+          "status",
+          "status",
+          "InvestigatorLastName",
+          "Country",
+          "InvestigatorLastName",
+          "Country"
+        ),
+        Value = c("Active", "Active", "Active", "Doe", "US", "Lee", "Japan")
       ),
       Reporting_Bounds = bounds,
       Reporting_Metrics = data.frame(
         MetricID = unique(results$MetricID),
-        GroupLevel = c("Site", "Site", "Country", "Study")
+        GroupLevel = c("Site", "Site", "Country", "Study"),
+        Metric = c("Adverse Event Rate", "Lab Abnormality", "Cou 7", "Qtl 1"),
+        Abbreviation = c("AE", "LB", "C7", "Q1")
       )
     )
   )

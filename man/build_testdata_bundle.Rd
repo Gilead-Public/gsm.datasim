@@ -40,7 +40,7 @@ describing the build.
 The pipeline is:
 \enumerate{
 \item Simulate raw data with \code{\link[=create_longitudinal_study]{create_longitudinal_study()}} using the config's
-seed and parameters.
+seed and parameters, for config \code{domains} plus \code{raw_domains}.
 \item Set \code{Raw_SITE$site_status} to \code{"Active"} on every snapshot.
 \item Map each snapshot with \code{gsm.mapping::Ingest()} and the \code{gsm.mapping}
 mapping workflows (config \code{domains} plus \code{extra_mappings}).
@@ -49,10 +49,12 @@ example reports show them), and the \code{gsm.qtl} metrics.
 \item Run the \code{gsm.reporting} workflows, then stamp \code{SnapshotDate} from
 \code{snapshot_dates} onto \code{Reporting_Results} and \code{Reporting_Bounds}.
 \item Combine reporting tables across snapshots and split them by group level.
+\item Simulate \code{reportingActionLog} from the site-level reporting tables: one
+frozen \code{\link[=simulate_action_log_reviews]{simulate_action_log_reviews()}} extraction per snapshot date.
 \item Write CSVs of the \code{kri0001} and \code{cou0001} analytics (\code{Analysis_Input} and
-\code{Analysis_Summary}) from the final snapshot and of the 12 \verb{reporting*}
-tables.
-\item Write RDS files of \code{lSource} (the final raw snapshot) and of 14 tables
+\code{Analysis_Summary}) from the final snapshot, of the 12 \verb{reporting*}
+tables, and of \code{reportingActionLog}.
+\item Write RDS files of \code{lSource} (the final raw snapshot) and of 15 tables
 read back from those CSVs.
 }
 
@@ -74,9 +76,11 @@ calls \code{build_testdata_bundle(output_dir, overwrite = TRUE, allow_local = TR
   snapshot.json
   analytics\{Input,Summary\}\{,_country\}.csv
   reporting\{Results,Groups,Bounds,Metrics\}\{,_country,_study\}.csv
+  reportingActionLog.csv
   lSource.rds
   analytics\{Input,Summary\}.rds
   reporting\{Results,Groups,Bounds,Metrics\}\{,_country,_study\}.rds
+  reportingActionLog.rds
 }\if{html}{\out{</div>}}
 }
 

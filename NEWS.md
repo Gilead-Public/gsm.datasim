@@ -1,11 +1,30 @@
 # gsm.datasim (development version)
 
 - New `Raw_BURDEN` domain simulates the DQS active-protocol count per site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI, with about 8% of sites left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#203).
+- New ActionLog simulators generate reproducible synthetic ActionLog data in
+  grail's source-neutral schema for testing action-aware workflows and reports
+  such as the Site Risk Score: `simulate_action_log()`,
+  `simulate_action_log_reviews()`, `simulate_action_log_domains()`,
+  `simulate_action_log_lookback_scenarios()`,
+  `simulate_risk_signal_work_items()`, and `project_action_log_domains()`. The
+  test data bundle now includes `reportingActionLog`, an ActionLog for the
+  bundle's flagged site KRI results across every snapshot, so it always matches
+  `reportingResults` (#134).
+- The pkgdown site has a new Test Data Explorer (Examples menu). It's a standalone page for browsing the objects gsm.core serves (`lSource` tables, `analytics*`, `reporting*`) from any published `data-*` test data bundle, with sort, search and a schema summary. The `explorer-data` workflow keeps it current by rebuilding the `explorer-data` branch from the releases (#155).
 - New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Both raw-data generation paths now add upstream study disposition fields on
   every snapshot, including unenrolled participants. The simulation follows the
   draft gsm.roadmap#61 date-precedence examples without defining metric
   denominators.
+- New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
+- Simulated `Raw_ENROLL` data now carries the screen-failure reason `sfreas` on screen-failure rows. As in raw+, `sfreas` is blank for Inclusion/Exclusion failures; those participants get a violated criterion in `Raw_IE` instead, and gsm.mapping derives the I/E reason. The codelist is provisional until the raw+ codelist is confirmed (#215).
+- Simulated data now covers every category of the COD tracker distributions (Gilead-BioStats/gsm.roadmap#617), all without extra RNG draws:
+  - `Raw_Death` dates are aligned with enrollment, so both premature-death windows (1-30 and 31-90 days) occur. Every enrolled participant whose `Raw_STUDCOMP` reason is "Death" gets a death record.
+  - `Raw_STUDCOMP` adds a "Physician Decision" reason, giving the "Study Discontinuation: Other" disposition.
+  - `Raw_Consents` adds consent withdrawals that match `Raw_STUDCOMP`, giving the "Withdrawal by Participant" disposition. Every "Withdrew Consent" participant gets one, so no simulated disposition is "Blank".
+  - `Raw_PD` adds a "Stratification error" category.
+- New `death_rate` argument to `create_study_config()`, `create_longitudinal_study()`, `generate_data_from_workflows()` and related study builders sets the share of participants with a death record. The default (1/85) leaves output unchanged (#617).
+- The test data bundle config accepts `raw_domains`, which are simulated but not mapped. The bundle now simulates `Raw_Consents` this way, so `lSource` carries it (#617).
 
 # gsm.datasim v2.2.0
 
