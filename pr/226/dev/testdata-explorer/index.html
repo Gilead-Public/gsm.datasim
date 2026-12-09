@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gsm Test Data Explorer</title>
+  <link rel="stylesheet" href="explorer.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="../index.html">&larr; gsm.datasim</a>
+    <h1>Test Data Explorer</h1>
+    <label title="Only releases built from gsm.datasim's main branch">
+      <input type="checkbox" id="production"> production only
+    </label>
+    <label>Release
+      <select id="release"></select>
+    </label>
+    <label>Object
+      <select id="object"></select>
+    </label>
+    <label>Group Level
+      <select id="level"></select>
+    </label>
+    <label>Dataset
+      <select id="dataset"></select>
+    </label>
+  </header>
+  <div id="status" role="status"></div>
+  <main>
+    <section id="view"></section>
+  </main>
+  <script src="explorer.js"></script>
+</body>
+</html>
