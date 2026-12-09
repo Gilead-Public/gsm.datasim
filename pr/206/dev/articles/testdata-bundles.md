@@ -286,6 +286,10 @@ results <- read_testdata_object("bundle", "reportingResults")
 [`?build_testdata_bundle`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)
 documents `snapshot.json` in full.
 
+To browse the objects in any published bundle (`lSource` tables,
+`analytics*`, `reporting*`), use the [Test Data
+Explorer](https://gilead-public.github.io/gsm.datasim/dev/testdata-explorer/index.md).
+
 ## Troubleshooting
 
 | Problem | What to do |
