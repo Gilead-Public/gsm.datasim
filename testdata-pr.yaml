@@ -33,7 +33,9 @@ jobs:
     if: needs.check.outputs.needed == 'true'
     uses: gilead-public/gsm.datasim/.github/workflows/build-pr-bundle.yaml@actions
     with:
-      # gsm.datasim branch or SHA that builds the bundle.
+      # gsm.datasim branch or SHA that builds the bundle, for PRs into both
+      # dev and main. Its Remotes set the input packages; this repo's package
+      # (and its own Remotes) then override them.
       datasim-ref: dev
     secrets:
       CM_BOT_APP_ID: ${{ secrets.CM_BOT_APP_ID }}
