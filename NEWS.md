@@ -1,5 +1,6 @@
 # gsm.datasim (development version)
 
+- New `Raw_BURDEN` domain simulates the DQS active-protocol count per site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI, with about 8% of sites left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#203).
 - New ActionLog simulators generate reproducible synthetic ActionLog data in
   grail's source-neutral schema for testing action-aware workflows and reports
   such as the Site Risk Score: `simulate_action_log()`,

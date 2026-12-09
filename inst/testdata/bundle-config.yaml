@@ -31,6 +31,7 @@ domains:
   - IE
   - EXCLUSION
   - VS
+  - BURDEN
 extra_mappings:
   - IPNS
 # Simulated into the raw data (and lSource) but not mapped. Consents feeds the
