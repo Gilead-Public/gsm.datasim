@@ -18,7 +18,8 @@
 \description{
 Sort a table so reruns never produce row-order-only diffs. Reporting
 Metrics/Results/Bounds/Groups use curated keys (natural \code{MetricID} rank with
-\code{srs} last, \code{SnapshotDate} descending, curated Study \code{Param} order); anything
-else is sorted on every column.
+\code{srs} last, \code{SnapshotDate} descending, curated Study \code{Param} order); the
+ActionLog is sorted by extraction, snapshot, group, metric, signal, and
+action, then every column; anything else is sorted on every column.
 }
 \keyword{internal}

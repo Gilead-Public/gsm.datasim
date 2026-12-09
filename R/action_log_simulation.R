@@ -1018,3 +1018,71 @@ simulate_action_log_lookback_scenarios <- function(
     simulated
   )
 }
+#' Freeze ActionLog lifecycle dates across extractions
+#'
+#' When an ActionLog is stacked from one [simulate_action_log_reviews()]
+#' extraction per snapshot, each extraction stamps its own creation and
+#' resolution dates. This keeps the first-observed `CreatedDate` per risk
+#' signal and `ResolvedDate`, `ActionCreatedDate`, and `ActionResolvedDate` per
+#' action (or per signal when it has no action), then recomputes
+#' `RiskSignalAge` from those dates.
+#'
+#' @param action_log A stacked ActionLog data frame.
+#' @returns `action_log` with frozen lifecycle dates.
+#' @keywords internal
+.freeze_action_log_lifecycle <- function(action_log) {
+  extraction_order <- order(action_log$ExtractionDate, method = "radix")
+  fields <- c(
+    "CreatedDate",
+    "ResolvedDate",
+    "ActionCreatedDate",
+    "ActionResolvedDate"
+  )
+  for (field in fields) {
+    identifiers <- switch(
+      field,
+      CreatedDate = action_log$RiskSignalID,
+      ResolvedDate = ifelse(
+        is.na(action_log$ActionID),
+        action_log$RiskSignalID,
+        action_log$ActionID
+      ),
+      action_log$ActionID
+    )
+    keys <- paste(action_log$StudyID, identifiers, sep = "\r")
+    present <- !is.na(identifiers) & !is.na(action_log[[field]])
+    observed <- extraction_order[present[extraction_order]]
+    first <- observed[!duplicated(keys[observed])]
+    action_log[[field]][present] <- action_log[[field]][first][
+      match(keys[present], keys[first])
+    ]
+  }
+  end_date <- action_log$ExtractionDate
+  resolved <- action_log$State %in% c("No Action", "Closed Action")
+  end_date[resolved] <- action_log$ResolvedDate[resolved]
+  action_log$RiskSignalAge <- as.numeric(end_date - action_log$SnapshotDate) + 1
+  action_log
+}
+
+#' Use one action ID scheme across stacked extractions
+#'
+#' The simulator reuses the work item ID as `ActionID` when no signal in an
+#' extraction has more than one action, and uses `ACT-<signal>-<index>`
+#' otherwise. Stacked extractions can mix the schemes, so the same action
+#' changes identity. This rewrites single-action IDs (and their URLs) to
+#' `ACT-<signal>-1`, so [.freeze_action_log_lifecycle()] can match them.
+#'
+#' @param action_log A stacked ActionLog data frame.
+#' @returns `action_log` with consistent `ActionID` and `ActionURL` values.
+#' @keywords internal
+.stabilize_action_ids <- function(action_log) {
+  single <- !is.na(action_log$ActionID) &
+    action_log$ActionID == action_log$RiskSignalID
+  action_log$ActionID[single] <- paste0(
+    "ACT-", action_log$RiskSignalID[single], "-1"
+  )
+  action_log$ActionURL[single] <- paste0(
+    "https://example.invalid/actions/", action_log$ActionID[single]
+  )
+  action_log
+}

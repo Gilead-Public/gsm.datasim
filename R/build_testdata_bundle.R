@@ -15,10 +15,12 @@
 #' 5. Run the `gsm.reporting` workflows, then stamp `SnapshotDate` from
 #'    `snapshot_dates` onto `Reporting_Results` and `Reporting_Bounds`.
 #' 6. Combine reporting tables across snapshots and split them by group level.
-#' 7. Write CSVs of the `kri0001` and `cou0001` analytics (`Analysis_Input` and
-#'    `Analysis_Summary`) from the final snapshot and of the 12 `reporting*`
-#'    tables.
-#' 8. Write RDS files of `lSource` (the final raw snapshot) and of 14 tables
+#' 7. Simulate `reportingActionLog` from the site-level reporting tables: one
+#'    frozen [simulate_action_log_reviews()] extraction per snapshot date.
+#' 8. Write CSVs of the `kri0001` and `cou0001` analytics (`Analysis_Input` and
+#'    `Analysis_Summary`) from the final snapshot, of the 12 `reporting*`
+#'    tables, and of `reportingActionLog`.
+#' 9. Write RDS files of `lSource` (the final raw snapshot) and of 15 tables
 #'    read back from those CSVs.
 #'
 #' Rows are sorted on explicit keys so identical inputs always produce
@@ -37,9 +39,11 @@
 #'   snapshot.json
 #'   analytics{Input,Summary}{,_country}.csv
 #'   reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.csv
+#'   reportingActionLog.csv
 #'   lSource.rds
 #'   analytics{Input,Summary}.rds
 #'   reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds
+#'   reportingActionLog.rds
 #' ```
 #'
 #' @section Snapshot:
@@ -134,10 +138,17 @@ build_testdata_bundle <- function(
     analyticsInput_country = analyzed$Analysis_cou0001$Analysis_Input
   )
   combined <- .combine_reporting(lapply(pipeline, `[[`, "reporting"))
+  reporting <- .split_reporting(combined)
   .write_csvs(
     c(
       lapply(analytics, .sort_reporting, name = "analytics"),
-      .split_reporting(combined)
+      reporting,
+      list(
+        reportingActionLog = .sort_reporting(
+          .bundle_action_log(reporting),
+          "reportingActionLog"
+        )
+      )
     ),
     output_dir
   )
@@ -665,6 +676,109 @@ read_testdata_object <- function(path, name) {
   x
 }
 
+#' Simulate the bundle's ActionLog
+#'
+#' Builds `reportingActionLog` from the build's own site-level KRI results, so
+#' it always describes the reporting data it ships with. Each snapshot date is
+#' a frozen extraction: [simulate_action_log_reviews()] sees only results up to
+#' that date. Extractions are stacked, their action IDs made consistent with
+#' [.stabilize_action_ids()], and their lifecycle dates frozen with
+#' [.freeze_action_log_lifecycle()]. Metric labels come from `reportingMetrics`;
+#' site labels (`InvestigatorLastName`) and countries from `reportingGroups`.
+#'
+#' RNG kinds are pinned (the simulator seeds itself with [set.seed()]) and the
+#' caller's RNG state is restored.
+#'
+#' @param reporting Output of [.split_reporting()]; uses `reportingResults`,
+#'   `reportingMetrics`, and `reportingGroups`.
+#' @returns An ActionLog data frame (zero rows when nothing is flagged).
+#' @keywords internal
+.bundle_action_log <- function(reporting) {
+  rlang::check_installed("withr", reason = "to simulate the bundle ActionLog.")
+  results <- reporting$reportingResults
+  metrics <- reporting$reportingMetrics
+  groups <- reporting$reportingGroups
+
+  eligible <- results[
+    results$GroupLevel == "Site" & startsWith(results$MetricID, "Analysis_kri"),
+    c("StudyID", "SnapshotDate", "GroupLevel", "GroupID", "MetricID", "Flag"),
+    drop = FALSE
+  ]
+  eligible$SnapshotDate <- as.Date(eligible$SnapshotDate)
+  eligible$GroupID <- as.character(eligible$GroupID)
+  eligible <- eligible[
+    order(
+      eligible$SnapshotDate,
+      eligible$GroupID,
+      eligible$MetricID,
+      method = "radix"
+    ),
+    ,
+    drop = FALSE
+  ]
+  rownames(eligible) <- NULL
+
+  metric <- match(eligible$MetricID, metrics$MetricID)
+  eligible$MetricLabel <- as.character(.bundle_col(metrics, "Metric")[metric])
+  eligible$MetricAbbreviation <- as.character(
+    .bundle_col(metrics, "Abbreviation")[metric]
+  )
+  site_param <- function(param) {
+    rows <- groups[
+      groups$GroupLevel == "Site" & groups$Param == param,
+      ,
+      drop = FALSE
+    ]
+    as.character(.bundle_col(rows, "Value")[
+      match(eligible$GroupID, as.character(rows$GroupID))
+    ])
+  }
+  eligible$GroupLabel <- site_param("InvestigatorLastName")
+  eligible$Country <- site_param("Country")
+
+  extraction_dates <- sort(unique(eligible$SnapshotDate))
+  if (!length(extraction_dates)) {
+    return(.empty_action_log_data(.action_log_types))
+  }
+  # The simulator calls set.seed(); pin the kinds it draws with and restore
+  # the caller's RNG state afterwards. The seed itself is overridden.
+  withr::local_seed(
+    134,
+    .rng_kind = "Mersenne-Twister",
+    .rng_normal_kind = "Inversion",
+    .rng_sample_kind = "Rejection"
+  )
+  extractions <- lapply(extraction_dates, function(extraction_date) {
+    simulate_action_log_reviews(
+      df_results = eligible[eligible$SnapshotDate <= extraction_date, ,
+        drop = FALSE
+      ],
+      extraction_date = extraction_date,
+      work_item_id_start = 900001L
+    )
+  })
+  action_log <- .freeze_action_log_lifecycle(
+    .stabilize_action_ids(do.call(rbind, extractions))
+  )
+
+  labels <- unique(eligible[c("GroupID", "GroupLabel")])
+  action_log$GroupLabel <- labels$GroupLabel[
+    match(action_log$GroupID, labels$GroupID)
+  ]
+  rownames(action_log) <- NULL
+  action_log
+}
+
+#' Get a column, or `NA`s when it's absent
+#'
+#' @param x A data frame.
+#' @param name Column name.
+#' @returns `x[[name]]`, or `NA` repeated `nrow(x)` times.
+#' @keywords internal
+.bundle_col <- function(x, name) {
+  if (name %in% names(x)) x[[name]] else rep(NA, nrow(x))
+}
+
 # ---- sorting ---------------
 
 .study_param_order <- c(
@@ -714,8 +828,9 @@ read_testdata_object <- function(path, name) {
 #'
 #' Sort a table so reruns never produce row-order-only diffs. Reporting
 #' Metrics/Results/Bounds/Groups use curated keys (natural `MetricID` rank with
-#' `srs` last, `SnapshotDate` descending, curated Study `Param` order); anything
-#' else is sorted on every column.
+#' `srs` last, `SnapshotDate` descending, curated Study `Param` order); the
+#' ActionLog is sorted by extraction, snapshot, group, metric, signal, and
+#' action, then every column; anything else is sorted on every column.
 #'
 #' @param x A data frame.
 #' @param name Table name, e.g. `"reportingResults_country"` or
@@ -754,6 +869,26 @@ read_testdata_object <- function(path, name) {
       x$Param,
       method = "radix"
     ),
+    actionlog = do.call(
+      order,
+      c(
+        unname(as.list(x[intersect(
+          c(
+            "ExtractionDate",
+            "StudyID",
+            "SnapshotDate",
+            "GroupLevel",
+            "GroupID",
+            "MetricID",
+            "RiskSignalID",
+            "ActionID"
+          ),
+          names(x)
+        )])),
+        unname(as.list(x)),
+        method = "radix"
+      )
+    ),
     if (ncol(x) > 0) {
       do.call(order, c(unname(as.list(x)), method = "radix"))
     } else {
@@ -782,7 +917,14 @@ read_testdata_object <- function(path, name) {
       3
     ),
     rep(c("", "_country", "_study"), each = 4)
-  )
+  ),
+  "reportingActionLog"
+)
+
+# Column types for tables the default CSV reader would mangle (e.g. IDs read
+# as integers, dates as character). Unlisted columns keep read.csv() types.
+.bundle_col_types <- list(
+  reportingActionLog = .action_log_types
 )
 
 #' Write tables as CSV
@@ -829,8 +971,9 @@ read_testdata_object <- function(path, name) {
 #' Read a bundle CSV back with standard column types
 #'
 #' `GroupID` is read as character wherever present, so IDs such as `"001"`
-#' keep leading zeros; `SnapshotDate` is converted to `Date`. Other columns
-#' keep [utils::read.csv()] types.
+#' keep leading zeros; `SnapshotDate` is converted to `Date`. Tables listed in
+#' `.bundle_col_types` get those column types. Other columns keep
+#' [utils::read.csv()] types.
 #'
 #' @param name Table name, e.g. `"reportingResults_country"`.
 #' @param dir Directory containing `<name>.csv`.
@@ -846,17 +989,45 @@ read_testdata_object <- function(path, name) {
     encoding = "UTF-8",
     fileEncoding = "UTF-8"
   ))
-  col_classes <- if ("GroupID" %in% header) c(GroupID = "character") else NA
+  types <- .bundle_col_types[[name]]
+  types <- types[intersect(names(types), header)]
+  col_classes <- c(
+    GroupID = "character",
+    stats::setNames(rep("character", length(types)), names(types))
+  )
+  col_classes <- col_classes[!duplicated(names(col_classes))]
+  col_classes <- col_classes[intersect(names(col_classes), header)]
   x <- utils::read.csv(
     path,
-    colClasses = col_classes,
+    colClasses = if (length(col_classes)) col_classes else NA,
     encoding = "UTF-8",
     fileEncoding = "UTF-8"
   )
+  for (col in names(types)) {
+    x[[col]] <- .as_bundle_type(x[[col]], types[[col]])
+  }
   if ("SnapshotDate" %in% names(x)) {
     x$SnapshotDate <- as.Date(x$SnapshotDate)
   }
   x
+}
+
+#' Coerce a column read as character to a bundle column type
+#'
+#' @param x A character vector.
+#' @param type One of `"character"`, `"Date"`, `"logical"`, `"numeric"`, or
+#'   `"integer"`.
+#' @returns `x` as `type`.
+#' @keywords internal
+.as_bundle_type <- function(x, type) {
+  switch(
+    type,
+    Date = as.Date(x, format = "%Y-%m-%d"),
+    logical = as.logical(x),
+    numeric = as.numeric(x),
+    integer = as.integer(x),
+    as.character(x)
+  )
 }
 
 # ---- snapshot ---------------------------------------------------------------

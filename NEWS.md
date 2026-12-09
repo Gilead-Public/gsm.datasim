@@ -1,14 +1,14 @@
 # gsm.datasim (development version)
 
-- Added deterministic ActionLog simulators and source-neutral `AllRiskSignals`
-  and `Actions` domains for workflow and report testing (#134).
-- Added `simulate_action_log_reviews()` to generate reproducible review
-  scenarios for action-aware Site Risk Score examples (#134).
-- Aligned simulated ActionLog records with grail's source-neutral reporting
-  schema (#134).
-- `build_testdata_bundle()` skips metric workflows whose spec needs an input
-  that no mapping produces, such as gsm.kri's ActionLog-based `srs0002`, so
-  bundles can be built with packages that include them (#134).
+- New ActionLog simulators generate reproducible synthetic ActionLog data in
+  grail's source-neutral schema for testing action-aware workflows and reports
+  such as the Site Risk Score: `simulate_action_log()`,
+  `simulate_action_log_reviews()`, `simulate_action_log_domains()`,
+  `simulate_action_log_lookback_scenarios()`,
+  `simulate_risk_signal_work_items()`, and `project_action_log_domains()`. The
+  test data bundle now includes `reportingActionLog`, an ActionLog for the
+  bundle's flagged site KRI results across every snapshot, so it always matches
+  `reportingResults` (#134).
 - The pkgdown site has a new Test Data Explorer (Examples menu). It's a standalone page for browsing the objects gsm.core serves (`lSource` tables, `analytics*`, `reporting*`) from any published `data-*` test data bundle, with sort, search and a schema summary. The `explorer-data` workflow keeps it current by rebuilding the `explorer-data` branch from the releases (#155).
 - New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Both raw-data generation paths now add upstream study disposition fields on
