@@ -183,7 +183,6 @@ All of these are in `R/build_testdata_bundle.R`:
 
 1. Generate the object inside `build_testdata_bundle()`, using only objects from the same build.
    `.bundle_action_log()` builds `reportingActionLog` from that build's site-level `reportingResults`, `reportingMetrics` and `reportingGroups`, so the ActionLog always matches the reporting data it ships with.
-   Don't ship a fixture generated separately or from a pinned release: it drifts from the data users actually get.
 2. If the generator is random, pin the seed and RNG kinds, and restore the caller's RNG state.
    `.bundle_action_log()` wraps the simulation in `withr::local_seed(134, .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion", .rng_sample_kind = "Rejection")`.
    Otherwise the same package versions can produce different data, and publishing fails.
@@ -222,9 +221,6 @@ Check that the release's `snapshot.json` lists the object under `objects`.
 The release has `snapshot.json`, one `.rds` per object, and `data-<fp12>.zip` (the whole bundle folder, CSVs included) with its `.sha256`.
 `reportingActionLog` was first published in `data-93c32c4a8ce3`.
 
-gsm.core's PR checks build their bundle with gsm.datasim `dev` (`.github/workflows/testdata-pr.yaml`).
-So once the gsm.datasim change is merged, gsm.core PRs see the new object, even before a published release matches their package versions.
-
 #### 3. Serve and document it in gsm.core
 
 [Gilead-Public/gsm.core#183](https://github.com/Gilead-Public/gsm.core/pull/183) is the worked example.
@@ -241,10 +237,10 @@ So once the gsm.datasim change is merged, gsm.core PRs see the new object, even 
    - ``@source `<name>.rds` from a `data-*` release of <https://github.com/Gilead-Public/gsm.datasim/releases>.``
    - `@name`, `@docType data`, `@usage` and `@keywords datasets`, followed by `NULL`
 
-   Don't give row counts: they change between releases.
+   Don't give row counts; they can change between releases.
 3. Add it to the datasets list in `_pkgdown.yml`.
 4. Wrap tests that read test data in `skip_if_no_testdata()` (`tests/testthat/helper-testdata.R`).
-   It calls `testdata_is_available()` on every object, so once the new object is in `.testdata_objects`, all data tests skip when the selected release lacks it.
+   It calls `testdata_is_available()` on every object, so, once the new object is in `.testdata_objects`, all data tests skip when the selected release lacks it.
    Also add a test with a fake release that lacks the object: the other objects still load, and the new binding returns `NULL` with a `gsm_testdata_unavailable` warning.
    See "a release without reportingActionLog still serves other objects" in `tests/testthat/test-testdata.R`.
 5. Add a NEWS entry for users.
@@ -257,8 +253,8 @@ Don't hard-code row counts in tests, because they change between releases.
 #### Older bundles
 
 Bundles published before the object was added don't have it.
-If gsm.core selects one, for example because your installed packages predate the object, the binding returns `NULL` with a warning instead of an error.
-A local build from `gsm.core::rebuild_local_testdata()` also lacks it if your installed gsm.datasim is older; update gsm.datasim and rebuild.
+If gsm.core selects one, for example because your installed packages predate the object, the binding returns `NULL` with a warning.
+A local build from `gsm.core::rebuild_local_testdata()` also lacks it if your installed gsm.datasim is older; update gsm.datasim and rerun `gsm.core::rebuild_local_testdata()`.
 To test against a specific release, set `GSM_TESTDATA_TAG=data-…` or call `gsm.core::use_testdata_tag()`.
 
 ## What's in a bundle
