@@ -61,7 +61,7 @@ All of these are in `R/build_testdata_bundle.R` unless noted.
 
 In `tests/testthat/test-build_testdata_bundle.R`:
 
-- Add the object's `.csv` and `.rds` files to the expected file lists in "build_testdata_bundle() writes the expected CSV and RDS files".
+- Add the object's `.csv` and `.rds` files to the expected file lists in "build_testdata_bundle() writes the expected CSV and RDS files", and bump the RDS and CSV counts (`expect_length(rds, ...)`, `expect_length(csv, ...)`) in "snapshot.json follows the refresh snapshot format".
 - Add a test for the object.
   `build_fake_bundle()` (in `tests/testthat/helper-testdata_bundle.R`) builds a small bundle with the slow pipeline stages replaced by fakes.
   If the new object needs inputs the fakes don't have, extend the fakes in that helper.
@@ -142,7 +142,7 @@ To test against a specific release, set `GSM_TESTDATA_TAG=data-<fp12>` or call `
 - [ ] gsm.datasim: name in `.bundle_data_names`
 - [ ] gsm.datasim: column types in `.bundle_col_types` (if needed)
 - [ ] gsm.datasim: roxygen `Layout`, "What's in a bundle" article section, NEWS
-- [ ] gsm.datasim: expected file lists, object test, and generator tests
+- [ ] gsm.datasim: expected file lists and file counts, object test, and generator tests
 - [ ] Merged to `dev`; the new `data-<fp12>` release lists the object in `snapshot.json`
 - [ ] gsm.core: name in `.testdata_objects`; `devtools::document()` run
 - [ ] gsm.core: documented in `R/data-specs.R`; listed in `_pkgdown.yml`
