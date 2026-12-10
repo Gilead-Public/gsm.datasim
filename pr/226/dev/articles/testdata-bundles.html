@@ -385,7 +385,9 @@ are handled for every table. The ActionLog’s types are
 <code><a href="../reference/build_testdata_bundle.html">build_testdata_bundle()</a></code>’s roxygen, the file list in <a href="#whats-in-a-bundle">What’s in a bundle</a>, and NEWS.</li>
 </ol>
 <p>Test the object in
-<code>tests/testthat/test-build_testdata_bundle.R</code>.
+<code>tests/testthat/test-build_testdata_bundle.R</code>. Add its
+<code>.csv</code> and <code>.rds</code> files to the expected file lists
+in “build_testdata_bundle() writes the expected CSV and RDS files”.
 <code>build_fake_bundle()</code> builds a small bundle with the slow
 pipeline stages replaced by fakes; if the new object needs inputs the
 fakes don’t have, extend them in
