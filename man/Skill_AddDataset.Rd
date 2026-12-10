@@ -2,7 +2,7 @@
 % Please edit documentation in R/Skills.R
 \name{Skill_AddDataset}
 \alias{Skill_AddDataset}
-\title{Use an AI skill to add a dataset to the test data bundles}
+\title{Use an AI skill to add data to the test data bundles}
 \usage{
 Skill_AddDataset(
   strTargetDir = ".agent/skills",
@@ -27,10 +27,15 @@ The path to the created skill file (invisibly).
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 
-Install an AI skill into a package repository to guide adding a new dataset
-to the gsm test data bundles. The skill walks through building the object in
-gsm.datasim, publishing it in a test data bundle, serving and documenting it
-in gsm.core, and using it in downstream packages.
+Install an AI skill into a package repository to guide adding data to the
+gsm test data bundles. The skill covers three changes:
+\itemize{
+\item A new raw domain: a gsm.mapping workflow, then a gsm.datasim generator,
+domain registry entry, and bundle config entry.
+\item A new KRI: a gsm.kri (or gsm.qtl) workflow, which the next bundle runs.
+\item A new object: built in gsm.datasim, published in a test data bundle,
+served and documented in gsm.core, and used in downstream packages.
+}
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

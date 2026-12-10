@@ -1,12 +1,16 @@
-#' Use an AI skill to add a dataset to the test data bundles
+#' Use an AI skill to add data to the test data bundles
 #'
 #' @description
 #' `r lifecycle::badge("experimental")`
 #'
-#' Install an AI skill into a package repository to guide adding a new dataset
-#' to the gsm test data bundles. The skill walks through building the object in
-#' gsm.datasim, publishing it in a test data bundle, serving and documenting it
-#' in gsm.core, and using it in downstream packages.
+#' Install an AI skill into a package repository to guide adding data to the
+#' gsm test data bundles. The skill covers three changes:
+#'
+#' * A new raw domain: a gsm.mapping workflow, then a gsm.datasim generator,
+#'   domain registry entry, and bundle config entry.
+#' * A new KRI: a gsm.kri (or gsm.qtl) workflow, which the next bundle runs.
+#' * A new object: built in gsm.datasim, published in a test data bundle,
+#'   served and documented in gsm.core, and used in downstream packages.
 #'
 #' @param strTargetDir (`length-1 character`) Path to the directory, relative
 #'   to the package root, where the skill should be added. The skill is
