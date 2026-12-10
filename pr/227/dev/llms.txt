@@ -456,8 +456,8 @@ examples and tests.
 Install AI agent skills for working with gsm test data.
 
 - [`Skill_AddDataset()`](https://gilead-public.github.io/gsm.datasim/dev/reference/Skill_AddDataset.md)
-  **\[experimental\]** : Use an AI skill to add a dataset to the test
-  data bundles
+  **\[experimental\]** : Use an AI skill to add data to the test data
+  bundles
 
 # Articles
 
