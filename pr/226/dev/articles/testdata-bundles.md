@@ -293,10 +293,12 @@ All of these are in `R/build_testdata_bundle.R`:
 
 Test the object in `tests/testthat/test-build_testdata_bundle.R`. Add
 its `.csv` and `.rds` files to the expected file lists in
-“build_testdata_bundle() writes the expected CSV and RDS files”.
-`build_fake_bundle()` builds a small bundle with the slow pipeline
-stages replaced by fakes; if the new object needs inputs the fakes don’t
-have, extend them in `tests/testthat/helper-testdata_bundle.R`.
+“build_testdata_bundle() writes the expected CSV and RDS files”, and
+bump the RDS and CSV counts in “snapshot.json follows the refresh
+snapshot format”. `build_fake_bundle()` builds a small bundle with the
+slow pipeline stages replaced by fakes; if the new object needs inputs
+the fakes don’t have, extend them in
+`tests/testthat/helper-testdata_bundle.R`.
 
 ``` r
 
