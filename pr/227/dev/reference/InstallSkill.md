@@ -20,7 +20,7 @@ InstallSkill(
 
   (`length-1 character`) The name of the skill. Converted to lowercase,
   with whitespace replaced by hyphens, to find the skill in
-  `inst/skills`.
+  gsm.datasim's `skills`.
 
 - strTargetDir:
 
