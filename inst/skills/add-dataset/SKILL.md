@@ -61,7 +61,7 @@ All of these are in `R/build_testdata_bundle.R` unless noted.
 
 In `tests/testthat/test-build_testdata_bundle.R`:
 
-- Add the object's `.csv` and `.rds` to the expected file lists in the test that checks which files the bundle writes.
+- Add the object's `.csv` and `.rds` files to the expected file lists in "build_testdata_bundle() writes the expected CSV and RDS files".
 - Add a test for the object.
   `build_fake_bundle()` (in `tests/testthat/helper-testdata_bundle.R`) builds a small bundle with the slow pipeline stages replaced by fakes.
   If the new object needs inputs the fakes don't have, extend the fakes in that helper.
