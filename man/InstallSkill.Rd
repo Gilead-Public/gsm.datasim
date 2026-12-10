@@ -15,7 +15,7 @@ InstallSkill(
 \arguments{
 \item{strSkillName}{(\verb{length-1 character}) The name of the skill. Converted
 to lowercase, with whitespace replaced by hyphens, to find the skill in
-\code{inst/skills}.}
+gsm.datasim's \code{skills}.}
 
 \item{strTargetDir}{(\verb{length-1 character}) Path to the directory, relative
 to the package root, where the skill should be added. The skill is

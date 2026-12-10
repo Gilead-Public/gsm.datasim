@@ -37,7 +37,7 @@ Skill_AddDataset <- function(
 #'
 #' @param strSkillName (`length-1 character`) The name of the skill. Converted
 #'   to lowercase, with whitespace replaced by hyphens, to find the skill in
-#'   `inst/skills`.
+#'   gsm.datasim's `skills`.
 #' @param envCall (`environment`) The environment to use for error reporting.
 #' @inheritParams Skill_AddDataset
 #' @returns The path to the created skill file (invisibly).
