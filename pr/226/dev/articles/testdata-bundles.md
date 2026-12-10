@@ -258,9 +258,7 @@ All of these are in `R/build_testdata_bundle.R`:
     [`.bundle_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-bundle_action_log.md)
     builds `reportingActionLog` from that build’s site-level
     `reportingResults`, `reportingMetrics` and `reportingGroups`, so the
-    ActionLog always matches the reporting data it ships with. Don’t
-    ship a fixture generated separately or from a pinned release: it
-    drifts from the data users actually get.
+    ActionLog always matches the reporting data it ships with.
 2.  If the generator is random, pin the seed and RNG kinds, and restore
     the caller’s RNG state.
     [`.bundle_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-bundle_action_log.md)
@@ -324,11 +322,6 @@ release has `snapshot.json`, one `.rds` per object, and
 `.sha256`. `reportingActionLog` was first published in
 `data-93c32c4a8ce3`.
 
-gsm.core’s PR checks build their bundle with gsm.datasim `dev`
-(`.github/workflows/testdata-pr.yaml`). So once the gsm.datasim change
-is merged, gsm.core PRs see the new object, even before a published
-release matches their package versions.
-
 #### 3. Serve and document it in gsm.core
 
 [Gilead-Public/gsm.core#183](https://github.com/Gilead-Public/gsm.core/pull/183)
@@ -350,12 +343,12 @@ is the worked example.
     - `@name`, `@docType data`, `@usage` and `@keywords datasets`,
       followed by `NULL`
 
-    Don’t give row counts: they change between releases.
+    Don’t give row counts; they can change between releases.
 3.  Add it to the datasets list in `_pkgdown.yml`.
 4.  Wrap tests that read test data in `skip_if_no_testdata()`
     (`tests/testthat/helper-testdata.R`). It calls
-    `testdata_is_available()` on every object, so once the new object is
-    in `.testdata_objects`, all data tests skip when the selected
+    `testdata_is_available()` on every object, so, once the new object
+    is in `.testdata_objects`, all data tests skip when the selected
     release lacks it. Also add a test with a fake release that lacks the
     object: the other objects still load, and the new binding returns
     `NULL` with a `gsm_testdata_unavailable` warning. See “a release
@@ -375,12 +368,13 @@ releases.
 
 Bundles published before the object was added don’t have it. If gsm.core
 selects one, for example because your installed packages predate the
-object, the binding returns `NULL` with a warning instead of an error. A
-local build from
+object, the binding returns `NULL` with a warning. A local build from
 [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html)
 also lacks it if your installed gsm.datasim is older; update gsm.datasim
-and rebuild. To test against a specific release, set
-`GSM_TESTDATA_TAG=data-…` or call
+and rerun
+[`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html).
+To test against a specific release, set `GSM_TESTDATA_TAG=data-…` or
+call
 [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html).
 
 ## What’s in a bundle
