@@ -40,6 +40,7 @@ batch generation of study data with shared or per-study configuration."><meta na
     <li><a class="dropdown-item" href="../examples/example_domain_registry.html">Domain Registry</a></li>
     <li><a class="dropdown-item" href="../examples/example_multiple_studies.html">Generating Multiple Studies</a></li>
     <li><a class="dropdown-item" href="../examples/example_workflow_driven.html">Workflow-Driven Data Generation</a></li>
+    <li><a class="dropdown-item" href="../testdata-explorer/index.html">Test Data Explorer</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -82,7 +83,8 @@ batch generation of study data with shared or per-study configuration.</p>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  export_studies <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  export_dir <span class="op">=</span> <span class="st">"."</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  death_rate <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">85</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -180,6 +182,12 @@ Requires parallel processing setup if TRUE.</p></dd>
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Whether to print progress/output messages (default FALSE)</p></dd>
+
+
+<dt id="arg-death-rate">death_rate<a class="anchor" aria-label="anchor" href="#arg-death-rate"></a></dt>
+<dd><p>Expected share of participants with a <code>Raw_Death</code>
+record, a single number between 0 and 1. The default, <code>1 / 85</code>, keeps the
+historical death volume; raise it to populate death-based breakdowns.</p></dd>
 
 </dl></div>
     <div class="section level2">

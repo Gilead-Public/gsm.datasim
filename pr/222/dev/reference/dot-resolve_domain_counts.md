@@ -10,6 +10,7 @@ and falls back to `n_participants` for unknown domains.
   domain_names,
   n_participants,
   n_sites,
-  user_counts = NULL
+  user_counts = NULL,
+  death_rate = NULL
 )
 ```

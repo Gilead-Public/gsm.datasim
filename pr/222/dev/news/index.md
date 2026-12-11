@@ -10,6 +10,32 @@
   disposition fields on every snapshot, with a 30-day safety follow-up
   window and without RNG draws
   ([\#212](https://github.com/Gilead-Public/gsm.datasim/issues/212)).
+- New `Raw_BURDEN` domain simulates the DQS active-protocol count per
+  site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI,
+  with about 8% of sites left without a row. It is in the test data
+  bundle and leaves the other simulated domains unchanged
+  ([\#203](https://github.com/Gilead-Public/gsm.datasim/issues/203)).
+- New ActionLog simulators generate reproducible synthetic ActionLog
+  data in grail’s source-neutral schema for testing action-aware
+  workflows and reports such as the Site Risk Score:
+  [`simulate_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log.md),
+  [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_reviews.md),
+  [`simulate_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_domains.md),
+  [`simulate_action_log_lookback_scenarios()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_action_log_lookback_scenarios.md),
+  [`simulate_risk_signal_work_items()`](https://gilead-public.github.io/gsm.datasim/dev/reference/simulate_risk_signal_work_items.md),
+  and
+  [`project_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/project_action_log_domains.md).
+  The test data bundle now includes `reportingActionLog`, an ActionLog
+  for the bundle’s flagged site KRI results across every snapshot, so it
+  always matches `reportingResults`
+  ([\#134](https://github.com/Gilead-Public/gsm.datasim/issues/134)).
+- The pkgdown site has a new Test Data Explorer (Examples menu). It’s a
+  standalone page for browsing the objects gsm.core serves (`lSource`
+  tables, `analytics*`, `reporting*`) from any published `data-*` test
+  data bundle, with sort, search and a schema summary. The
+  `explorer-data` workflow keeps it current by rebuilding the
+  `explorer-data` branch from the releases
+  ([\#155](https://github.com/Gilead-Public/gsm.datasim/issues/155)).
 - New
   [`apply_premature_death_derivations()`](https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.md)
   simulates the four premature death fields from the Premature Death
@@ -23,6 +49,37 @@
   fields on every snapshot, including unenrolled participants. The
   simulation follows the draft gsm.roadmap#61 date-precedence examples
   without defining metric denominators.
+- Simulated `Raw_ENROLL` data now carries the screen-failure reason
+  `sfreas` on screen-failure rows. As in raw+, `sfreas` is blank for
+  Inclusion/Exclusion failures; those participants get a violated
+  criterion in `Raw_IE` instead, and gsm.mapping derives the I/E reason.
+  The codelist is provisional until the raw+ codelist is confirmed
+  ([\#215](https://github.com/Gilead-Public/gsm.datasim/issues/215)).
+- Simulated data now covers every category of the COD tracker
+  distributions (Gilead-BioStats/gsm.roadmap#617), all without extra RNG
+  draws:
+  - `Raw_Death` dates are aligned with enrollment, so both
+    premature-death windows (1-30 and 31-90 days) occur. Every enrolled
+    participant whose `Raw_STUDCOMP` reason is “Death” gets a death
+    record.
+  - `Raw_STUDCOMP` adds a “Physician Decision” reason, giving the “Study
+    Discontinuation: Other” disposition.
+  - `Raw_Consents` adds consent withdrawals that match `Raw_STUDCOMP`,
+    giving the “Withdrawal by Participant” disposition. Every “Withdrew
+    Consent” participant gets one, so no simulated disposition is
+    “Blank”.
+  - `Raw_PD` adds a “Stratification error” category.
+- New `death_rate` argument to
+  [`create_study_config()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_study_config.md),
+  [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md),
+  [`generate_data_from_workflows()`](https://gilead-public.github.io/gsm.datasim/dev/reference/generate_data_from_workflows.md)
+  and related study builders sets the share of participants with a death
+  record. The default (1/85) leaves output unchanged
+  ([\#617](https://github.com/Gilead-Public/gsm.datasim/issues/617)).
+- The test data bundle config accepts `raw_domains`, which are simulated
+  but not mapped. The bundle now simulates `Raw_Consents` this way, so
+  `lSource` carries it
+  ([\#617](https://github.com/Gilead-Public/gsm.datasim/issues/617)).
 
 ## gsm.datasim v2.2.0
 
