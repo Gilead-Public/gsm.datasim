@@ -14,6 +14,10 @@
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/examples/example_workflow_driven.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/index.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/news/index.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/GetPkgRoot.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/InstallSkill.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/IsSameText.html</loc></url>
+<url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/Skill_AddDataset.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/add_dataset_config.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/allocate_site_risk.html</loc></url>
 <url><loc>https://gilead-public.github.io/gsm.datasim/dev/reference/apply_ie_screen_failures.html</loc></url>

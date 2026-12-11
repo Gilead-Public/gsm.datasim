@@ -2,6 +2,14 @@
 
 ## gsm.datasim (development version)
 
+- New
+  [`Skill_AddDataset()`](https://gilead-public.github.io/gsm.datasim/dev/reference/Skill_AddDataset.md)
+  installs an AI agent skill (`add-dataset`) into a package repository.
+  The skill walks through adding data to the test data bundles: a new
+  raw domain (gsm.mapping, then gsm.datasim), a new KRI (gsm.kri or
+  gsm.qtl only), or a new object (built and published in gsm.datasim,
+  then served and documented in gsm.core)
+  ([\#181](https://github.com/Gilead-Public/gsm.datasim/issues/181)).
 - New `Raw_BURDEN` domain simulates the DQS active-protocol count per
   site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI,
   with about 8% of sites left without a row. It is in the test data

@@ -135,3 +135,11 @@ examples and tests.
 - [`project_action_log_domains()`](https://gilead-public.github.io/gsm.datasim/dev/reference/project_action_log_domains.md)
   : Project synthetic ADO work items into source-neutral Action Log
   domains
+
+## AI skills
+
+Install AI agent skills for working with gsm test data.
+
+- [`Skill_AddDataset()`](https://gilead-public.github.io/gsm.datasim/dev/reference/Skill_AddDataset.md)
+  **\[experimental\]** : Use an AI skill to add data to the test data
+  bundles

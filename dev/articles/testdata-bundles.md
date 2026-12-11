@@ -235,6 +235,152 @@ If the metric needs mapped data that doesn’t exist yet, add it first, as
 described in [Adding or changing a
 domain](#adding-or-changing-a-domain).
 
+Metrics that need a non-mapped input the pipeline doesn’t produce are
+skipped, with a message. For example, gsm.kri’s `srs0002` needs a
+`Reporting_ActionLog` during the pipeline run, so the bundle doesn’t run
+it. A missing `Mapped_*` input is not skipped: the build fails, so gaps
+in the simulation are caught.
+
+### Adding a dataset
+
+A new dataset is a new object that gsm.core serves alongside `lSource`
+and the `analytics*` and `reporting*` tables. It needs work in
+gsm.datasim and then gsm.core. The steps below use `reportingActionLog`
+as the example.
+
+#### 1. Build it in gsm.datasim
+
+All of these are in `R/build_testdata_bundle.R`:
+
+1.  Generate the object inside
+    [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md),
+    using only objects from the same build.
+    [`.bundle_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-bundle_action_log.md)
+    builds `reportingActionLog` from that build’s site-level
+    `reportingResults`, `reportingMetrics` and `reportingGroups`, so the
+    ActionLog always matches the reporting data it ships with.
+2.  If the generator is random, pin the seed and RNG kinds, and restore
+    the caller’s RNG state.
+    [`.bundle_action_log()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-bundle_action_log.md)
+    wraps the simulation in
+    `withr::local_seed(134, .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion", .rng_sample_kind = "Rejection")`.
+    Otherwise the same package versions can produce different data, and
+    publishing fails.
+3.  Add the object to the tables passed to
+    [`.write_csvs()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-write_csvs.md),
+    sorted with
+    [`.sort_reporting()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-sort_reporting.md).
+    Give it its own sort keys in
+    [`.sort_reporting()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-sort_reporting.md),
+    as the ActionLog has, so rows come out in a meaningful and
+    repeatable order. Tables without keys are sorted on every column.
+4.  Add its name to `.bundle_data_names`. The build then reads the CSV
+    back, writes `<name>.rds`, and lists it in `snapshot.json` `objects`
+    and the fingerprint.
+5.  If it has columns that
+    [`read.csv()`](https://rdrr.io/r/utils/read.table.html) would
+    misread, such as dates, logicals, or character IDs that look like
+    numbers, add their types to `.bundle_col_types`. Otherwise
+    [`.read_bundle_csv()`](https://gilead-public.github.io/gsm.datasim/dev/reference/dot-read_bundle_csv.md)
+    guesses them, and the RDS gets the wrong types; `RiskSignalID`, for
+    example, would become an integer. `GroupID` (character) and
+    `SnapshotDate` (Date) are handled for every table. The ActionLog’s
+    types are `.action_log_types` in `R/action_log_simulation.R`.
+6.  Update the `Layout` section and pipeline steps in
+    [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md)’s
+    roxygen, the file list in [What’s in a bundle](#whats-in-a-bundle),
+    and NEWS.
+
+Test the object in `tests/testthat/test-build_testdata_bundle.R`. Add
+its `.csv` and `.rds` files to the expected file lists in
+“build_testdata_bundle() writes the expected CSV and RDS files”, and
+bump the RDS and CSV counts in “snapshot.json follows the refresh
+snapshot format”. `build_fake_bundle()` builds a small bundle with the
+slow pipeline stages replaced by fakes; if the new object needs inputs
+the fakes don’t have, extend them in
+`tests/testthat/helper-testdata_bundle.R`.
+
+``` r
+
+test_that("build_testdata_bundle() builds reportingNEWOBJECT", {
+  out <- build_fake_bundle()
+  x <- read_testdata_object(out, "reportingNEWOBJECT")
+  expect_gt(nrow(x), 0)
+  # The RDS matches the CSV read back with the bundle's column types.
+  expect_identical(read_testdata_object(out, "reportingNEWOBJECT.csv"), x)
+})
+```
+
+Also test the generator directly: that it ignores the caller’s RNG
+state, and what it returns when its inputs are empty. The
+`reportingActionLog` tests in that file cover both.
+
+#### 2. Publish it
+
+Merging the gsm.datasim change to `dev` runs `testdata-build.yaml`. A
+new object changes the fingerprint, so this publishes a new
+`data-<fp12>` release and records it on the `data-index` branch. Check
+that the release’s `snapshot.json` lists the object under `objects`. The
+release has `snapshot.json`, one `.rds` per object, and
+`data-<fp12>.zip` (the whole bundle folder, CSVs included) with its
+`.sha256`. `reportingActionLog` was first published in
+`data-93c32c4a8ce3`.
+
+#### 3. Serve and document it in gsm.core
+
+[Gilead-Public/gsm.core#183](https://github.com/Gilead-Public/gsm.core/pull/183)
+is the worked example.
+
+1.  Add the name to `.testdata_objects` in `R/testdata.R`, then run
+    `devtools::document()`. `@evalNamespace fresh_exports(...)` exports
+    a `keep_fresh()` binding for it. gsm.core has no `data/`,
+    `data-raw/` or `LazyData`; don’t add them.
+2.  Document it in `R/data-specs.R`, following the other test data
+    objects:
+    - a lifecycle badge (`experimental` for a new object)
+    - the standard “Downloaded on first use…” paragraph
+    - `@format A data frame.`
+    - `@section Columns:`, starting “Columns may vary between test data
+      releases. Typical columns:”
+    - `@inheritSection lSource Release selection`
+    - `` @source `<name>.rds` from a `data-*` release of <https://github.com/Gilead-Public/gsm.datasim/releases>. ``
+    - `@name`, `@docType data`, `@usage` and `@keywords datasets`,
+      followed by `NULL`
+
+    Don’t give row counts; they can change between releases.
+3.  Add it to the datasets list in `_pkgdown.yml`.
+4.  Wrap tests that read test data in `skip_if_no_testdata()`
+    (`tests/testthat/helper-testdata.R`). It calls
+    `testdata_is_available()` on every object, so, once the new object
+    is in `.testdata_objects`, all data tests skip when the selected
+    release lacks it. Also add a test with a fake release that lacks the
+    object: the other objects still load, and the new binding returns
+    `NULL` with a `gsm_testdata_unavailable` warning. See “a release
+    without reportingActionLog still serves other objects” in
+    `tests/testthat/test-testdata.R`.
+5.  Add a NEWS entry for users.
+
+#### 4. Use it downstream
+
+Other packages read the object as `gsm.core::<name>`; gsm.kri reads
+`gsm.core::reportingActionLog`, for example
+([Gilead-Public/gsm.kri#281](https://github.com/Gilead-Public/gsm.kri/pull/281)).
+Don’t hard-code row counts in tests, because they change between
+releases.
+
+#### Older bundles
+
+Bundles published before the object was added don’t have it. If gsm.core
+selects one, for example because your installed packages predate the
+object, the binding returns `NULL` with a warning. A local build from
+[`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html)
+also lacks it if your installed gsm.datasim is older; update gsm.datasim
+and rerun
+[`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html).
+To test against a specific release, set `GSM_TESTDATA_TAG=data-…` or
+call
+[`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html).
+
 ## What’s in a bundle
 
 A bundle is a folder:
@@ -245,6 +391,7 @@ A bundle is a folder:
       analytics{Input,Summary}.rds / .csv
       analytics{Input,Summary}_country.csv
       reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds / .csv
+      reportingActionLog.rds / .csv
 
 | Object | Contents |
 |----|----|
@@ -253,6 +400,7 @@ A bundle is a folder:
 | `analyticsInput_country`, `analyticsSummary_country` | The same for `cou0001`. CSV only. |
 | `reportingResults`, `reportingGroups`, `reportingBounds`, `reportingMetrics` | Site-level reporting tables. Results and Bounds include every snapshot. Groups and Metrics come from the last snapshot only. |
 | `*_country`, `*_study` | The same reporting tables at country (`cou*`) and study (`qtl*`) level. Each Groups table also has the Study rows. |
+| `reportingActionLog` | A simulated ActionLog for the flagged site KRI results in `reportingResults`, with one extraction per snapshot. |
 
 The RDS files are what gsm.core loads. The CSVs hold the same tables,
 for reading outside R.
@@ -295,6 +443,7 @@ Explorer](https://gilead-public.github.io/gsm.datasim/dev/testdata-explorer/inde
 | Problem | What to do |
 |----|----|
 | gsm.core warns that no published bundle matches your packages | The warning names the package that ruled out every bundle. Update it (or the other gsm packages) to a released or `dev` version, or pin a bundle with [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html). |
+| A gsm.core test data object is `NULL`, with a warning that it’s unavailable | The warning’s “Caused by” message gives the reason. If no bundle could be loaded, see the row above. If the selected bundle’s `snapshot.json` doesn’t list the object, the bundle predates it: update your gsm packages or pin a newer bundle with [`gsm.core::use_testdata_tag()`](https://gilead-public.github.io/gsm.core/reference/use_testdata_snapshot.html). For a local build, update gsm.datasim and run [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html). |
 | [`build_testdata_bundle()`](https://gilead-public.github.io/gsm.datasim/dev/reference/build_testdata_bundle.md) stops with “No RemoteSha” | One of your gsm packages is a local install. Pass `allow_local = TRUE`, or set up [`use_gsm_datasim()`](https://gilead-public.github.io/gsm.datasim/dev/reference/use_gsm_datasim.md). |
 | The example data doesn’t reflect your latest local changes | Run [`gsm.core::rebuild_local_testdata()`](https://gilead-public.github.io/gsm.core/reference/rebuild_local_testdata.html). |
 | The build fails after you add a domain to the config | The gsm.mapping workflow for it probably isn’t merged or installed yet. |
