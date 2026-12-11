@@ -1,0 +1,118 @@
+{
+  "refresh_snapshot": 2,
+  "key": "sha256:1dd45f2b766cc4cdee1a255c4636f3a8a282a2f5e74f1f85aaf35e556b547100",
+  "created": "2026-12-08T21:38:25Z",
+  "objects": {
+    "lSource": {
+      "file": "lSource.rds",
+      "digest": "b375d3e54f93e2fb7d7f8a987733b7f2775ec55ab859d73125b3670edec6315b"
+    },
+    "analyticsInput": {
+      "file": "analyticsInput.rds",
+      "digest": "058d8e3d7ca55e951db9c5d920fc634394150030697eb6a869b43b303de8fe32"
+    },
+    "analyticsSummary": {
+      "file": "analyticsSummary.rds",
+      "digest": "da3f1b2332112511b04d939371605f9fd5412b43f4fbebb956ec2e68a89af9ec"
+    },
+    "reportingResults": {
+      "file": "reportingResults.rds",
+      "digest": "19cc17b13ef0d5fb3a6f7d6fd991516ddb3bf78a41579192e7c1d4888e2e7a66"
+    },
+    "reportingGroups": {
+      "file": "reportingGroups.rds",
+      "digest": "c5373cc40302bb5decc3d7ab8cf8a15cfa453e947b31d62db166161a7be68768"
+    },
+    "reportingBounds": {
+      "file": "reportingBounds.rds",
+      "digest": "dd422ceb3a5d2432cb1c62c3869c7ddf390e855a6e68011fec175e842cb63933"
+    },
+    "reportingMetrics": {
+      "file": "reportingMetrics.rds",
+      "digest": "2627ee5bdc462a6cb02213cb6b6f8c9ec2b2fe5f643a57e06e33cb0bf30f9945"
+    },
+    "reportingResults_country": {
+      "file": "reportingResults_country.rds",
+      "digest": "8322bb15e6a9467263474728f2a657153287837e82c8338c29127a750cb4b7a4"
+    },
+    "reportingGroups_country": {
+      "file": "reportingGroups_country.rds",
+      "digest": "df47c951bc5dc4b88c03856109843520285e80bd2976a9ea586e96be95b4fe40"
+    },
+    "reportingBounds_country": {
+      "file": "reportingBounds_country.rds",
+      "digest": "c2931214100a32a010aea2ea9640bf0c595aa2ba19ec80f5e4888a25ff49f4b5"
+    },
+    "reportingMetrics_country": {
+      "file": "reportingMetrics_country.rds",
+      "digest": "ce28168f50fc560949a54f15587425143761cb980b3a09b0c8dd908040782c2c"
+    },
+    "reportingResults_study": {
+      "file": "reportingResults_study.rds",
+      "digest": "01f2f6f2267f507985cb4bb46e2c97dca0888defa2b5aa922d62a0eeb43a755a"
+    },
+    "reportingGroups_study": {
+      "file": "reportingGroups_study.rds",
+      "digest": "4aa3193553ba730843e8753d70598bb4c5383269730070b06a8cdc651b28916c"
+    },
+    "reportingBounds_study": {
+      "file": "reportingBounds_study.rds",
+      "digest": "54f0bb4ba0dc93939776d8afe18b02e1fd89d51f362cde155d993144882abc56"
+    },
+    "reportingMetrics_study": {
+      "file": "reportingMetrics_study.rds",
+      "digest": "936d7c95828fbae66b899916a19893517f0ba03f29f2597f65a0f42ff54d0228"
+    }
+  },
+  "packages": {
+    "gsm.datasim": {
+      "version": "2.2.0.9000",
+      "remote_sha": "d707d84a391a465e92367f9dcb768c45c29d6883"
+    },
+    "gsm.core": {
+      "version": "1.4.0",
+      "remote_sha": "4e393a29cfbda047901e373c7031f520f8deddbc"
+    },
+    "gsm.mapping": {
+      "version": "1.3.0",
+      "remote_sha": "085a7e94e3ac58e951343c1070e68bb163c32a92"
+    },
+    "gsm.kri": {
+      "version": "1.9.0",
+      "remote_sha": "e461a2909d3c126c1ad180f738eacb25b38f1c96"
+    },
+    "gsm.qtl": {
+      "version": "1.4.0",
+      "remote_sha": "10d61781495e7b15231860b2f7879c6e00b792d0"
+    },
+    "gsm.reporting": {
+      "version": "1.1.9",
+      "remote_sha": "ba5cd2233660ce6a137804281ecdd85ce0375a69"
+    },
+    "workr": {
+      "version": "1.1.1",
+      "remote_sha": "f8346be02ed3e10971d96441ac82e13a49c0cd4f"
+    }
+  },
+  "metadata": {
+    "fingerprint": "1dd45f2b766cc4cdee1a255c4636f3a8a282a2f5e74f1f85aaf35e556b547100",
+    "inputs_hash": "f25a9489c1e69867ab548b3317c89b104aa9f5922dd006b9ee0343fbefbce598",
+    "simulation": {
+      "seed": 1235,
+      "study_id": "AA-AA-000-0000",
+      "participants": 1000,
+      "sites": 150,
+      "snapshots": 3,
+      "interval": "1 month",
+      "snapshot_dates": ["2025-02-01", "2025-03-01", "2025-04-01"],
+      "domains": ["AE", "COUNTRY", "DATACHG", "DATAENT", "ENROLL", "LB", "VISIT", "Death", "OverallResponse", "Randomization", "PD", "PK", "QUERY", "STUDY", "STUDCOMP", "SDRGCOMP", "SITE", "SUBJ", "IE", "EXCLUSION", "VS"],
+      "extra_mappings": "IPNS",
+      "raw_domains": "Consents"
+    },
+    "r_version": "4.6.2",
+    "size": {
+      "files": 31,
+      "bytes": 12004003
+    }
+  }
+}
