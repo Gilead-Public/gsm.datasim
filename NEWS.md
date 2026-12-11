@@ -1,5 +1,6 @@
 # gsm.datasim (development version)
 
+- New `Raw_SDRWORKLOAD` domain simulates the Redshift SDR Workload product per site (`study_id`, `site_id`, `pending_sdr_visit_count`, `upcoming_imv_flag`, `next_imv_start_date`, `as_of_date`) for the SDR Workload KRI. Every threshold boundary (15, 16, 20 and 21 pending visits, with and without an upcoming IMV) is present, and about 8% of sites are left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#229, Gilead-BioStats/gsm.roadmap#451).
 - New `Raw_BURDEN` domain simulates the DQS active-protocol count per site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI, with about 8% of sites left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#203).
 - New ActionLog simulators generate reproducible synthetic ActionLog data in
   grail's source-neutral schema for testing action-aware workflows and reports

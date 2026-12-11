@@ -889,6 +889,34 @@ test_that("the bundle's lSource$Raw_AE carries death-linked fatal AEs (#142)", {
   expect_true(any(ae$subjid[fatal] %in% lSource$Raw_Death$subjid))
 })
 
+test_that("the bundle's lSource$Raw_SDRWORKLOAD covers the SDR Workload scenarios (#229)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  skip_if(
+    !nzchar(system.file("workflow", "1_mappings", "SDRWORKLOAD.yaml", package = "gsm.mapping")),
+    "installed gsm.mapping has no SDRWORKLOAD mapping"
+  )
+  local_mocked_bindings(
+    .bundle_workflows = function(config) list(),
+    .run_bundle_pipeline = fake_pipeline
+  )
+  local_fake_package_versions()
+  out <- withr::local_tempdir()
+  cfg <- small_bundle_config()
+  cfg$sites <- 20
+  build_testdata_bundle(out, cfg)
+
+  lSource <- read_testdata_object(out, "lSource")
+  sdr <- lSource$Raw_SDRWORKLOAD
+  expect_contains(names(sdr), c(
+    "study_id", "site_id", "pending_sdr_visit_count", "upcoming_imv_flag",
+    "next_imv_start_date", "as_of_date"
+  ))
+  expect_true(all(sdr$site_id %in% lSource$Raw_SITE$pi_number))
+  expect_true(any(!lSource$Raw_SITE$pi_number %in% sdr$site_id))
+  boundary <- paste(rep(c(15, 16, 20, 21), 2), rep(c("N", "Y"), each = 4))
+  expect_in(boundary, paste(sdr$pending_sdr_visit_count, sdr$upcoming_imv_flag))
+})
 test_that(".runnable_metric_workflows() skips workflows needing non-mapped inputs (#134)", {
   metrics <- list(
     kri0001 = list(meta = list(ID = "kri0001"), spec = list(Mapped_AE = list(), Mapped_SUBJ = list())),
