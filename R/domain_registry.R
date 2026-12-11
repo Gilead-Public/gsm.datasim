@@ -960,6 +960,18 @@ get_domain_registry <- function() {
       generate_fn = function(context) {
         Raw_BURDEN(data = context$data, previous_data = context$previous_data)
       }
+    ),
+    Raw_SDRWORKLOAD = list(
+      dataset = "Raw_SDRWORKLOAD",
+      required_inputs = c("data", "previous_data"),
+      count_fn = function(counts, snapshot_idx) counts$site_count[snapshot_idx],
+      generate_fn = function(context) {
+        Raw_SDRWORKLOAD(
+          data = context$data,
+          previous_data = context$previous_data,
+          as_of_date = context$end_date
+        )
+      }
     )
   )
 }
