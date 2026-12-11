@@ -44,6 +44,7 @@ Suggests:
     gsm.qtl,
     gsm.reporting,
     knitr,
+    pkgload,
     rmarkdown,
     testthat (>= 3.2.0),
     withr

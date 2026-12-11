@@ -109,3 +109,7 @@ reference:
   - simulate_action_log_lookback_scenarios
   - simulate_risk_signal_work_items
   - project_action_log_domains
+- title: AI skills
+  desc: Install AI agent skills for working with gsm test data.
+  contents:
+  - Skill_AddDataset
