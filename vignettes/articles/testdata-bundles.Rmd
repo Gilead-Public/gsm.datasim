@@ -32,7 +32,7 @@ The "Release selection" section of `?gsm.core::lSource` has the full rules.
 To choose the data yourself:
 
 ```r
-gsm.core::use_testdata_tag("data-8cde53949d4d") # a specific published bundle
+gsm.core::use_testdata_tag("data-6379f460cf6c") # a specific published bundle
 gsm.core::use_testdata_snapshot("bundle")       # a bundle folder on disk
 gsm.core::use_testdata_cache_dir("~/gsm-cache") # where downloads are cached
 ```
