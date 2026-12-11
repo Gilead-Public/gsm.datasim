@@ -519,19 +519,28 @@ generate_data_from_workflows <- function(
   }
 
   if (all(c("subjid", "enrollyn") %in% names(data$Raw_SUBJ))) {
-    disposition_columns <- c(
+    derived_columns <- c(
       "drv_last_contact_dt", "drv_withdrawn_dt", "drv_death_dt",
-      "drv_ae_death_dt", "drv_study_disposition", "rbqm_flags"
+      "drv_ae_death_dt", "drv_study_disposition", "rbqm_flags",
+      "drv_time_on_study", "drv_time_on_treatment", "drv_sae_exposure_period"
     )
     overridden_columns <- intersect(
-      disposition_columns, names(column_overrides$Raw_SUBJ)
+      derived_columns, names(column_overrides$Raw_SUBJ)
     )
     overridden_columns <- intersect(overridden_columns, names(data$Raw_SUBJ))
     saved_overrides <- data$Raw_SUBJ[overridden_columns]
-    data$Raw_SUBJ <- apply_disposition_derivations(data, endDate = end_date)
-    for (column in overridden_columns) {
-      data$Raw_SUBJ[[column]] <- saved_overrides[[column]]
+    restore_overrides <- function(subj) {
+      for (column in overridden_columns) {
+        subj[[column]] <- saved_overrides[[column]]
+      }
+      subj
     }
+    data$Raw_SUBJ <- restore_overrides(
+      apply_disposition_derivations(data, endDate = end_date)
+    )
+    data$Raw_SUBJ <- restore_overrides(
+      apply_ae_denominator_derivations(data$Raw_SUBJ, endDate = end_date)
+    )
   }
   data
 }

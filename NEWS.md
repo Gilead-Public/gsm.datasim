@@ -1,5 +1,6 @@
 # gsm.datasim (development version)
 
+- New `apply_ae_denominator_derivations()` simulates the three AE / SAE Rate exposure denominators proposed in Gilead-BioStats/gsm.roadmap#481 on `Raw_SUBJ`: `drv_time_on_study`, `drv_time_on_treatment` and `drv_sae_exposure_period` (integer days). They are derived from the simulated enrollment, first dose, treatment completion and study disposition fields on every snapshot, with a 30-day safety follow-up window and without RNG draws (#212).
 - New `Skill_AddDataset()` installs an AI agent skill (`add-dataset`) into a package repository. The skill walks through adding data to the test data bundles: a new raw domain (gsm.mapping, then gsm.datasim), a new KRI (gsm.kri or gsm.qtl only), or a new object (built and published in gsm.datasim, then served and documented in gsm.core) (#181).
 - New `Raw_BURDEN` domain simulates the DQS active-protocol count per site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI, with about 8% of sites left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#203).
 - New ActionLog simulators generate reproducible synthetic ActionLog data in
@@ -17,7 +18,6 @@
   every snapshot, including unenrolled participants. The simulation follows the
   draft gsm.roadmap#61 date-precedence examples without defining metric
   denominators.
-- New `apply_premature_death_derivations()` simulates the four premature death fields from the Premature Death data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`: `drv_days_lapsed_enrl_death`, `drv_premature_death_status`, `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are derived from the snapshot's `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP` without RNG draws (#213).
 - Simulated `Raw_ENROLL` data now carries the screen-failure reason `sfreas` on screen-failure rows. As in raw+, `sfreas` is blank for Inclusion/Exclusion failures; those participants get a violated criterion in `Raw_IE` instead, and gsm.mapping derives the I/E reason. The codelist is provisional until the raw+ codelist is confirmed (#215).
 - Simulated data now covers every category of the COD tracker distributions (Gilead-BioStats/gsm.roadmap#617), all without extra RNG draws:
   - `Raw_Death` dates are aligned with enrollment, so both premature-death windows (1-30 and 31-90 days) occur. Every enrolled participant whose `Raw_STUDCOMP` reason is "Death" gets a death record.
