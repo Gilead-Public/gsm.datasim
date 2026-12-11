@@ -9,7 +9,7 @@ sdr_snapshot <- function(sites, study = "S") {
 sdr_boundary_grid <- function() {
   expand.grid(
     pending_sdr_visit_count = c(15L, 16L, 20L, 21L),
-    upcoming_imv_flag = c("N", "Y"),
+    upcoming_imv_flag = c("No", "Yes"),
     stringsAsFactors = FALSE
   )
 }
@@ -35,7 +35,7 @@ test_that("Raw_SDRWORKLOAD has one typed row per covered Raw_SITE site (#229)", 
   expect_true(all(res$study_id == "S"))
   expect_type(res$pending_sdr_visit_count, "integer")
   expect_true(all(res$pending_sdr_visit_count >= 0L))
-  expect_true(all(res$upcoming_imv_flag %in% c("Y", "N")))
+  expect_true(all(res$upcoming_imv_flag %in% c("Yes", "No")))
   expect_s3_class(res$next_imv_start_date, "Date")
   expect_equal(unique(res$as_of_date), as_of)
 })
@@ -44,7 +44,7 @@ test_that("Raw_SDRWORKLOAD sets next_imv_start_date only for an upcoming IMV, wi
   set.seed(2)
   as_of <- as.Date("2025-03-01")
   res <- Raw_SDRWORKLOAD(sdr_snapshot(sprintf("0X%03d", 1:60)), list(), as_of_date = as_of)
-  y <- res$upcoming_imv_flag == "Y"
+  y <- res$upcoming_imv_flag == "Yes"
 
   expect_true(any(y))
   expect_true(all(is.na(res$next_imv_start_date[!y])))

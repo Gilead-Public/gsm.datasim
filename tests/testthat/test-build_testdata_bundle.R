@@ -914,7 +914,7 @@ test_that("the bundle's lSource$Raw_SDRWORKLOAD covers the SDR Workload scenario
   ))
   expect_true(all(sdr$site_id %in% lSource$Raw_SITE$pi_number))
   expect_true(any(!lSource$Raw_SITE$pi_number %in% sdr$site_id))
-  boundary <- paste(rep(c(15, 16, 20, 21), 2), rep(c("N", "Y"), each = 4))
+  boundary <- paste(rep(c(15, 16, 20, 21), 2), rep(c("No", "Yes"), each = 4))
   expect_in(boundary, paste(sdr$pending_sdr_visit_count, sdr$upcoming_imv_flag))
 })
 test_that(".runnable_metric_workflows() skips workflows needing non-mapped inputs (#134)", {

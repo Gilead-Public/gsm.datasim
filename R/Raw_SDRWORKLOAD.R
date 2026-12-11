@@ -20,8 +20,8 @@
 #' @param missing_rate Share of new sites without a product row.
 #' @param imv_rate Share of sites with an IMV planned within six weeks.
 #' @returns A data.frame with `study_id`, `site_id`, integer
-#'   `pending_sdr_visit_count`, `upcoming_imv_flag` (`"Y"`/`"N"`),
-#'   `next_imv_start_date` (set only when the flag is `"Y"`) and `as_of_date`.
+#'   `pending_sdr_visit_count`, `upcoming_imv_flag` (`"Yes"`/`"No"`),
+#'   `next_imv_start_date` (set only when the flag is `"Yes"`) and `as_of_date`.
 #' @family internal
 #' @keywords internal
 #' @noRd
@@ -48,7 +48,7 @@ Raw_SDRWORKLOAD <- function(
 
   boundary <- data.frame(
     pending_sdr_visit_count = rep(c(15L, 16L, 20L, 21L), times = 2),
-    upcoming_imv_flag = rep(c("N", "Y"), each = 4),
+    upcoming_imv_flag = rep(c("No", "Yes"), each = 4),
     stringsAsFactors = FALSE
   )
 
@@ -72,7 +72,7 @@ Raw_SDRWORKLOAD <- function(
   drift <- sample(-3:3, n, replace = TRUE)
   fresh <- as.integer(stats::rnbinom(n, size = 1.2, mu = 10))
   count <- ifelse(is.na(prev_count), fresh, pmax(0L, prev_count + drift))
-  flag <- ifelse(stats::runif(n) < imv_rate, "Y", "N")
+  flag <- ifelse(stats::runif(n) < imv_rate, "Yes", "No")
 
   n_boundary <- min(n, nrow(boundary))
   idx <- seq_len(n_boundary)
@@ -81,7 +81,7 @@ Raw_SDRWORKLOAD <- function(
 
   offset <- sample(0:41, n, replace = TRUE)
   next_imv <- as_of_date + offset
-  next_imv[flag == "N"] <- NA
+  next_imv[flag == "No"] <- NA
 
   data.frame(
     study_id = studies[match(covered, sites)],
