@@ -518,6 +518,22 @@ generate_data_from_workflows <- function(
     )
   }
 
+  if (!is.null(data$Raw_AE)) {
+    overridden_columns <- intersect(
+      c("drv_sae_late_flag", "mincreated_dts"),
+      intersect(names(column_overrides$Raw_AE), names(data$Raw_AE))
+    )
+    saved_overrides <- data$Raw_AE[overridden_columns]
+    data$Raw_AE <- apply_sae_late_flags(
+      data$Raw_AE,
+      data$Raw_SUBJ,
+      endDate = end_date
+    )
+    for (column in overridden_columns) {
+      data$Raw_AE[[column]] <- saved_overrides[[column]]
+    }
+  }
+
   if (all(c("subjid", "enrollyn") %in% names(data$Raw_SUBJ))) {
     disposition_columns <- c(
       "drv_last_contact_dt", "drv_withdrawn_dt", "drv_death_dt",

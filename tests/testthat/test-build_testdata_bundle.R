@@ -889,6 +889,49 @@ test_that("the bundle's lSource$Raw_AE carries death-linked fatal AEs (#142)", {
   expect_true(any(ae$subjid[fatal] %in% lSource$Raw_Death$subjid))
 })
 
+test_that("the bundle's lSource$Raw_AE carries an SAE late flag reaching every SAE Timeliness status (#228)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  local_mocked_bindings(
+    .bundle_workflows = function(config) list(),
+    .run_bundle_pipeline = fake_pipeline
+  )
+  local_fake_package_versions()
+  out <- withr::local_tempdir()
+  # The shipped config: the tiny test config has too few sites for every status.
+  build_testdata_bundle(out, read_testdata_config())
+
+  lSource <- read_testdata_object(out, "lSource")
+  ae <- lSource$Raw_AE
+  sae <- ae$aeser %in% "Y"
+  expect_type(ae$drv_sae_late_flag, "character")
+  expect_true(all(is.na(ae$drv_sae_late_flag[!sae])))
+  expect_in(ae$drv_sae_late_flag[sae], c("Y", "N"))
+
+  entry <- as.Date(format(ae$mincreated_dts, "%Y-%m-%d"))
+  expect_identical(
+    ae$drv_sae_late_flag[sae] == "Y",
+    as.integer(entry - ae$aest_dt)[sae] > 1
+  )
+
+  # Statuses in reporting (EDC entry) order, as the KRI reads them.
+  ae$invid <- lSource$Raw_SUBJ$invid[match(ae$subjid, lSource$Raw_SUBJ$subjid)]
+  ae$entry <- entry
+  ae <- ae[sae, ]
+  ae <- ae[order(ae$invid, ae$entry, ae$aest_dt), ]
+  status <- vapply(
+    split(ae$drv_sae_late_flag, ae$invid),
+    sae_timeliness_status_naive,
+    integer(1)
+  )
+  any_late <- tapply(ae$drv_sae_late_flag == "Y", ae$invid, any)[names(status)]
+  expect_true(any(status == 2L)) # Red
+  expect_true(any(status == 1L)) # Yellow
+  expect_true(any(status == 0L & any_late)) # recovered to Green
+  expect_true(any(status == 0L & !any_late)) # only on-time SAEs
+  expect_true(any(!unique(lSource$Raw_SUBJ$invid) %in% names(status))) # no SAEs
+})
+
 test_that(".runnable_metric_workflows() skips workflows needing non-mapped inputs (#134)", {
   metrics <- list(
     kri0001 = list(meta = list(ID = "kri0001"), spec = list(Mapped_AE = list(), Mapped_SUBJ = list())),

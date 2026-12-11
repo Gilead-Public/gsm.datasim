@@ -81,3 +81,26 @@ count_identical_windows_naive <- function(values, groups, window_length = 3) {
   }
   total
 }
+
+# SAE Timeliness status (Gilead-BioStats/gsm.roadmap#451) for one site's
+# late flags in reporting order: 2 Red, 1 Yellow, 0 Green. Written straight
+# from the analytics specification's worked examples, one SAE at a time.
+sae_timeliness_status_naive <- function(flags) {
+  late <- 0
+  on_time_since_late <- 0
+  for (flag in flags[!is.na(flags)]) {
+    if (flag == "Y") {
+      late <- late + 1
+      on_time_since_late <- 0
+    } else {
+      on_time_since_late <- on_time_since_late + 1
+    }
+  }
+  if (late > 2 && on_time_since_late <= 1) {
+    2L
+  } else if (late >= 1 && on_time_since_late < 2) {
+    1L
+  } else {
+    0L
+  }
+}
