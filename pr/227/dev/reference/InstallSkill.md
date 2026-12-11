@@ -8,7 +8,7 @@ Install a skill from gsm.datasim into a package repo
 InstallSkill(
   strSkillName,
   strTargetDir = ".agent/skills",
-  lglOverwrite = TRUE,
+  lglOverwrite = FALSE,
   strPkgRoot = ".",
   envCall = rlang::caller_env()
 )
@@ -31,7 +31,10 @@ InstallSkill(
 - lglOverwrite:
 
   (`length-1 logical`) Whether to overwrite the skill file if it already
-  exists.
+  exists and differs from the bundled skill. If `FALSE` (the default), a
+  differing file throws an error, so local edits are never replaced
+  silently. A file that already matches the bundled skill (ignoring line
+  endings) is left as is.
 
 - strPkgRoot:
 
@@ -45,4 +48,4 @@ InstallSkill(
 
 ## Value
 
-The path to the created skill file (invisibly).
+The path to the installed skill file (invisibly).

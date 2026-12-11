@@ -19,7 +19,7 @@ the gsm test data bundles. The skill covers three changes:
 ``` r
 Skill_AddDataset(
   strTargetDir = ".agent/skills",
-  lglOverwrite = TRUE,
+  lglOverwrite = FALSE,
   strPkgRoot = "."
 )
 ```
@@ -35,7 +35,10 @@ Skill_AddDataset(
 - lglOverwrite:
 
   (`length-1 logical`) Whether to overwrite the skill file if it already
-  exists.
+  exists and differs from the bundled skill. If `FALSE` (the default), a
+  differing file throws an error, so local edits are never replaced
+  silently. A file that already matches the bundled skill (ignoring line
+  endings) is left as is.
 
 - strPkgRoot:
 
@@ -45,7 +48,7 @@ Skill_AddDataset(
 
 ## Value
 
-The path to the created skill file (invisibly).
+The path to the installed skill file (invisibly).
 
 ## Examples
 

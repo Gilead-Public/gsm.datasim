@@ -89,7 +89,7 @@ served and documented in gsm.core, and used in downstream packages.</p></li>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">Skill_AddDataset</span><span class="op">(</span></span>
 <span>  strTargetDir <span class="op">=</span> <span class="st">".agent/skills"</span>,</span>
-<span>  lglOverwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  lglOverwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  strPkgRoot <span class="op">=</span> <span class="st">"."</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -106,7 +106,10 @@ installed as <code>&lt;strTargetDir&gt;/&lt;skill-name&gt;/SKILL.md</code>.</p><
 
 <dt id="arg-lgloverwrite">lglOverwrite<a class="anchor" aria-label="anchor" href="#arg-lgloverwrite"></a></dt>
 <dd><p>(<code>length-1 logical</code>) Whether to overwrite the skill file
-if it already exists.</p></dd>
+if it already exists and differs from the bundled skill. If <code>FALSE</code> (the
+default), a differing file throws an error, so local edits are never
+replaced silently. A file that already matches the bundled skill (ignoring
+line endings) is left as is.</p></dd>
 
 
 <dt id="arg-strpkgroot">strPkgRoot<a class="anchor" aria-label="anchor" href="#arg-strpkgroot"></a></dt>
@@ -116,7 +119,7 @@ package. Will be expanded to the package root using <code><a href="https://pkglo
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The path to the created skill file (invisibly).</p>
+    <p>The path to the installed skill file (invisibly).</p>
     </div>
 
     <div class="section level2">
