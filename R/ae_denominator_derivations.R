@@ -107,7 +107,11 @@ apply_ae_denominator_derivations <- function(
     ip_end + nSafetyWindowDays,
     endDate
   )
-  treatment_end <- pmin(treatment_end, study_end, endDate)
+  treatment_end <- dplyr::if_else(
+    disposition %in% c("Withdrawal by Participant", "Death"),
+    study_end,
+    pmin(treatment_end, study_end, endDate)
+  )
 
   df$drv_time_on_study <- days(enroll_dt, study_end)
   df$drv_time_on_treatment <- days(first_dose, treatment_end)
