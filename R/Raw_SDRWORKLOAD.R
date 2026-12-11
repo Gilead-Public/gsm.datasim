@@ -57,9 +57,9 @@ Raw_SDRWORKLOAD <- function(
   new_sites <- setdiff(sites, prev_sites)
   new_covered <- stats::runif(length(new_sites)) >= missing_rate
   if (
-    length(prev_sites) == 0 &&
-      all(new_covered) &&
-      length(new_sites) > nrow(boundary)
+    length(sites) > nrow(boundary) &&
+      length(new_sites) > 0L &&
+      all(sites %in% c(as.character(prev$site_id), new_sites[new_covered]))
   ) {
     new_covered[length(new_covered)] <- FALSE
   }
