@@ -30,26 +30,85 @@ test_that("Skill_AddDataset() returns the path invisibly (#181)", {
   )
 })
 
-test_that("Skill_AddDataset() overwrites an existing skill by default (#181)", {
+test_that("Skill_AddDataset() does not overwrite a different skill by default (#181)", {
   skip_if_not_installed("pkgload")
   strPkgRoot <- local_skill_pkg()
-  strTarget <- fs::path(strPkgRoot, ".agent", "skills", "add-dataset")
-  fs::dir_create(strTarget)
-  writeLines("old skill", fs::path(strTarget, "SKILL.md"))
-  strPath <- suppressMessages(Skill_AddDataset(strPkgRoot = strPkgRoot))
+  strPath <- local_existing_skill(strPkgRoot, "old skill")
+  expect_error(
+    Skill_AddDataset(strPkgRoot = strPkgRoot),
+    class = "gsm.datasim-error-file_exists"
+  )
+  expect_identical(readLines(strPath), "old skill")
+})
+
+test_that("Skill_AddDataset() errors on a different skill when lglOverwrite is FALSE (#181)", {
+  skip_if_not_installed("pkgload")
+  strPkgRoot <- local_skill_pkg()
+  strPath <- local_existing_skill(strPkgRoot, "old skill")
+  cnd <- expect_error(
+    Skill_AddDataset(strPkgRoot = strPkgRoot, lglOverwrite = FALSE),
+    class = "gsm.datasim-error-file_exists"
+  )
+  expect_match(conditionMessage(cnd), "SKILL.md", fixed = TRUE)
+  expect_match(conditionMessage(cnd), "lglOverwrite = TRUE", fixed = TRUE)
+  expect_identical(readLines(strPath), "old skill")
+})
+
+test_that("Skill_AddDataset() overwrites a different skill when lglOverwrite is TRUE (#181)", {
+  skip_if_not_installed("pkgload")
+  strPkgRoot <- local_skill_pkg()
+  strPath <- local_existing_skill(strPkgRoot, "old skill")
+  expect_message(
+    Skill_AddDataset(strPkgRoot = strPkgRoot, lglOverwrite = TRUE),
+    "installed"
+  )
   expect_identical(readLines(strPath), read_skill_source("add-dataset"))
 })
 
-test_that("Skill_AddDataset() keeps an existing skill when lglOverwrite is FALSE (#181)", {
+test_that("Skill_AddDataset() reports a matching skill as up to date (#181)", {
+  skip_if_not_installed("pkgload")
+  for (lglOverwrite in c(FALSE, TRUE)) {
+    strPkgRoot <- local_skill_pkg()
+    strPath <- local_existing_skill(
+      strPkgRoot,
+      read_skill_source("add-dataset")
+    )
+    rawBefore <- readBin(strPath, "raw", fs::file_size(strPath))
+    expect_message(
+      strResult <- Skill_AddDataset(
+        strPkgRoot = strPkgRoot,
+        lglOverwrite = lglOverwrite
+      ),
+      "up to date"
+    )
+    expect_equal(fs::path_real(strResult), fs::path_real(strPath))
+    expect_identical(readBin(strPath, "raw", fs::file_size(strPath)), rawBefore)
+  }
+})
+
+test_that("Skill_AddDataset() ignores line endings when checking for a match (#181)", {
   skip_if_not_installed("pkgload")
   strPkgRoot <- local_skill_pkg()
-  strTarget <- fs::path(strPkgRoot, ".agent", "skills", "add-dataset")
-  fs::dir_create(strTarget)
-  writeLines("old skill", fs::path(strTarget, "SKILL.md"))
-  expect_error(
-    Skill_AddDataset(strPkgRoot = strPkgRoot, lglOverwrite = FALSE)
+  strPath <- local_existing_skill(
+    strPkgRoot,
+    read_skill_source("add-dataset"),
+    strEol = "\r\n"
   )
-  expect_identical(readLines(fs::path(strTarget, "SKILL.md")), "old skill")
+  rawBefore <- readBin(strPath, "raw", fs::file_size(strPath))
+  expect_message(
+    Skill_AddDataset(strPkgRoot = strPkgRoot),
+    "up to date"
+  )
+  expect_identical(readBin(strPath, "raw", fs::file_size(strPath)), rawBefore)
+})
+
+test_that("Skill_AddDataset() returns a matching skill's path invisibly (#181)", {
+  skip_if_not_installed("pkgload")
+  strPkgRoot <- local_skill_pkg()
+  local_existing_skill(strPkgRoot, read_skill_source("add-dataset"))
+  expect_invisible(
+    suppressMessages(Skill_AddDataset(strPkgRoot = strPkgRoot))
+  )
 })
 
 test_that("Skill_AddDataset() installs into strTargetDir (#181)", {

@@ -7,7 +7,7 @@
 InstallSkill(
   strSkillName,
   strTargetDir = ".agent/skills",
-  lglOverwrite = TRUE,
+  lglOverwrite = FALSE,
   strPkgRoot = ".",
   envCall = rlang::caller_env()
 )
@@ -22,7 +22,10 @@ to the package root, where the skill should be added. The skill is
 installed as \verb{<strTargetDir>/<skill-name>/SKILL.md}.}
 
 \item{lglOverwrite}{(\verb{length-1 logical}) Whether to overwrite the skill file
-if it already exists.}
+if it already exists and differs from the bundled skill. If \code{FALSE} (the
+default), a differing file throws an error, so local edits are never
+replaced silently. A file that already matches the bundled skill (ignoring
+line endings) is left as is.}
 
 \item{strPkgRoot}{(\verb{length-1 character}) The path to a directory in the
 package. Will be expanded to the package root using \code{\link[pkgload:pkg_path]{pkgload::pkg_path()}}.}
@@ -30,7 +33,7 @@ package. Will be expanded to the package root using \code{\link[pkgload:pkg_path
 \item{envCall}{(\code{environment}) The environment to use for error reporting.}
 }
 \value{
-The path to the created skill file (invisibly).
+The path to the installed skill file (invisibly).
 }
 \description{
 Install a skill from gsm.datasim into a package repo

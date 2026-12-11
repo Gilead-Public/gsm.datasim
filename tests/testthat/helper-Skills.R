@@ -4,6 +4,22 @@ local_skill_pkg <- function(env = parent.frame()) {
   fs::path_real(strPkgRoot)
 }
 
+local_existing_skill <- function(
+  strPkgRoot,
+  chrLines,
+  strSkillName = "add-dataset",
+  strEol = "\n"
+) {
+  strTarget <- fs::dir_create(
+    fs::path(strPkgRoot, ".agent", "skills", strSkillName)
+  )
+  strPath <- fs::path(strTarget, "SKILL.md")
+  con <- file(strPath, open = "wb")
+  on.exit(close(con))
+  writeLines(chrLines, con, sep = strEol, useBytes = TRUE)
+  strPath
+}
+
 read_skill_source <- function(strSkillName) {
   readLines(fs::path_package("gsm.datasim", "skills", strSkillName, "SKILL.md"))
 }

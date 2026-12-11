@@ -16,17 +16,20 @@
 #'   to the package root, where the skill should be added. The skill is
 #'   installed as `<strTargetDir>/<skill-name>/SKILL.md`.
 #' @param lglOverwrite (`length-1 logical`) Whether to overwrite the skill file
-#'   if it already exists.
+#'   if it already exists and differs from the bundled skill. If `FALSE` (the
+#'   default), a differing file throws an error, so local edits are never
+#'   replaced silently. A file that already matches the bundled skill (ignoring
+#'   line endings) is left as is.
 #' @param strPkgRoot (`length-1 character`) The path to a directory in the
 #'   package. Will be expanded to the package root using [pkgload::pkg_path()].
-#' @returns The path to the created skill file (invisibly).
+#' @returns The path to the installed skill file (invisibly).
 #' @export
 #' @examplesIf interactive()
 #'
 #'   Skill_AddDataset()
 Skill_AddDataset <- function(
   strTargetDir = ".agent/skills",
-  lglOverwrite = TRUE,
+  lglOverwrite = FALSE,
   strPkgRoot = "."
 ) {
   InstallSkill(
@@ -44,12 +47,12 @@ Skill_AddDataset <- function(
 #'   gsm.datasim's `skills`.
 #' @param envCall (`environment`) The environment to use for error reporting.
 #' @inheritParams Skill_AddDataset
-#' @returns The path to the created skill file (invisibly).
+#' @returns The path to the installed skill file (invisibly).
 #' @keywords internal
 InstallSkill <- function(
   strSkillName,
   strTargetDir = ".agent/skills",
-  lglOverwrite = TRUE,
+  lglOverwrite = FALSE,
   strPkgRoot = ".",
   envCall = rlang::caller_env()
 ) {
@@ -63,6 +66,22 @@ InstallSkill <- function(
     strSkillName,
     "SKILL.md"
   )
+  if (fs::file_exists(strTargetPath)) {
+    if (IsSameText(strSourcePath, strTargetPath)) {
+      cli::cli_inform("Skill is already up to date at {.path {strTargetPath}}.")
+      return(invisible(strTargetPath))
+    }
+    if (!lglOverwrite) {
+      cli::cli_abort(
+        c(
+          "A different skill file already exists at {.path {strTargetPath}}.",
+          i = "Use {.code lglOverwrite = TRUE} to replace it with the bundled skill."
+        ),
+        call = envCall,
+        class = "gsm.datasim-error-file_exists"
+      )
+    }
+  }
   strCreatedPath <- fs::file_copy(
     strSourcePath,
     strTargetPath,
@@ -70,6 +89,20 @@ InstallSkill <- function(
   )
   cli::cli_inform("File installed. Edit at {.path {strCreatedPath}}.")
   return(invisible(strCreatedPath))
+}
+
+#' Compare two text files, ignoring line endings
+#'
+#' @param strPathA,strPathB (`length-1 character`) Paths to the files.
+#' @returns `TRUE` if the files have the same text after converting CRLF line
+#'   endings to LF, otherwise `FALSE`.
+#' @keywords internal
+IsSameText <- function(strPathA, strPathB) {
+  ReadText <- function(strPath) {
+    strText <- readChar(strPath, fs::file_size(strPath), useBytes = TRUE)
+    gsub("\r\n", "\n", paste0(strText, collapse = ""), fixed = TRUE)
+  }
+  identical(ReadText(strPathA), ReadText(strPathB))
 }
 
 #' Find the root of the package repo
