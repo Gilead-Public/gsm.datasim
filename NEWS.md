@@ -1,5 +1,6 @@
 # gsm.datasim (development version)
 
+- Simulated `Raw_AE` now carries the SAE late flag `drv_sae_late_flag` from the SAE Timeliness data spec (Gilead-BioStats/gsm.roadmap#451): `NA` for non-serious AEs, `"Y"`/`"N"` for SAEs. Each site's SAEs follow a pattern keyed on the site ID, so most sites report on time, some report one SAE late and recover, and a minority report late repeatedly; the bundle's sites reach every SAE Timeliness status (Red, Yellow, Green after recovery, Green). An SAE's `mincreated_dts` now agrees with its flag (0-1 days after the AE start date on time, 2-5 days late) and is never after the snapshot date. The flag is derived without RNG draws (#228).
 - New `Skill_AddDataset()` installs an AI agent skill (`add-dataset`) into a package repository. The skill walks through adding data to the test data bundles: a new raw domain (gsm.mapping, then gsm.datasim), a new KRI (gsm.kri or gsm.qtl only), or a new object (built and published in gsm.datasim, then served and documented in gsm.core) (#181).
 - New `Raw_BURDEN` domain simulates the DQS active-protocol count per site (`edc_site_id`, `active_protocol_count`) for the Site Burden KRI, with about 8% of sites left without a row. It is in the test data bundle and leaves the other simulated domains unchanged (#203).
 - New ActionLog simulators generate reproducible synthetic ActionLog data in
