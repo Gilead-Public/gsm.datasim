@@ -31,5 +31,10 @@ domains:
   - IE
   - EXCLUSION
   - VS
+  - BURDEN
 extra_mappings:
   - IPNS
+# Simulated into the raw data (and lSource) but not mapped. Consents feeds the
+# "Withdrawal by Participant" disposition; its mapping needs gsm.endpoints.
+raw_domains:
+  - Consents

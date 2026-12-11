@@ -48,7 +48,8 @@ create_longitudinal_study <- function(
   run_reporting = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   # Validate inputs
   validate_study_inputs(participants, sites, snapshots, domains)
@@ -66,6 +67,7 @@ create_longitudinal_study <- function(
     mappings,
     outlier_intensity = outlier_intensity,
     risk_profile = risk_profile,
+    death_rate = death_rate,
     verbose = verbose
   )
 
@@ -162,7 +164,8 @@ quick_longitudinal_study <- function(
   include_pipeline = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   if (isTRUE(verbose)) {
     cat("Creating", study_type, "longitudinal study:", study_name, "\n")
@@ -213,6 +216,7 @@ quick_longitudinal_study <- function(
       run_reporting = include_pipeline,
       outlier_intensity = outlier_intensity,
       risk_profile = risk_profile,
+      death_rate = death_rate,
       verbose = verbose
     )
   } else if (study_type == "endpoints") {
@@ -225,7 +229,8 @@ quick_longitudinal_study <- function(
       participant_count = participants,
       site_count = sites,
       outlier_intensity = outlier_intensity,
-      risk_profile = risk_profile
+      risk_profile = risk_profile,
+      death_rate = death_rate
     )
     # Add all endpoint/mapping domains
     for (d in domains) {
@@ -428,7 +433,8 @@ create_multiple_longitudinal_studies <- function(
   parallel = FALSE,
   export_studies = FALSE,
   export_dir = ".",
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   # Validate inputs
   if (length(study_names) == 0) {
@@ -463,6 +469,7 @@ create_multiple_longitudinal_studies <- function(
         outlier_intensity[index]
       },
       risk_profile = risk_profile,
+      death_rate = death_rate,
       verbose = verbose
     )
 

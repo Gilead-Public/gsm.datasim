@@ -24,6 +24,11 @@ navbar:
         href: https://gilead-public.github.io/gsm.vizr/
       - text: gsm.datasim
         href: https://gilead-public.github.io/gsm.datasim/
+    examples:
+      text: Examples
+      menu:
+      - text: Test Data Explorer
+        href: testdata-explorer/index.html
 
 articles:
 - title: Articles
@@ -95,3 +100,12 @@ reference:
   - read_testdata_snapshot
   - read_testdata_object
   - use_gsm_datasim
+- title: ActionLog simulation
+  desc: Simulate source-neutral ActionLog data for action-aware Site Risk Score examples and tests.
+  contents:
+  - simulate_action_log
+  - simulate_action_log_domains
+  - simulate_action_log_reviews
+  - simulate_action_log_lookback_scenarios
+  - simulate_risk_signal_work_items
+  - project_action_log_domains

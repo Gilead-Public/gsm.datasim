@@ -248,10 +248,12 @@ generate_snapshots_from_combined_specs <- function(
   combined_specs,
   mappings,
   strStartDate = "2012-01-01",
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
   # Resolve up front so a bad profile fails before any snapshot work.
   .validate_risk_profile(risk_profile)
+  .validate_death_rate(death_rate)
 
   # Generate start and end dates for snapshots
   start_dates <- seq(
@@ -273,7 +275,7 @@ generate_snapshots_from_combined_specs <- function(
   sdrgcomp_count <- ceiling(subject_count / 10)
   studcomp_count <- ceiling(subject_count / 10)
   consents_count <- ceiling(subject_count / 75)
-  death_count <- ceiling(subject_count / 85)
+  death_count <- .death_count(subject_count, death_rate)
   anticancer_count <- ceiling(subject_count / 75)
 
   snapshots <- list()
@@ -423,12 +425,31 @@ generate_snapshots_from_combined_specs <- function(
       data$Raw_IE <- data$Raw_IE %>%
         slice_sample(n = round(ParticipantCount / 3)) %>%
         filter(!(subjid %in% unenrolled))
+      data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
     }
     if ("Raw_Randomization" %in% names(data)) {
       data$Raw_Randomization <- data$Raw_Randomization %>%
         group_by(subjid) %>%
         filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         ungroup()
+    }
+    if (!is.null(data$Raw_Death)) {
+      data$Raw_Death <- apply_death_timing(
+        data$Raw_Death,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(previous_data$Raw_Death),
+        studcomp = data$Raw_STUDCOMP
+      )
+    }
+    if (!is.null(data$Raw_Consents)) {
+      data$Raw_Consents <- apply_consent_withdrawals(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(previous_data$Raw_Consents)
+      )
     }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
@@ -499,7 +520,8 @@ generate_rawdata_for_single_study <- function(
   package,
   strStartDate = "2012-01-01",
   desired_specs = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
   lifecycle::deprecate_warn(
     when = "1.1.3",
@@ -524,6 +546,7 @@ generate_rawdata_for_single_study <- function(
     combined_specs = prepared_specs,
     mappings = mappings,
     strStartDate = strStartDate,
-    risk_profile = risk_profile
+    risk_profile = risk_profile,
+    death_rate = death_rate
   )
 }

@@ -582,10 +582,14 @@ get_domain_registry <- function() {
           curr_spec$conscat <- list(required = TRUE)
         }
         args <- list(
+          # Skip subjects that already have a withdrawal row.
           subjid = list(
             d$n,
-            external_subjid = context$data$Raw_SUBJ$subjid,
-            replace = FALSE
+            external_subjid = setdiff(
+              context$data$Raw_SUBJ$subjid,
+              d$dataset$subjid
+            ),
+            ordered = TRUE
           ),
           studyid = list(d$n, context$data$Raw_STUDY$protocol_number[[1]]),
           cons_dt = list(d$n, context$start_date),
@@ -609,7 +613,11 @@ get_domain_registry <- function() {
         "start_date"
       ),
       count_fn = function(counts, snapshot_idx) {
-        ceiling(counts$subject_count[snapshot_idx] / 85)
+        if (!is.null(counts$death_count)) {
+          counts$death_count[snapshot_idx]
+        } else {
+          .death_count(counts$subject_count[snapshot_idx])
+        }
       },
       generate_fn = function(context) {
         d <- .delta("Raw_Death", context$previous_data, context$n)
@@ -943,6 +951,14 @@ get_domain_registry <- function() {
           args,
           spec$Raw_Baseline
         ))
+      }
+    ),
+    Raw_BURDEN = list(
+      dataset = "Raw_BURDEN",
+      required_inputs = c("data", "previous_data"),
+      count_fn = function(counts, snapshot_idx) counts$site_count[snapshot_idx],
+      generate_fn = function(context) {
+        Raw_BURDEN(data = context$data, previous_data = context$previous_data)
       }
     )
   )
