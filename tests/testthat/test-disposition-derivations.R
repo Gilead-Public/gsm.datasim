@@ -71,6 +71,23 @@ test_that("disposition reproduces P-01 to P-06 and all nine draft statuses (#169
   }
 })
 
+test_that("SAE exposure period is subject-level and follows consent/disposition rules", {
+  data <- disposition_source_fixture()
+  data$Raw_AE$aeser <- c("Y", "N")
+  data$Raw_AE$aest_dt <- as.Date(c("2026-02-01", "2026-02-15"))
+  data$Raw_SUBJ$enrolldt <- as.Date("2026-01-01")
+
+  result <- apply_disposition_derivations(data, as.Date("2026-12-31"))
+
+  expect_type(result$drv_sae_exposure_period, "integer")
+  expect_equal(result$drv_sae_exposure_period[11], 41L)
+  expect_true(is.na(result$drv_sae_exposure_period[12]))
+
+  data$Raw_AE$aeser <- rep("N", nrow(data$Raw_AE))
+  no_sae <- apply_disposition_derivations(data, as.Date("2026-12-31"))
+  expect_true(all(is.na(no_sae$drv_sae_exposure_period)))
+})
+
 test_that("disposition advances on later snapshots without new participants (#169)", {
   data <- disposition_source_fixture()
   early <- apply_disposition_derivations(data, as.Date("2026-01-31"))
