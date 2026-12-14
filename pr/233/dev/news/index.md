@@ -2,6 +2,11 @@
 
 ## gsm.datasim (development version)
 
+- `Raw_SUBJ` now carries subject-level `drv_sae_exposure_period` for
+  participants with at least one SAE. The integer is calculated from
+  main-study consent through the study-disposition end date, using
+  `(end - start) + 1`; participants without an SAE or with incomplete
+  start/end dates receive `NA`.
 - Simulated `Raw_AE` now carries the SAE late flag `drv_sae_late_flag`
   from the SAE Timeliness data spec (Gilead-BioStats/gsm.roadmap#451):
   `NA` for non-serious AEs, `"Y"`/`"N"` for SAEs. Each site’s SAEs
