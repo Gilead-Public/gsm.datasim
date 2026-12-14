@@ -64,7 +64,19 @@ apply_sae_late_flags <- function(Raw_AE, Raw_SUBJ, endDate) {
   )
 
   site <- dplyr::coalesce(invid, "")[sae]
-  ord <- order(site, start[sae], subjid[sae], sae)
+  # SAEs tied on site, date and participant are ordered by their own event
+  # fields rather than their row, so row order can't swap their flags. The
+  # entry-date fields this function rewrites are left out.
+  tie_cols <- setdiff(
+    union(c("aeen_dt", "mdrpt_nsv", "mdrsoc_nsv"), sort(names(Raw_AE))),
+    c("subjid", "aest_dt", "mincreated_dts", "drv_sae_late_flag")
+  )
+  tie_cols <- tie_cols[tie_cols %in% names(Raw_AE)]
+  ties <- lapply(tie_cols, function(col) as.character(Raw_AE[[col]])[sae])
+  ord <- do.call(
+    order,
+    c(list(site, start[sae], subjid[sae]), ties, list(sae, method = "radix"))
+  )
   sae <- sae[ord]
   site <- site[ord]
   position <- as.integer(stats::ave(seq_along(sae), site, FUN = seq_along))

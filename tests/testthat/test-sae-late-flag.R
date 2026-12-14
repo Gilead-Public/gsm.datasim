@@ -114,6 +114,22 @@ test_that("flags follow SAE dates, not row order, and earlier SAEs keep them (#2
   rownames(shuffled) <- NULL
   expect_identical(shuffled, res)
 
+  # SAEs tied on site, date and participant keep their flags when reversed.
+  tied <- data.frame(
+    subjid = "S1002",
+    aeser = "Y",
+    aest_dt = as.Date("2025-01-01"),
+    mdrpt_nsv = c("term1", "term2"),
+    mincreated_dts = as.POSIXct("2025-01-01", tz = "UTC"),
+    stringsAsFactors = FALSE
+  )
+  tied_res <- apply_sae_late_flags(tied, slf_subj(), endDate = slf_end)
+  tied_rev <- apply_sae_late_flags(tied[2:1, ], slf_subj(), endDate = slf_end)
+  tied_rev <- tied_rev[2:1, ]
+  rownames(tied_rev) <- NULL
+  expect_identical(tied_res$drv_sae_late_flag, c("Y", "N"))
+  expect_identical(tied_rev, tied_res)
+
   early <- ae$aest_dt < as.Date("2025-01-20")
   res_early <- apply_sae_late_flags(ae[early, ], slf_subj(), endDate = slf_end)
   expect_identical(
