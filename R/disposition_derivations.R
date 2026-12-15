@@ -199,7 +199,8 @@ apply_disposition_derivations <- function(data, endDate) {
   }
 
   subj$drv_sae_exposure_period <- rep(NA_integer_, n)
-  eligible <- subj$enrollyn %in% "Y" & !is.na(exposure_start) & !is.na(exposure_end)
+  eligible <- sae_subject & subj$enrollyn %in% "Y" &
+    !is.na(exposure_start) & !is.na(exposure_end)
   subj$drv_sae_exposure_period[eligible] <- as.integer(
     exposure_end[eligible] - exposure_start[eligible] + 1
   )
