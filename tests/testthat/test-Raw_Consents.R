@@ -240,7 +240,7 @@ test_that("Consents generation does not shift other domains and yields consisten
 
   last <- with[[3]]
   # Only the disposition fields that Consents feeds may differ.
-  drop <- c("drv_withdrawn_dt", "drv_study_disposition")
+  drop <- c("drv_withdrawn_dt", "drv_study_disposition", "drv_sae_exposure_period")
   for (d in names(without[[3]])) {
     a <- last[[d]]
     b <- without[[3]][[d]]

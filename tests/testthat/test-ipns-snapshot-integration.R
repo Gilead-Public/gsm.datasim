@@ -203,7 +203,8 @@ test_that("the legacy and config-native generation paths produce the same drv_ c
     drv_withdrawn_dt = "double",
     drv_death_dt = "double",
     drv_ae_death_dt = "double",
-    drv_study_disposition = "character"
+    drv_study_disposition = "character",
+    drv_sae_exposure_period = "integer"
   )
   expect_setequal(legacy_drv, names(expected_types))
   for (col in names(expected_types)) {
