@@ -1,0 +1,39 @@
+{
+  "built_at": "2026-12-15T16:03:00Z",
+  "fingerprint": "3f4536747641e40d7fb7834150037e3e12967fee0ab826d44b88d8e68305e49d",
+  "format": 1,
+  "inputs_hash": "aa4a0a54e375411cafde648c9ae15ba13183da0f0700b85d88b42056e608de26",
+  "packages": {
+    "gsm.core": {
+      "remote_sha": "4e393a29cfbda047901e373c7031f520f8deddbc",
+      "version": "1.4.0"
+    },
+    "gsm.datasim": {
+      "remote_sha": "fa24b9e7fc6ffdc2f8291c239e4052cdf5a0e478",
+      "version": "2.2.0.9000"
+    },
+    "gsm.kri": {
+      "remote_sha": "e461a2909d3c126c1ad180f738eacb25b38f1c96",
+      "version": "1.9.0"
+    },
+    "gsm.mapping": {
+      "remote_sha": "83fbd7aa596e7b042141b08d8b1866dbb8ff673c",
+      "version": "1.3.0.9000"
+    },
+    "gsm.qtl": {
+      "remote_sha": "10d61781495e7b15231860b2f7879c6e00b792d0",
+      "version": "1.4.0"
+    },
+    "gsm.reporting": {
+      "remote_sha": "ba5cd2233660ce6a137804281ecdd85ce0375a69",
+      "version": "1.1.9"
+    },
+    "workr": {
+      "remote_sha": "f8346be02ed3e10971d96441ac82e13a49c0cd4f",
+      "version": "1.1.1"
+    }
+  },
+  "source": "dev",
+  "tag": "data-3f4536747641",
+  "triggered_by": "Gilead-Public/gsm.mapping@83fbd7aa596e7b042141b08d8b1866dbb8ff673c"
+}
