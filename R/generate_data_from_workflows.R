@@ -362,8 +362,9 @@ generate_data_from_workflows <- function(
     Raw_STUDY = character(0),
     Raw_SITE = character(0),
     Raw_SUBJ = "Raw_SITE",
-    # Raw_BURDEN is site-level, so it must not wait for Raw_SUBJ.
+    # Raw_BURDEN and Raw_SDRWORKLOAD are site-level, so they must not wait for Raw_SUBJ.
     Raw_BURDEN = "Raw_SITE",
+    Raw_SDRWORKLOAD = "Raw_SITE",
     # Raw_VS reads `Raw_STUDY$protocol_number` unconditionally.
     Raw_VS = c("Raw_STUDY", "Raw_SITE", "Raw_SUBJ", "Raw_VISIT"),
     c("Raw_SITE", "Raw_SUBJ")
