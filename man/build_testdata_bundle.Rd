@@ -46,8 +46,10 @@ seed and parameters, for config \code{domains} plus \code{raw_domains}.
 mapping workflows (config \code{domains} plus \code{extra_mappings}).
 \item Run every \code{gsm.kri} metric workflow, including inactive ones (so the
 example reports show them), and the \code{gsm.qtl} metrics.
-\item Run the \code{gsm.reporting} workflows, then stamp \code{SnapshotDate} from
-\code{snapshot_dates} onto \code{Reporting_Results} and \code{Reporting_Bounds}.
+\item Run the \code{gsm.reporting} workflows, giving each snapshot the results of
+the earlier ones so its change columns are filled, then stamp
+\code{SnapshotDate} from \code{snapshot_dates} onto \code{Reporting_Results} and
+\code{Reporting_Bounds}.
 \item Combine reporting tables across snapshots and split them by group level.
 \item Simulate \code{reportingActionLog} from the site-level reporting tables: one
 frozen \code{\link[=simulate_action_log_reviews]{simulate_action_log_reviews()}} extraction per snapshot date.
