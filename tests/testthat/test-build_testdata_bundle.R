@@ -898,6 +898,21 @@ test_that("the bundle's lSource$Raw_AE carries an SAE late flag reaching every S
   )
   local_fake_package_versions()
   out <- withr::local_tempdir()
+  # The shipped config: the tiny test config has too few sites for every status.
+  build_testdata_bundle(out, read_testdata_config())
+
+  lSource <- read_testdata_object(out, "lSource")
+  ae <- lSource$Raw_AE
+  sae <- ae$aeser %in% "Y"
+  expect_type(ae$drv_sae_late_flag, "character")
+  expect_true(all(is.na(ae$drv_sae_late_flag[!sae])))
+  expect_in(ae$drv_sae_late_flag[sae], c("Y", "N"))
+
+  entry <- as.Date(format(ae$mincreated_dts, "%Y-%m-%d"))
+  expect_identical(
+    ae$drv_sae_late_flag[sae] == "Y",
+    as.integer(entry - ae$aest_dt)[sae] > 1
+  )
 
   # Statuses in reporting (EDC entry) order, as the KRI reads them.
   ae$invid <- lSource$Raw_SUBJ$invid[match(ae$subjid, lSource$Raw_SUBJ$subjid)]
