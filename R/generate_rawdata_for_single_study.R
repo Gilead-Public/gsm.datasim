@@ -467,6 +467,10 @@ generate_snapshots_from_combined_specs <- function(
       data,
       endDate = end_dates[[snapshot_idx]]
     )
+    data$Raw_SUBJ <- apply_ae_denominator_derivations(
+      data$Raw_SUBJ,
+      endDate = end_dates[[snapshot_idx]]
+    )
     snapshots[[snapshot_idx]] <- data
     logger::log_info(glue::glue(
       " -- Snapshot {snapshot_idx} added successfully"
