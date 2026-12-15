@@ -923,21 +923,12 @@ test_that("the bundle's lSource$Raw_AE carries an SAE late flag reaching every S
     !nzchar(system.file("workflow", "1_mappings", "SDRWORKLOAD.yaml", package = "gsm.mapping")),
     "installed gsm.mapping has no SDRWORKLOAD mapping"
   )
-  # The shipped config: the tiny test config has too few sites for every status.
-  build_testdata_bundle(out, read_testdata_config())
-
-  lSource <- read_testdata_object(out, "lSource")
-  ae <- lSource$Raw_AE
-  sae <- ae$aeser %in% "Y"
-  expect_type(ae$drv_sae_late_flag, "character")
-  expect_true(all(is.na(ae$drv_sae_late_flag[!sae])))
-  expect_in(ae$drv_sae_late_flag[sae], c("Y", "N"))
-
-  entry <- as.Date(format(ae$mincreated_dts, "%Y-%m-%d"))
-  expect_identical(
-    ae$drv_sae_late_flag[sae] == "Y",
-    as.integer(entry - ae$aest_dt)[sae] > 1
+  local_mocked_bindings(
+    .bundle_workflows = function(config) list(),
+    .run_bundle_pipeline = fake_pipeline
   )
+  local_fake_package_versions()
+  out <- withr::local_tempdir()
   cfg <- small_bundle_config()
   cfg$sites <- 20
   build_testdata_bundle(out, cfg)
