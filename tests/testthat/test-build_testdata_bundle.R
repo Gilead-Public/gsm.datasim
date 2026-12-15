@@ -898,21 +898,6 @@ test_that("the bundle's lSource$Raw_AE carries an SAE late flag reaching every S
   )
   local_fake_package_versions()
   out <- withr::local_tempdir()
-  # The shipped config: the tiny test config has too few sites for every status.
-  build_testdata_bundle(out, read_testdata_config())
-
-  lSource <- read_testdata_object(out, "lSource")
-  ae <- lSource$Raw_AE
-  sae <- ae$aeser %in% "Y"
-  expect_type(ae$drv_sae_late_flag, "character")
-  expect_true(all(is.na(ae$drv_sae_late_flag[!sae])))
-  expect_in(ae$drv_sae_late_flag[sae], c("Y", "N"))
-
-  entry <- as.Date(format(ae$mincreated_dts, "%Y-%m-%d"))
-  expect_identical(
-    ae$drv_sae_late_flag[sae] == "Y",
-    as.integer(entry - ae$aest_dt)[sae] > 1
-  )
 
   # Statuses in reporting (EDC entry) order, as the KRI reads them.
   ae$invid <- lSource$Raw_SUBJ$invid[match(ae$subjid, lSource$Raw_SUBJ$subjid)]
@@ -930,6 +915,43 @@ test_that("the bundle's lSource$Raw_AE carries an SAE late flag reaching every S
   expect_true(any(status == 0L & any_late)) # recovered to Green
   expect_true(any(status == 0L & !any_late)) # only on-time SAEs
   expect_true(any(!unique(lSource$Raw_SUBJ$invid) %in% names(status))) # no SAEs
+})
+ test_that("the bundle's lSource$Raw_SDRWORKLOAD covers the SDR Workload scenarios (#229)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  skip_if(
+    !nzchar(system.file("workflow", "1_mappings", "SDRWORKLOAD.yaml", package = "gsm.mapping")),
+    "installed gsm.mapping has no SDRWORKLOAD mapping"
+  )
+  # The shipped config: the tiny test config has too few sites for every status.
+  build_testdata_bundle(out, read_testdata_config())
+
+  lSource <- read_testdata_object(out, "lSource")
+  ae <- lSource$Raw_AE
+  sae <- ae$aeser %in% "Y"
+  expect_type(ae$drv_sae_late_flag, "character")
+  expect_true(all(is.na(ae$drv_sae_late_flag[!sae])))
+  expect_in(ae$drv_sae_late_flag[sae], c("Y", "N"))
+
+  entry <- as.Date(format(ae$mincreated_dts, "%Y-%m-%d"))
+  expect_identical(
+    ae$drv_sae_late_flag[sae] == "Y",
+    as.integer(entry - ae$aest_dt)[sae] > 1
+  )
+  cfg <- small_bundle_config()
+  cfg$sites <- 20
+  build_testdata_bundle(out, cfg)
+
+  lSource <- read_testdata_object(out, "lSource")
+  sdr <- lSource$Raw_SDRWORKLOAD
+  expect_contains(names(sdr), c(
+    "study_id", "site_id", "pending_sdr_visit_count", "upcoming_imv_flag",
+    "next_imv_start_date", "as_of_date"
+  ))
+  expect_true(all(sdr$site_id %in% lSource$Raw_SITE$pi_number))
+  expect_true(any(!lSource$Raw_SITE$pi_number %in% sdr$site_id))
+  boundary <- paste(rep(c(15, 16, 20, 21), 2), rep(c("No", "Yes"), each = 4))
+  expect_in(boundary, paste(sdr$pending_sdr_visit_count, sdr$upcoming_imv_flag))
 })
 
 test_that(".runnable_metric_workflows() skips workflows needing non-mapped inputs (#134)", {
