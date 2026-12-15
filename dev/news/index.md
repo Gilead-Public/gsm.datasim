@@ -2,6 +2,14 @@
 
 ## gsm.datasim (development version)
 
+- New `apply_ae_denominator_derivations()` simulates the three AE / SAE
+  Rate exposure denominators proposed in Gilead-BioStats/gsm.roadmap#481
+  on `Raw_SUBJ`: `drv_time_on_study`, `drv_time_on_treatment` and
+  `drv_sae_exposure_period` (integer days). They are derived from the
+  simulated enrollment, first dose, treatment completion and study
+  disposition fields on every snapshot, with a 30-day safety follow-up
+  window and without RNG draws
+  ([\#212](https://github.com/Gilead-Public/gsm.datasim/issues/212)).
 - New `Raw_SDRWORKLOAD` domain simulates the Redshift SDR Workload
   product per site (`study_id`, `site_id`, `pending_sdr_visit_count`,
   `upcoming_imv_flag`, `next_imv_start_date`, `as_of_date`) for the SDR
@@ -58,15 +66,6 @@
   fields on every snapshot, including unenrolled participants. The
   simulation follows the draft gsm.roadmap#61 date-precedence examples
   without defining metric denominators.
-- New
-  [`apply_premature_death_derivations()`](https://gilead-public.github.io/gsm.datasim/dev/reference/apply_premature_death_derivations.md)
-  simulates the four premature death fields from the Premature Death
-  data spec (Gilead-BioStats/gsm.roadmap#121) on `Raw_SUBJ`:
-  `drv_days_lapsed_enrl_death`, `drv_premature_death_status`,
-  `drv_treatment_related_death` and `drv_ae_medra_coded_terms`. They are
-  derived from the snapshot’s `Raw_Death`, `Raw_AE` and `Raw_STUDCOMP`
-  without RNG draws
-  ([\#213](https://github.com/Gilead-Public/gsm.datasim/issues/213)).
 - Simulated `Raw_ENROLL` data now carries the screen-failure reason
   `sfreas` on screen-failure rows. As in raw+, `sfreas` is blank for
   Inclusion/Exclusion failures; those participants get a violated
