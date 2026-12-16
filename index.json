@@ -50,6 +50,10 @@
       "tag": "data-6379f460cf6c",
       "first_built_at": "2026-11-24T00:17:24Z"
     },
+    "6883e69ff993857329b88e867b84727164082cbeda39092334c2391bce1daa33": {
+      "tag": "data-6883e69ff993",
+      "first_built_at": "2026-12-16T14:35:05Z"
+    },
     "74e22898f3d5a8ade7f854180aa38345de9ed40a95e2926e593a61ad2c36e6cf": {
       "tag": "data-74e22898f3d5",
       "first_built_at": "2026-12-15T18:16:26Z"
@@ -92,6 +96,50 @@
     }
   },
   "builds": [
+    {
+      "inputs_hash": "ccefe3ca44b8a28244c616c7072add574fc26cf5c44c10b8139cad91277ba35e",
+      "fingerprint": "6883e69ff993857329b88e867b84727164082cbeda39092334c2391bce1daa33",
+      "tag": "data-6883e69ff993",
+      "source": "dev",
+      "built_at": "2026-12-16T14:35:05Z",
+      "packages": [
+        {
+          "package": "gsm.core",
+          "version": "1.4.0.9000",
+          "remote_sha": "469de2210763d1f69d080375feaaffc43ad9e70f"
+        },
+        {
+          "package": "gsm.datasim",
+          "version": "2.2.0.9000",
+          "remote_sha": "b36a1d3056e8085760afc1e7cc5e6c5aa22ac4bf"
+        },
+        {
+          "package": "gsm.kri",
+          "version": "1.9.0",
+          "remote_sha": "e461a2909d3c126c1ad180f738eacb25b38f1c96"
+        },
+        {
+          "package": "gsm.mapping",
+          "version": "1.3.0.9000",
+          "remote_sha": "39079de7d7b33c47fecc830b33022f47a37f611c"
+        },
+        {
+          "package": "gsm.qtl",
+          "version": "1.4.0",
+          "remote_sha": "10d61781495e7b15231860b2f7879c6e00b792d0"
+        },
+        {
+          "package": "gsm.reporting",
+          "version": "1.1.9",
+          "remote_sha": "ba5cd2233660ce6a137804281ecdd85ce0375a69"
+        },
+        {
+          "package": "workr",
+          "version": "1.1.1",
+          "remote_sha": "f8346be02ed3e10971d96441ac82e13a49c0cd4f"
+        }
+      ]
+    },
     {
       "inputs_hash": "387697db6993f17516c7205d756476d6492407a7d18fe60458b342f33c629b8b",
       "fingerprint": "ab4cd9bec84c752ecd4cb5a546de498a905057263cf0b45d50a71ba3f9c82ded",
