@@ -310,6 +310,13 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
     }
+    if (!is.null(data$Raw_AE)) {
+      data$Raw_AE <- apply_sae_late_flags(
+        data$Raw_AE,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
     if (!is.null(data$Raw_SUBJ)) {
       data$Raw_SUBJ <- apply_premature_death_derivations(
         data$Raw_SUBJ,

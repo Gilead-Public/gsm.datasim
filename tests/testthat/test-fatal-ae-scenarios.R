@@ -180,6 +180,84 @@ test_that("apply_fatal_ae_scenarios is idempotent across snapshots (#142)", {
   expect_equal(twice, once, ignore_attr = TRUE)
 })
 
+test_that("new fatal SAEs do not inherit derived metadata from the template (#228)", {
+  fx <- make_fatal_ae_fixture()
+  fx$Raw_AE$mincreated_dts <- as.POSIXct("2025-01-01", tz = "UTC")
+  fx$Raw_AE$drv_sae_late_flag <- "N"
+
+  res <- apply_fatal_ae_scenarios(fx$Raw_AE, fx$Raw_Death)
+  seeded <- res[res$mdrpt_nsv %in% names(fatal_ae_terms), ]
+
+  expect_true(all(is.na(seeded$mincreated_dts)))
+  expect_true(all(is.na(seeded$drv_sae_late_flag)))
+})
+
+test_that("fatal SAE metadata survives advancing snapshot cutoffs (#228)", {
+  fx <- make_fatal_ae_fixture()
+  fx$Raw_AE$aeser <- "N"
+  fx$Raw_AE$aeser[1] <- "Y"
+  fx$Raw_AE$aest_dt <- as.Date("2025-01-01")
+  fx$Raw_AE$mincreated_dts <- as.POSIXct("2025-01-01", tz = "UTC")
+  fx$Raw_AE$drv_sae_late_flag <- NA_character_
+
+  raw_subj <- data.frame(
+    subjid = unique(fx$Raw_AE$subjid),
+    invid = "X1008",
+    stringsAsFactors = FALSE
+  )
+  first_death <- data.frame(
+    subjid = "S001",
+    death_dt = as.Date("2025-01-31"),
+    stringsAsFactors = FALSE
+  )
+  first <- apply_fatal_ae_scenarios(fx$Raw_AE, first_death)
+  first <- apply_sae_late_flags(
+    first,
+    raw_subj,
+    endDate = as.Date("2025-01-31")
+  )
+  old_event <- first[
+    first$subjid == "S001" & first$mdrpt_nsv == "Cardiac arrest",
+  ]
+
+  later_deaths <- rbind(
+    first_death,
+    data.frame(
+      subjid = "S002",
+      death_dt = as.Date("2025-02-27"),
+      stringsAsFactors = FALSE
+    )
+  )
+  later <- apply_fatal_ae_scenarios(first, later_deaths)
+  new_events <- later$subjid == "S002" &
+    later$mdrpt_nsv %in% names(fatal_ae_terms)
+
+  expect_true(all(is.na(later$drv_sae_late_flag[new_events])))
+
+  later <- apply_sae_late_flags(
+    later,
+    raw_subj,
+    endDate = as.Date("2025-02-28")
+  )
+  old_event_later <- later[
+    later$subjid == "S001" & later$mdrpt_nsv == "Cardiac arrest",
+  ]
+  new_events_later <- later[new_events, ]
+
+  expect_identical(
+    old_event_later$drv_sae_late_flag,
+    old_event$drv_sae_late_flag
+  )
+  expect_identical(old_event_later$mincreated_dts, old_event$mincreated_dts)
+  expect_false(anyNA(new_events_later$drv_sae_late_flag))
+  expect_true(all(
+    as.Date(new_events_later$mincreated_dts) >= new_events_later$aest_dt
+  ))
+  expect_true(all(
+    as.Date(new_events_later$mincreated_dts) <= as.Date("2025-02-28")
+  ))
+})
+
 test_that("apply_fatal_ae_scenarios preserves column types (#142)", {
   fx <- make_fatal_ae_fixture()
   res <- apply_fatal_ae_scenarios(fx$Raw_AE, fx$Raw_Death)

@@ -6,7 +6,7 @@
 #'
 #' @param data A named list of raw snapshot domains.
 #' @param endDate The snapshot cutoff date.
-#' @return Raw_SUBJ with six upstream disposition fields.
+#' @return Raw_SUBJ with disposition, SAE exposure and quality-flag derivations.
 #' @keywords internal
 #' @noRd
 apply_disposition_derivations <- function(data, endDate) {
@@ -78,7 +78,8 @@ apply_disposition_derivations <- function(data, endDate) {
     }
   }
 
-  consent <- data$Raw_Consents
+  consent_source <- data$Raw_Consents
+  consent <- consent_source
   if (all(c("subjid", "constype", "conscat", "cons_dt") %in% names(consent))) {
     consent <- consent[
       toupper(consent$constype) %in% "WITHDRAWAL OF CONSENT" &
@@ -93,7 +94,8 @@ apply_disposition_derivations <- function(data, endDate) {
   replace <- !is.na(other_death) & (is.na(death) | other_death < death)
   death[replace] <- other_death[replace]
 
-  ae <- data$Raw_AE
+  ae_source <- data$Raw_AE
+  ae <- ae_source
   if (!is.null(ae)) {
     fatal <- rep(FALSE, nrow(ae))
     if ("aetoxgr" %in% names(ae)) {
@@ -158,6 +160,54 @@ apply_disposition_derivations <- function(data, endDate) {
   subj$drv_death_dt <- death
   subj$drv_ae_death_dt <- ae_death
   subj$drv_study_disposition <- status
+
+  # SAE exposure period is subject-grained and only populated for participants
+  # with at least one serious AE. Main-study consent is the start date; when
+  # no consent extract is delivered, enrollment is the simulator fallback.
+  sae_subject <- rep(FALSE, n)
+  if (!is.null(ae_source) && "aeser" %in% names(ae_source)) {
+    sae_subject <- subj$subjid %in% ae_source$subjid[toupper(as.character(ae_source$aeser)) == "Y"]
+  }
+
+  main_consent <- consent_source
+  if (all(c("subjid", "conscat", "cons_dt") %in% names(consent_source))) {
+    main_consent <- consent_source[
+      toupper(as.character(consent_source$conscat)) == "MAIN STUDY CONSENT" &
+        (if ("constype" %in% names(consent_source)) {
+          toupper(as.character(consent_source$constype)) != "WITHDRAWAL OF CONSENT"
+        } else {
+          rep(TRUE, nrow(consent_source))
+        }),
+      , drop = FALSE
+    ]
+  } else {
+    main_consent <- NULL
+  }
+  exposure_start <- subject_dates(main_consent, "cons_dt")
+
+  fallback_columns <- c("drv_enrollment_dt", "enrolldt", "firstparticipantdate", "firstdosedate")
+  for (column in intersect(fallback_columns, names(subj))) {
+    replace <- is.na(exposure_start) & !is.na(as.Date(subj[[column]]))
+    exposure_start[replace] <- as.Date(subj[[column]])[replace]
+  }
+
+  exposure_end <- rep(as.Date(NA), n)
+  ongoing <- status == "Ongoing"
+  exposure_end[ongoing] <- endDate
+  disposed <- !ongoing & !is.na(status)
+  for (candidate in list(ae_death, death, withdrawn, last_contact)) {
+    replace <- disposed & !is.na(candidate) &
+      (is.na(exposure_end) | candidate < exposure_end)
+    exposure_end[replace] <- candidate[replace]
+  }
+
+  subj$drv_sae_exposure_period <- rep(NA_integer_, n)
+  eligible <- sae_subject & subj$enrollyn %in% "Y" &
+    !is.na(exposure_start) & !is.na(exposure_end)
+  subj$drv_sae_exposure_period[eligible] <- pmax(
+    as.integer(exposure_end[eligible] - exposure_start[eligible]) + 1L,
+    1L
+  )
   subj$rbqm_flags <- rep(NA_character_, n)
   if ("subject_nsv" %in% names(subj)) {
     screening_id <- paste(subj$studyid, subj$subject_nsv, sep = ":")

@@ -66,16 +66,16 @@ test_that("the safety follow-up window is a parameter and 0 ends at the IP end d
   expect_identical(res$drv_time_on_treatment[c(2, 3, 6)], c(31L, 120L, 50L))
 })
 
-test_that("SAE Exposure Period runs from consent, before enrollment, to the same end as Time on Study (#212)", {
-  res <- apply_ae_denominator_derivations(aed_subj(), aed_snapshot)
-  consent_offset <- c(1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007) %% 29
+test_that("SAE exposure period from disposition derivations is preserved (#228)", {
+  subj <- aed_subj()
+  subj$drv_sae_exposure_period <- c(rep(41L, 8), NA_integer_)
 
-  expect_type(res$drv_sae_exposure_period, "integer")
+  res <- apply_ae_denominator_derivations(subj, aed_snapshot)
+
   expect_identical(
     res$drv_sae_exposure_period,
-    c(res$drv_time_on_study[1:8] + as.integer(consent_offset), NA)
+    subj$drv_sae_exposure_period
   )
-  expect_true(all(res$drv_sae_exposure_period >= res$drv_time_on_study, na.rm = TRUE))
 })
 
 test_that("no denominator counts days after the snapshot date (#212)", {
@@ -142,7 +142,6 @@ test_that("a core-shaped run carries the denominators on every snapshot with bot
     expect_equal(subj, apply_ae_denominator_derivations(subj, as.Date(date)))
     expect_true(all(is.na(subj$drv_time_on_study[!subj$enrollyn %in% "Y"])))
     expect_false(anyNA(enr$drv_time_on_study))
-    expect_false(anyNA(enr$drv_sae_exposure_period))
     expect_identical(
       is.na(enr$drv_time_on_treatment),
       !enr$drv_ip_dosed %in% "Y"
