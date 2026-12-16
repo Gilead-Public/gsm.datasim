@@ -1,9 +1,11 @@
 #' Derive the AE / SAE Rate exposure denominators
 #'
 #' Impersonates the Stride derivation proposed in gsm.roadmap#481 so simulated
-#' `Raw_SUBJ` carries the three denominators the AE and SAE Rate KRIs can
+#' `Raw_SUBJ` carries the two denominators the AE and SAE Rate KRIs can
 #' select. Runs after [apply_disposition_derivations()] on every snapshot and
-#' draws no random numbers.
+#' draws no random numbers. SAE exposure is derived separately by
+#' [apply_disposition_derivations()] because it depends on SAE and consent
+#' records.
 #'
 #' Each denominator is (End - Start) + 1 days and never counts days after the
 #' snapshot date. The Study Disposition Date is the snapshot date while
@@ -18,15 +20,11 @@
 #'   at the snapshot date. Withdrawal and death end at the Study Disposition
 #'   Date, which caps every subject, so the window never runs past it.
 #'   `NA` for subjects who never dosed (gsm.roadmap#481 AE-Q6).
-#' * `drv_sae_exposure_period`: consent date to the Study Disposition Date.
-#'
 #' Simulation choices, pending gsm.roadmap#481 AE-Q1 / AE-Q5:
 #' * The IP end date is `drv_treatment_discontinuation_dt` when present, else
 #'   the first dose date plus 0-27 days (from `subjid`), capped at the snapshot.
 #' * A dated discontinuation without completion also ends at that date plus
 #'   the window.
-#' * The simulator has no informed consent date, so consent is the enrollment
-#'   date less 0-28 days (from `subjid`).
 #' * Simulated sources can put an end date before the start date (for example
 #'   a withdrawal dated at the snapshot start), so values are at least 1 day.
 #'
@@ -34,8 +32,8 @@
 #' @param endDate The snapshot date, acting as "today".
 #' @param nSafetyWindowDays Safety follow-up window in days, added after the
 #'   IP end date for Time on Treatment.
-#' @returns `df` with `drv_time_on_study`, `drv_time_on_treatment` and
-#'   `drv_sae_exposure_period` (integer days). Non-enrolled subjects get `NA`.
+#' @returns `df` with `drv_time_on_study` and `drv_time_on_treatment`
+#' (integer days). Non-enrolled subjects get `NA`.
 #' @keywords internal
 #' @noRd
 apply_ae_denominator_derivations <- function(
@@ -115,15 +113,15 @@ apply_ae_denominator_derivations <- function(
 
   df$drv_time_on_study <- days(enroll_dt, study_end)
   df$drv_time_on_treatment <- days(first_dose, treatment_end)
-  df$drv_sae_exposure_period <- days(enroll_dt - k %% 29L, study_end)
   df
 }
 
 #' Placeholder generators for the AE / SAE denominator columns
 #'
 #' Named after the spec columns so `add_new_var_data()` skips the
-#' RNG-consuming type fallback; [apply_ae_denominator_derivations()] fills in
-#' the values.
+#' RNG-consuming type fallback. The time denominators are filled by
+#' [apply_ae_denominator_derivations()]; SAE exposure is filled by
+#' [apply_disposition_derivations()].
 #'
 #' @param n Number of rows.
 #' @param ... Ignored.

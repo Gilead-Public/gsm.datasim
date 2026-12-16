@@ -6,7 +6,7 @@
 #'
 #' @param data A named list of raw snapshot domains.
 #' @param endDate The snapshot cutoff date.
-#' @return Raw_SUBJ with six upstream disposition fields.
+#' @return Raw_SUBJ with disposition, SAE exposure and quality-flag derivations.
 #' @keywords internal
 #' @noRd
 apply_disposition_derivations <- function(data, endDate) {
