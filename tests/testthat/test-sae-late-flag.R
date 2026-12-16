@@ -87,6 +87,32 @@ test_that("SAE entry dates agree with the flag; other AEs keep theirs (#228)", {
   expect_identical(res$mincreated_dts[!sae], ae$mincreated_dts[!sae])
 })
 
+test_that("advancing snapshot cutoffs preserves existing SAE flags and entry dates (#228)", {
+  ae <- data.frame(
+    subjid = "S1003",
+    aeser = "Y",
+    aest_dt = as.Date("2025-01-31"),
+    mincreated_dts = as.POSIXct("2025-01-01", tz = "UTC"),
+    stringsAsFactors = FALSE
+  )
+
+  first <- apply_sae_late_flags(
+    ae,
+    slf_subj(),
+    endDate = as.Date("2025-01-31")
+  )
+  later <- apply_sae_late_flags(
+    first,
+    slf_subj(),
+    endDate = as.Date("2025-02-28")
+  )
+
+  expect_identical(first$drv_sae_late_flag, "N")
+  expect_identical(as.Date(first$mincreated_dts), as.Date("2025-01-31"))
+  expect_identical(later$drv_sae_late_flag, first$drv_sae_late_flag)
+  expect_identical(later$mincreated_dts, first$mincreated_dts)
+})
+
 test_that("no SAE is entered after the snapshot date (#228)", {
   # Positions 1 and 2 of a repeat site are both late in the pattern, but the
   # second is too close to the cut to be entered late.

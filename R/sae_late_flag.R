@@ -20,8 +20,7 @@
 #' days when late, capped at the snapshot date; a late SAE that can't be
 #' entered late by then is on time instead. Runs after
 #' [apply_fatal_ae_scenarios()] on every snapshot and draws no random numbers.
-#' An SAE's flag depends only on its site and its place in the site's SAEs, and
-#' later snapshots add SAEs after the earlier ones, so flags don't change.
+#' Previously assigned flags and entry dates are retained across snapshots.
 #'
 #' @param Raw_AE A `Raw_AE` frame with `subjid`, `aeser` and `aest_dt`.
 #' @param Raw_SUBJ A `Raw_SUBJ` frame with `subjid` and `invid`, or `NULL`.
@@ -43,6 +42,11 @@ apply_sae_late_flags <- function(Raw_AE, Raw_SUBJ, endDate) {
   endDate <- as.Date(endDate)
   stopifnot(length(endDate) == 1L, !is.na(endDate))
 
+  existing_flag <- if ("drv_sae_late_flag" %in% names(Raw_AE)) {
+    as.character(Raw_AE$drv_sae_late_flag)
+  } else {
+    rep(NA_character_, n)
+  }
   start <- as.Date(Raw_AE$aest_dt)
   subjid <- as.character(Raw_AE$subjid)
   sae <- which(Raw_AE$aeser %in% "Y" & !is.na(start))
@@ -80,6 +84,7 @@ apply_sae_late_flags <- function(Raw_AE, Raw_SUBJ, endDate) {
   sae <- sae[ord]
   site <- site[ord]
   position <- as.integer(stats::ave(seq_along(sae), site, FUN = seq_along))
+  is_new <- is.na(existing_flag[sae])
 
   late <- dplyr::case_when(
     pattern[sae] == "recovering" ~ position == 1L,
@@ -96,11 +101,16 @@ apply_sae_late_flags <- function(Raw_AE, Raw_SUBJ, endDate) {
   lag <- ifelse(late, 2L + key %% 4L, key %% 2L)
   entry <- pmin(start[sae] + lag, endDate)
 
-  flag[sae] <- ifelse(late, "Y", "N")
+  flag[sae] <- existing_flag[sae]
+  flag[sae[is_new]] <- ifelse(late[is_new], "Y", "N")
   Raw_AE$drv_sae_late_flag <- flag
 
   if ("mincreated_dts" %in% names(Raw_AE)) {
-    Raw_AE$mincreated_dts <- set_entry_dates(Raw_AE$mincreated_dts, sae, entry)
+    Raw_AE$mincreated_dts <- set_entry_dates(
+      Raw_AE$mincreated_dts,
+      sae[is_new],
+      entry[is_new]
+    )
   }
   Raw_AE
 }
