@@ -67,8 +67,10 @@ The pipeline is:
 4.  Run every `gsm.kri` metric workflow, including inactive ones (so the
     example reports show them), and the `gsm.qtl` metrics.
 
-5.  Run the `gsm.reporting` workflows, then stamp `SnapshotDate` from
-    `snapshot_dates` onto `Reporting_Results` and `Reporting_Bounds`.
+5.  Run the `gsm.reporting` workflows, giving each snapshot the results
+    of the earlier ones so its change columns are filled, then stamp
+    `SnapshotDate` from `snapshot_dates` onto `Reporting_Results` and
+    `Reporting_Bounds`.
 
 6.  Combine reporting tables across snapshots and split them by group
     level.

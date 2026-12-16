@@ -2,6 +2,11 @@
 
 ## gsm.datasim (development version)
 
+- The test data bundle fills the previous-snapshot and change columns of
+  `reportingResults`, `reportingResults_country` and
+  `reportingResults_study` (`Flag_Previous`, `Score_Change` and the
+  like) from the second snapshot on. They were all `NA`
+  ([\#234](https://github.com/Gilead-Public/gsm.datasim/issues/234)).
 - New `apply_ae_denominator_derivations()` simulates the three AE / SAE
   Rate exposure denominators proposed in Gilead-BioStats/gsm.roadmap#481
   on `Raw_SUBJ`: `drv_time_on_study`, `drv_time_on_treatment` and
