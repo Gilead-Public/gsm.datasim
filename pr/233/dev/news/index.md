@@ -23,14 +23,15 @@
   `reportingResults_study` (`Flag_Previous`, `Score_Change` and the
   like) from the second snapshot on. They were all `NA`
   ([\#234](https://github.com/Gilead-Public/gsm.datasim/issues/234)).
-- New `apply_ae_denominator_derivations()` simulates the three AE / SAE
+- New `apply_ae_denominator_derivations()` simulates the two AE / SAE
   Rate exposure denominators proposed in Gilead-BioStats/gsm.roadmap#481
-  on `Raw_SUBJ`: `drv_time_on_study`, `drv_time_on_treatment` and
-  `drv_sae_exposure_period` (integer days). They are derived from the
-  simulated enrollment, first dose, treatment completion and study
-  disposition fields on every snapshot, with a 30-day safety follow-up
-  window and without RNG draws
+  on `Raw_SUBJ`: `drv_time_on_study` and `drv_time_on_treatment`
+  (integer days). They are derived from the simulated enrollment, first
+  dose, treatment completion and study disposition fields on every
+  snapshot, with a 30-day safety follow-up window and without RNG draws
   ([\#212](https://github.com/Gilead-Public/gsm.datasim/issues/212)).
+  `drv_sae_exposure_period` is derived separately from SAE and consent
+  records.
 - New `Raw_SDRWORKLOAD` domain simulates the Redshift SDR Workload
   product per site (`study_id`, `site_id`, `pending_sdr_visit_count`,
   `upcoming_imv_flag`, `next_imv_start_date`, `as_of_date`) for the SDR
