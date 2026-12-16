@@ -116,8 +116,10 @@ seed and parameters, for config <code>domains</code> plus <code>raw_domains</cod
 mapping workflows (config <code>domains</code> plus <code>extra_mappings</code>).</p></li>
 <li><p>Run every <code>gsm.kri</code> metric workflow, including inactive ones (so the
 example reports show them), and the <code>gsm.qtl</code> metrics.</p></li>
-<li><p>Run the <code>gsm.reporting</code> workflows, then stamp <code>SnapshotDate</code> from
-<code>snapshot_dates</code> onto <code>Reporting_Results</code> and <code>Reporting_Bounds</code>.</p></li>
+<li><p>Run the <code>gsm.reporting</code> workflows, giving each snapshot the results of
+the earlier ones so its change columns are filled, then stamp
+<code>SnapshotDate</code> from <code>snapshot_dates</code> onto <code>Reporting_Results</code> and
+<code>Reporting_Bounds</code>.</p></li>
 <li><p>Combine reporting tables across snapshots and split them by group level.</p></li>
 <li><p>Simulate <code>reportingActionLog</code> from the site-level reporting tables: one
 frozen <code><a href="simulate_action_log_reviews.html">simulate_action_log_reviews()</a></code> extraction per snapshot date.</p></li>

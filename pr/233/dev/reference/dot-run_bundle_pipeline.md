@@ -6,7 +6,7 @@ stamps `SnapshotDate` on reporting Results and Bounds.
 ## Usage
 
 ``` r
-.run_bundle_pipeline(raw, workflows, snapshot_date)
+.run_bundle_pipeline(raw, workflows, snapshot_date, previous = NULL)
 ```
 
 ## Arguments
@@ -23,6 +23,12 @@ stamps `SnapshotDate` on reporting Results and Bounds.
 - snapshot_date:
 
   Snapshot `Date`.
+
+- previous:
+
+  `Reporting_Results` of the earlier snapshots, or `NULL` for the first
+  one. The reporting workflows calculate each row's change from the
+  previous snapshot against these.
 
 ## Value
 
