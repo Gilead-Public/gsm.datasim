@@ -50,7 +50,7 @@ runs:
         }
         extra <- strsplit(trimws(Sys.getenv("EXTRA")), "\\s+")[[1]]
         extra <- extra[nzchar(extra)]
-        if (length(extra)) pak::pkg_install(extra, upgrade = FALSE)
+        if (length(extra)) pak::pkg_install(extra, dependencies = TRUE, upgrade = FALSE)
     - name: Build bundle
       id: build
       shell: bash
