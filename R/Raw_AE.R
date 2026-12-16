@@ -220,6 +220,11 @@ apply_fatal_ae_scenarios <- function(Raw_AE, Raw_Death) {
   }
 
   template <- Raw_AE[1, , drop = FALSE]
+  previous_fatal <- Raw_AE[
+    Raw_AE$mdrpt_nsv %in% names(fatal_ae_terms),
+    ,
+    drop = FALSE
+  ]
   ae <- Raw_AE[!Raw_AE$mdrpt_nsv %in% names(fatal_ae_terms), , drop = FALSE]
 
   deaths <- Raw_Death[!duplicated(Raw_Death$subjid), , drop = FALSE]
@@ -274,6 +279,24 @@ apply_fatal_ae_scenarios <- function(Raw_AE, Raw_Death) {
     names(seeded)
   )) {
     seeded[[col]] <- values[[col]]
+  }
+  if ("mincreated_dts" %in% names(seeded)) {
+    seeded$mincreated_dts[] <- NA
+  }
+  if ("drv_sae_late_flag" %in% names(seeded)) {
+    seeded$drv_sae_late_flag[] <- NA_character_
+  }
+
+  # Subject and reserved term identify each deterministic seeded event.
+  event_key <- function(x) {
+    paste(as.character(x$subjid), as.character(x$mdrpt_nsv), sep = "\r")
+  }
+  previous_idx <- match(event_key(seeded), event_key(previous_fatal))
+  for (col in intersect(
+    c("drv_sae_late_flag", "mincreated_dts"),
+    names(seeded)
+  )) {
+    seeded[[col]] <- previous_fatal[[col]][previous_idx]
   }
 
   res <- rbind(ae, seeded)
