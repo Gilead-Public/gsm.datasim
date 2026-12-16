@@ -48,7 +48,7 @@ fake_raw_snapshot <- function(i) {
   )
 }
 
-fake_pipeline <- function(raw, workflows, snapshot_date) {
+fake_pipeline <- function(raw, workflows, snapshot_date, previous = NULL) {
   results <- data.frame(
     GroupID = c(2, 1, 1, 10, 100),
     GroupLevel = c("Site", "Site", "Site", "Country", "Study"),

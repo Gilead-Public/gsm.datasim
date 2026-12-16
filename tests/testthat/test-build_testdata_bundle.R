@@ -327,6 +327,8 @@ test_that(".run_bundle_pipeline() chains mapping, metrics, and reporting and sta
   )
   out <- .run_bundle_pipeline(fake_raw_snapshot(1), wfs, as.Date("2025-02-01"))
 
+  expect_null(seen$reporting$Reporting_Results_Longitudinal)
+  expect_identical(seen$reporting$dSnapshotDate, as.Date("2025-02-01"))
   expect_identical(seen$metrics$lWorkflows, wfs$metrics)
   expect_identical(seen$reporting$lWorkflows, wfs$metrics)
   expect_identical(seen$reporting$lAnalyzed, out$analyzed)
@@ -340,6 +342,56 @@ test_that(".run_bundle_pipeline() chains mapping, metrics, and reporting and sta
     as.Date("2025-02-01")
   )
   expect_null(out$reporting$Reporting_Groups$SnapshotDate)
+})
+
+test_that(".run_bundle_pipeline() gives the reporting workflows the earlier snapshots (#234)", {
+  skip_if_no_bundle_pipeline()
+  seen <- list()
+  local_mocked_bindings(
+    Ingest = function(raw, spec) list(Raw_SUBJ = raw$Raw_SUBJ),
+    .package = "gsm.mapping"
+  )
+  local_mocked_bindings(
+    RunWorkflows = function(lWorkflows, lData) {
+      seen[[lWorkflows$stage]] <<- lData
+      list(Reporting_Results = data.frame(x = 1), Reporting_Bounds = data.frame(x = 1))
+    },
+    .package = "workr"
+  )
+  wfs <- list(
+    spec = list(),
+    mappings = list(stage = "mappings"),
+    metrics = list(stage = "metrics"),
+    reporting = list(stage = "reporting")
+  )
+  previous <- data.frame(GroupID = "S1", SnapshotDate = as.Date("2025-02-01"))
+  .run_bundle_pipeline(fake_raw_snapshot(1), wfs, as.Date("2025-03-01"), previous)
+
+  expect_identical(seen$reporting$Reporting_Results_Longitudinal, previous)
+  expect_null(seen$mappings$Reporting_Results_Longitudinal)
+})
+
+test_that("build_testdata_bundle() runs each snapshot with the results of the earlier ones (#234)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  seen <- list()
+  local_fake_bundle_stages()
+  local_mocked_bindings(
+    .run_bundle_pipeline = function(raw, workflows, snapshot_date, previous = NULL) {
+      # list() keeps a NULL as an element.
+      seen <<- c(seen, list(previous))
+      fake_pipeline(raw, workflows, snapshot_date)
+    }
+  )
+  local_fake_package_versions()
+  build_testdata_bundle(withr::local_tempdir(), small_bundle_config())
+
+  expect_length(seen, 2)
+  expect_null(seen[[1]])
+  expect_identical(
+    seen[[2]],
+    fake_pipeline(NULL, NULL, as.Date("2025-02-01"))$reporting$Reporting_Results
+  )
 })
 
 test_that("snapshot.json follows the refresh snapshot format (#134, #151)", {
