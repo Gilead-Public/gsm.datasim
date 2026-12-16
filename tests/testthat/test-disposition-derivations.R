@@ -71,7 +71,7 @@ test_that("disposition reproduces P-01 to P-06 and all nine draft statuses (#169
   }
 })
 
-test_that("SAE exposure period is subject-level and follows consent/disposition rules", {
+test_that("SAE exposure period is subject-level and follows consent/disposition rules (#228)", {
   data <- disposition_source_fixture()
   data$Raw_AE$aeser <- c("Y", "N")
   data$Raw_AE$aest_dt <- as.Date(c("2026-02-01", "2026-02-15"))

@@ -180,7 +180,7 @@ test_that("apply_fatal_ae_scenarios is idempotent across snapshots (#142)", {
   expect_equal(twice, once, ignore_attr = TRUE)
 })
 
-test_that("new fatal SAEs do not inherit derived metadata from the template", {
+test_that("new fatal SAEs do not inherit derived metadata from the template (#228)", {
   fx <- make_fatal_ae_fixture()
   fx$Raw_AE$mincreated_dts <- as.POSIXct("2025-01-01", tz = "UTC")
   fx$Raw_AE$drv_sae_late_flag <- "N"

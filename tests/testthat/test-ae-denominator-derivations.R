@@ -66,7 +66,7 @@ test_that("the safety follow-up window is a parameter and 0 ends at the IP end d
   expect_identical(res$drv_time_on_treatment[c(2, 3, 6)], c(31L, 120L, 50L))
 })
 
-test_that("SAE exposure period from disposition derivations is preserved (#451)", {
+test_that("SAE exposure period from disposition derivations is preserved (#228)", {
   subj <- aed_subj()
   subj$drv_sae_exposure_period <- c(rep(41L, 8), NA_integer_)
 
