@@ -173,8 +173,11 @@ apply_disposition_derivations <- function(data, endDate) {
   if (all(c("subjid", "conscat", "cons_dt") %in% names(consent_source))) {
     main_consent <- consent_source[
       toupper(as.character(consent_source$conscat)) == "MAIN STUDY CONSENT" &
-        (!("constype" %in% names(consent_source)) |
-          toupper(as.character(consent_source$constype)) != "WITHDRAWAL OF CONSENT"),
+        (if ("constype" %in% names(consent_source)) {
+          toupper(as.character(consent_source$constype)) != "WITHDRAWAL OF CONSENT"
+        } else {
+          rep(TRUE, nrow(consent_source))
+        }),
       , drop = FALSE
     ]
   } else {
