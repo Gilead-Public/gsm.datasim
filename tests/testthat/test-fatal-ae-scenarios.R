@@ -192,7 +192,7 @@ test_that("new fatal SAEs do not inherit derived metadata from the template", {
   expect_true(all(is.na(seeded$drv_sae_late_flag)))
 })
 
-test_that("fatal SAE metadata survives advancing snapshot cutoffs", {
+test_that("fatal SAE metadata survives advancing snapshot cutoffs (#228)", {
   fx <- make_fatal_ae_fixture()
   fx$Raw_AE$aeser <- "N"
   fx$Raw_AE$aeser[1] <- "Y"
