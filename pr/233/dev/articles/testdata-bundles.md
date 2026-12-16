@@ -363,7 +363,8 @@ is the worked example.
 #### 4. Use it downstream
 
 Other packages read the object as `gsm.core::<name>`; gsm.kri reads
-`gsm.core::reportingActionLog`, for example
+[`gsm.core::reportingActionLog`](https://gilead-public.github.io/gsm.core/reference/reportingActionLog.html),
+for example
 ([Gilead-Public/gsm.kri#281](https://github.com/Gilead-Public/gsm.kri/pull/281)).
 Don’t hard-code row counts in tests, because they change between
 releases.
