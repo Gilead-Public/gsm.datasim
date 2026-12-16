@@ -4,7 +4,7 @@
 \alias{.run_bundle_pipeline}
 \title{Run the bundle pipeline for one snapshot}
 \usage{
-.run_bundle_pipeline(raw, workflows, snapshot_date)
+.run_bundle_pipeline(raw, workflows, snapshot_date, previous = NULL)
 }
 \arguments{
 \item{raw}{A raw-data snapshot.}
@@ -12,6 +12,10 @@
 \item{workflows}{Output of \code{.bundle_workflows()}.}
 
 \item{snapshot_date}{Snapshot \code{Date}.}
+
+\item{previous}{\code{Reporting_Results} of the earlier snapshots, or \code{NULL} for
+the first one. The reporting workflows calculate each row's change from
+the previous snapshot against these.}
 }
 \value{
 List with \code{mapped}, \code{analyzed}, and \code{reporting}.

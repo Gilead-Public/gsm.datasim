@@ -12,8 +12,10 @@
 #'    mapping workflows (config `domains` plus `extra_mappings`).
 #' 4. Run every `gsm.kri` metric workflow, including inactive ones (so the
 #'    example reports show them), and the `gsm.qtl` metrics.
-#' 5. Run the `gsm.reporting` workflows, then stamp `SnapshotDate` from
-#'    `snapshot_dates` onto `Reporting_Results` and `Reporting_Bounds`.
+#' 5. Run the `gsm.reporting` workflows, giving each snapshot the results of
+#'    the earlier ones so its change columns are filled, then stamp
+#'    `SnapshotDate` from `snapshot_dates` onto `Reporting_Results` and
+#'    `Reporting_Bounds`.
 #' 6. Combine reporting tables across snapshots and split them by group level.
 #' 7. Simulate `reportingActionLog` from the site-level reporting tables: one
 #'    frozen [simulate_action_log_reviews()] extraction per snapshot date.
@@ -125,9 +127,20 @@ build_testdata_bundle <- function(
   snapshots <- .simulate_bundle_snapshots(config)
   workflows <- .bundle_workflows(config)
 
-  pipeline <- lapply(seq_along(snapshots), function(i) {
-    .run_bundle_pipeline(snapshots[[i]], workflows, config$snapshot_dates[[i]])
-  })
+  pipeline <- list()
+  previous <- NULL
+  for (i in seq_along(snapshots)) {
+    pipeline[[i]] <- .run_bundle_pipeline(
+      snapshots[[i]],
+      workflows,
+      config$snapshot_dates[[i]],
+      previous
+    )
+    previous <- dplyr::bind_rows(
+      previous,
+      pipeline[[i]]$reporting$Reporting_Results
+    )
+  }
   final <- length(pipeline)
 
   analyzed <- pipeline[[final]]$analyzed
@@ -564,9 +577,12 @@ read_testdata_object <- function(path, name) {
 #' @param raw A raw-data snapshot.
 #' @param workflows Output of `.bundle_workflows()`.
 #' @param snapshot_date Snapshot `Date`.
+#' @param previous `Reporting_Results` of the earlier snapshots, or `NULL` for
+#'   the first one. The reporting workflows calculate each row's change from
+#'   the previous snapshot against these.
 #' @returns List with `mapped`, `analyzed`, and `reporting`.
 #' @keywords internal
-.run_bundle_pipeline <- function(raw, workflows, snapshot_date) {
+.run_bundle_pipeline <- function(raw, workflows, snapshot_date, previous = NULL) {
   lRaw <- gsm.mapping::Ingest(raw, workflows$spec)
   mapped <- workr::RunWorkflows(workflows$mappings, lRaw)
   metrics <- .runnable_metric_workflows(workflows$metrics, mapped)
@@ -576,7 +592,16 @@ read_testdata_object <- function(path, name) {
   )
   reporting <- workr::RunWorkflows(
     workflows$reporting,
-    c(mapped, list(lAnalyzed = analyzed, lWorkflows = metrics))
+    c(
+      mapped,
+      list(
+        lAnalyzed = analyzed,
+        lWorkflows = metrics,
+        # The change is taken from the snapshot dated just before this one.
+        dSnapshotDate = snapshot_date,
+        Reporting_Results_Longitudinal = previous
+      )
+    )
   )
   reporting$Reporting_Results$SnapshotDate <- snapshot_date
   reporting$Reporting_Bounds$SnapshotDate <- snapshot_date
