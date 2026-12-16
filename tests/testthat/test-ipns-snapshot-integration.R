@@ -295,6 +295,8 @@ test_that("the config-native path aligns Raw_STUDCOMP with IP non-starter status
   for (k in seq_along(snaps)) {
     subj <- snaps[[k]]$Raw_SUBJ
     sc <- snaps[[k]]$Raw_STUDCOMP
+    # Non-enrolled subjects have no status or anchor, so they are left as drawn.
+    sc <- sc[sc$subjid %in% subj$subjid[subj$enrollyn %in% "Y"], ]
     as_of <- as.Date(names(snaps)[[k]])
     i <- match(sc$subjid, subj$subjid)
     status <- subj$drv_ip_nonstarter_status[i]
@@ -313,11 +315,7 @@ test_that("the config-native path aligns Raw_STUDCOMP with IP non-starter status
       subj$drv_enrollment_dt
     )[i]
     created <- as.Date(sc$mincreated_dts)
-    # Non-enrolled subjects have no status or anchor, so they are left as drawn.
-    has_status <- !is.na(status)
-    expect_true(all(
-      created[has_status] >= anchor[has_status] & created[has_status] <= as_of
-    ))
+    expect_true(all(created >= anchor & created <= as_of))
   }
 
   now <- snaps[[3]]$Raw_STUDCOMP

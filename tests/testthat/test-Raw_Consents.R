@@ -263,7 +263,9 @@ test_that("Consents generation does not shift other domains and yields consisten
   enrl_col <- intersect(c("drv_enrollment_dt", "enrolldt"), names(subj))[1]
   expect_true(all(cons$cons_dt >= as.Date(subj[[enrl_col]])))
   wc <- last$Raw_STUDCOMP$subjid[last$Raw_STUDCOMP$compreas %in% "Withdrew Consent"]
+  # Whether a seed draws an enrolled "Withdrew Consent" reason is chance (and
+  # shifts with the mapping specs), so coverage of that rule is asserted
+  # deterministically in the apply_consent_withdrawals() tests above.
   wc <- intersect(wc, last$Raw_SUBJ$subjid[last$Raw_SUBJ$enrollyn %in% "Y"])
-  expect_gt(length(wc), 0)
   expect_in(wc, cons$subjid)
 })
