@@ -1,4 +1,6 @@
-# gsm.datasim (development version)
+# gsm.datasim v2.3.0
+
+This minor release expands simulated data for site risk assessments and adds tools for exploring and extending the shared test data bundles.
 
 - `Raw_SUBJ` now carries subject-level `drv_sae_exposure_period` for participants with at least one SAE. The integer is calculated from main-study consent through the study-disposition end date, using `(end - start) + 1`; participants without an SAE or with incomplete start/end dates receive `NA`.
 - Simulated `Raw_AE` now carries the SAE late flag `drv_sae_late_flag` from the SAE Timeliness data spec (Gilead-BioStats/gsm.roadmap#451): `NA` for non-serious AEs, `"Y"`/`"N"` for SAEs. Each site's SAEs follow a pattern keyed on the site ID, so most sites report on time, some report one SAE late and recover, and a minority report late repeatedly; the bundle's sites reach every SAE Timeliness status (Red, Yellow, Green after recovery, Green). An SAE's `mincreated_dts` now agrees with its flag (0-1 days after the AE start date on time, 2-5 days late) and is never after the snapshot date. The flag is derived without RNG draws (#228).
