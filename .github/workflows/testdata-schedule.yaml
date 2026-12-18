@@ -55,7 +55,7 @@ jobs:
                 echo "No $branch branch in $OWNER/$pkg; skipping."
                 continue
               fi
-              if PACKAGE="$pkg" SHA="$sha" jq -e 'any(.builds[].packages[];
+              if PACKAGE="$pkg" SHA="$sha" BRANCH="$branch" jq -e 'any(.builds[] | select(.source == $ENV.BRANCH) | .packages[];
                   .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' \
                   "$RUNNER_TEMP/index.json" > /dev/null; then
                 continue
