@@ -25,8 +25,8 @@ permissions:
 jobs:
   rebuild:
     if: >-
-      (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'data-')) &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'data-'))
     runs-on: ubuntu-latest
     # Job-level, so events skipped by `if` can't cancel a real rebuild. Each run
     # rebuilds everything, so a newer run makes an older one redundant.
