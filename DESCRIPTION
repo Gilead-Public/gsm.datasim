@@ -51,9 +51,9 @@ Suggests:
 VignetteBuilder: 
     knitr
 Remotes:
-    gsm.core=Gilead-Public/gsm.core@release-1.4.1,
+    gsm.core=Gilead-Public/gsm.core@dev,
     gsm.kri=Gilead-Public/gsm.kri@dev,
-    gsm.mapping=Gilead-Public/gsm.mapping@release-1.4.0,
+    gsm.mapping=Gilead-Public/gsm.mapping@dev,
     gsm.qtl=Gilead-Public/gsm.qtl@dev,
     gsm.reporting=Gilead-Public/gsm.reporting@dev,
     workr=Gilead-Public/workr@main
