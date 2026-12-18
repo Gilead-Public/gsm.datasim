@@ -455,7 +455,12 @@ generate_snapshots_from_combined_specs <- function(
         data$Raw_SUBJ,
         data$Raw_STUDCOMP,
         endDate = end_dates[[snapshot_idx]],
-        n_previous = NROW(previous_data$Raw_Consents)
+        n_previous = NROW(.consent_withdrawal_rows(previous_data$Raw_Consents))
+      )
+      data$Raw_Consents <- apply_main_study_consents(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
       )
     }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {

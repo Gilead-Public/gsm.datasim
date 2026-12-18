@@ -523,6 +523,31 @@ generate_data_from_workflows <- function(
     data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
   }
 
+  # Align deaths with enrollment before the premature-death derivations.
+  # Explicit subject or date overrides win, so timing is skipped for them.
+  if (!is.null(data$Raw_Death) &&
+      length(intersect(c("subjid", "death_dt"), names(column_overrides$Raw_Death))) == 0) {
+    data$Raw_Death <- apply_death_timing(
+      data$Raw_Death,
+      data$Raw_SUBJ,
+      endDate = end_date,
+      n_previous = NROW(previous_data$Raw_Death),
+      studcomp = data$Raw_STUDCOMP
+    )
+  }
+
+  if (!is.null(data$Raw_Consents) &&
+      length(intersect(
+        c("subjid", "cons_dt", "constype", "conscat"),
+        names(column_overrides$Raw_Consents)
+      )) == 0) {
+    data$Raw_Consents <- apply_main_study_consents(
+      data$Raw_Consents,
+      data$Raw_SUBJ,
+      endDate = end_date
+    )
+  }
+
   if (!is.null(data$Raw_AE)) {
     overridden_columns <- intersect(
       c("drv_sae_late_flag", "mincreated_dts"),

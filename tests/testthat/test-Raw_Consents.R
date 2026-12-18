@@ -268,4 +268,39 @@ test_that("Consents generation does not shift other domains and yields consisten
   # deterministically in the apply_consent_withdrawals() tests above.
   wc <- intersect(wc, last$Raw_SUBJ$subjid[last$Raw_SUBJ$enrollyn %in% "Y"])
   expect_in(wc, cons$subjid)
+
+  # Every enrolled subject has an initial main-study consent, so SAE subjects
+  # get an exposure period from it.
+  initial <- cons[cons$constype %in% "CONSENT", ]
+  enrolled <- last$Raw_SUBJ$subjid[last$Raw_SUBJ$enrollyn %in% "Y" &
+    !is.na(last$Raw_SUBJ[[enrl_col]])]
+  expect_setequal(initial$subjid, enrolled)
+  sae <- intersect(enrolled, last$Raw_AE$subjid[last$Raw_AE$aeser %in% "Y"])
+  expect_gt(length(sae), 0)
+  exposure <- last$Raw_SUBJ$drv_sae_exposure_period[match(sae, last$Raw_SUBJ$subjid)]
+  expect_false(anyNA(exposure))
+  # Later snapshots still add withdrawals beyond the carried-over initial consents.
+  withdrawals <- function(s) sum(s$Raw_Consents$constype %in% "WITHDRAWAL OF CONSENT")
+  expect_gt(withdrawals(with[[3]]), withdrawals(with[[1]]))
+})
+
+test_that("apply_main_study_consents adds one enrollment-dated consent per enrolled subject (#617)", {
+  d <- make_withdrawal_data()
+  end <- as.Date("2012-03-31")
+  set.seed(1)
+  before <- .Random.seed
+
+  res <- apply_main_study_consents(d$consents, d$subj, end)
+
+  expect_identical(.Random.seed, before)
+  expect_equal(res[seq_len(nrow(d$consents)), ], d$consents)
+  added <- res[-seq_len(nrow(d$consents)), ]
+  enrolled <- d$subj$subjid[d$subj$enrollyn %in% "Y" & d$subj$drv_enrollment_dt <= end]
+  expect_setequal(added$subjid, enrolled)
+  expect_true(all(added$constype == "CONSENT"))
+  expect_true(all(added$conscat == "MAIN STUDY CONSENT"))
+  expect_true(all(added$studyid == "X"))
+  expect_equal(added$cons_dt, d$subj$drv_enrollment_dt[match(added$subjid, d$subj$subjid)])
+  expect_identical(apply_main_study_consents(res, d$subj, end), res)
+  expect_null(apply_main_study_consents(NULL, d$subj, end))
 })

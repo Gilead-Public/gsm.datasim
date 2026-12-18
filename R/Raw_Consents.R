@@ -14,7 +14,7 @@ Raw_Consents <- function(data, previous_data, spec, startDate, ...) {
   curr_spec <- spec$Raw_Consents
 
   if ("Raw_Consents" %in% names(previous_data)) {
-    dataset <- previous_data$Raw_Consents
+    dataset <- .consent_withdrawal_rows(previous_data$Raw_Consents)
     previous_row_num <- nrow(dataset)
   } else {
     dataset <- NULL
@@ -59,6 +59,85 @@ conscat <- function(n, ...) {
 
 cons_dt <- function(n, startDate, ...) {
   as.Date(startDate)
+}
+
+# Withdrawal rows of a carried-over `Raw_Consents`. Initial main-study consents
+# are rebuilt on every snapshot by apply_main_study_consents(), so generators
+# and withdrawal alignment count and extend withdrawals only.
+.consent_withdrawal_rows <- function(consents) {
+  if (is.null(consents) || !("constype" %in% names(consents))) {
+    return(consents)
+  }
+  keep <- toupper(as.character(consents$constype)) %in% "WITHDRAWAL OF CONSENT"
+  if (all(keep)) {
+    return(consents)
+  }
+  consents <- consents[keep, , drop = FALSE]
+  rownames(consents) <- NULL
+  consents
+}
+
+#' Add initial main-study consents for enrolled subjects
+#'
+#' `Raw_Consents()` only simulates consent withdrawals, so without this the
+#' SAE exposure period has no main-study consent to start from. This appends
+#' one "CONSENT" / "MAIN STUDY CONSENT" row, dated on the enrollment date, for
+#' every subject enrolled by `endDate` who has no non-withdrawal main-study
+#' consent. The `Consents` mapping keeps only withdrawals, so mapped data is
+#' unchanged. No RNG draws are made.
+#'
+#' @param consents A `Raw_Consents` frame with `subjid`, a Date `cons_dt`,
+#'   `constype` and `conscat`, or `NULL`.
+#' @param subj The snapshot's `Raw_SUBJ` with `subjid`, `enrollyn` and
+#'   `drv_enrollment_dt` (or `enrolldt`).
+#' @param endDate Snapshot date.
+#' @returns `consents` with appended rows, or unchanged when it cannot be
+#'   aligned.
+#' @keywords internal
+#' @noRd
+apply_main_study_consents <- function(consents, subj, endDate) {
+  enrl_col <- intersect(c("drv_enrollment_dt", "enrolldt"), names(subj))
+  if (
+    is.null(consents) ||
+      !all(c("subjid", "cons_dt", "constype", "conscat") %in% names(consents)) ||
+      !inherits(consents$cons_dt, "Date") ||
+      is.null(subj) || length(enrl_col) == 0 ||
+      !all(c("subjid", "enrollyn") %in% names(subj))
+  ) {
+    return(consents)
+  }
+
+  endDate <- as.Date(endDate)
+  subj_id <- as.character(subj$subjid)
+  enrl_dt <- as.Date(subj[[enrl_col[[1]]]])
+  enrolled <- subj$enrollyn %in% "Y" & !is.na(enrl_dt) & enrl_dt <= endDate
+  main <- toupper(as.character(consents$conscat)) %in% "MAIN STUDY CONSENT" &
+    !(toupper(as.character(consents$constype)) %in% "WITHDRAWAL OF CONSENT") &
+    !is.na(consents$cons_dt)
+  ids <- setdiff(subj_id[enrolled], as.character(consents$subjid[main]))
+  if (length(ids) == 0) {
+    return(consents)
+  }
+
+  hit <- match(ids, subj_id)
+  added <- consents[rep(NA_integer_, length(ids)), , drop = FALSE]
+  added$subjid <- ids
+  added$cons_dt <- enrl_dt[hit]
+  added$constype <- "CONSENT"
+  added$conscat <- "MAIN STUDY CONSENT"
+  if ("studyid" %in% names(added)) {
+    study <- consents$studyid[!is.na(consents$studyid)]
+    added$studyid <- if (length(study) > 0) {
+      study[[1]]
+    } else if ("studyid" %in% names(subj)) {
+      subj$studyid[hit]
+    } else {
+      NA
+    }
+  }
+  consents <- dplyr::bind_rows(consents, added)
+  rownames(consents) <- NULL
+  consents
 }
 
 #' Align consent withdrawals with enrolled subjects

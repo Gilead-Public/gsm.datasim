@@ -28,7 +28,7 @@ This minor release expands simulated data for site risk assessments and adds too
 - Simulated data now covers every category of the COD tracker distributions (Gilead-BioStats/gsm.roadmap#617), all without extra RNG draws:
   - `Raw_Death` dates are aligned with enrollment, so both premature-death windows (1-30 and 31-90 days) occur. Every enrolled participant whose `Raw_STUDCOMP` reason is "Death" gets a death record.
   - `Raw_STUDCOMP` adds a "Physician Decision" reason, giving the "Study Discontinuation: Other" disposition.
-  - `Raw_Consents` adds consent withdrawals that match `Raw_STUDCOMP`, giving the "Withdrawal by Participant" disposition. Every "Withdrew Consent" participant gets one, so no simulated disposition is "Blank".
+  - `Raw_Consents` adds consent withdrawals that match `Raw_STUDCOMP`, giving the "Withdrawal by Participant" disposition. Every "Withdrew Consent" participant gets one, so no simulated disposition is "Blank". Every enrolled participant also gets an initial main-study consent (`constype` "CONSENT"), dated on enrollment, which starts `drv_sae_exposure_period`. The `Consents` mapping keeps only withdrawals, so mapped data is unchanged.
   - `Raw_PD` adds a "Stratification error" category.
 - New `death_rate` argument to `create_study_config()`, `create_longitudinal_study()`, `generate_data_from_workflows()` and related study builders sets the share of participants with a death record. The default is 1/85. Study completion death reasons use available death slots; excess reasons are changed to "Physician Decision" so the target is preserved (#617).
 - The test data bundle config accepts `raw_domains`, which are simulated but not mapped. The bundle now simulates `Raw_Consents` this way, so `lSource` carries it (#617).
