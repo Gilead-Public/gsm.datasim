@@ -16,7 +16,8 @@ create_study_config(
   reporting_package = NULL,
   reporting_workflows = NULL,
   outlier_intensity = 1,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1/85
 )
 ```
 
@@ -76,6 +77,12 @@ create_study_config(
     if given (named vitals must then be among them), else the vitals the
     domain names, else the top-level `vVitals`, else all eight.
     `vVitals` cannot be set inside a vital.
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 

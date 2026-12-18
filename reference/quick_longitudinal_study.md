@@ -15,7 +15,8 @@ quick_longitudinal_study(
   include_pipeline = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 ```
 
@@ -75,6 +76,12 @@ quick_longitudinal_study(
 - verbose:
 
   Whether to print progress/output messages
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 

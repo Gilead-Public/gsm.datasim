@@ -24,7 +24,8 @@ generate_data_from_workflows(
   domain_counts = NULL,
   desired_domains = NULL,
   column_overrides = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1/85
 )
 ```
 
@@ -78,10 +79,11 @@ generate_data_from_workflows(
   (e.g. `list(Raw_AE = 300, Raw_LB = 500)`). In multi-snapshot mode
   these are the targets for the *last* snapshot; earlier snapshots ramp
   up via `count_gen()`. Domains not listed here receive a default based
-  on heuristic multipliers of `n_participants`. Exception: `Raw_VS` is
-  generated per subject-visit, so its value is a *subject* count (capped
-  at the enrolled roster); each selected subject contributes one row per
-  scheduled visit.
+  on heuristic multipliers of `n_participants`. When `Raw_SUBJ` is
+  present, default `Raw_Death` counts follow each snapshot's subject
+  count and `death_rate`. `Raw_VS` is generated per subject-visit, so
+  its value is a *subject* count (capped at the enrolled roster); each
+  selected subject contributes one row per scheduled visit.
 
 - desired_domains:
 
@@ -146,6 +148,12 @@ generate_data_from_workflows(
     if given (named vitals must then be among them), else the vitals the
     domain names, else the top-level `vVitals`, else all eight.
     `vVitals` cannot be set inside a vital.
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 

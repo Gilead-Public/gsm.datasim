@@ -24,7 +24,8 @@ create_multiple_longitudinal_studies(
   parallel = FALSE,
   export_studies = FALSE,
   export_dir = ".",
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 ```
 
@@ -125,6 +126,12 @@ create_multiple_longitudinal_studies(
 - verbose:
 
   Whether to print progress/output messages (default FALSE)
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 

@@ -9,7 +9,7 @@ instead:
 and
 [`generate_study_data()`](https://gilead-public.github.io/gsm.datasim/reference/generate_study_data.md).
 See
-[`vignette("study-setup", package = "gsm.datasim")`](https://gilead-public.github.io/gsm.datasim/articles/study-setup.md)
+[`vignette("gsm.datasim", package = "gsm.datasim")`](https://gilead-public.github.io/gsm.datasim/articles/gsm.datasim.md)
 for a full walkthrough.
 
 ## Usage
@@ -26,7 +26,8 @@ generate_rawdata_for_single_study(
   package,
   strStartDate = "2012-01-01",
   desired_specs = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1/85
 )
 ```
 
@@ -93,6 +94,12 @@ generate_rawdata_for_single_study(
     if given (named vitals must then be among them), else the vitals the
     domain names, else the top-level `vVitals`, else all eight.
     `vVitals` cannot be set inside a vital.
+
+- death_rate:
+
+  Expected share of participants with a `Raw_Death` record, a single
+  number between 0 and 1. The default, `1 / 85`, keeps the historical
+  death volume; raise it to populate death-based breakdowns.
 
 ## Value
 

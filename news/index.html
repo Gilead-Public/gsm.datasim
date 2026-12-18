@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gsm.datasim</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -18,9 +18,19 @@
       <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/domain-registry.html">Understanding the Domain Registry</a></li>
-    <li><a class="dropdown-item" href="../articles/study-setup.html">Setting up Clinical Studies with gsm.datasim</a></li>
+    <li><a class="dropdown-item" href="../articles/testdata-bundles.html">Test data bundles</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-ecosystem" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Ecosystem</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-ecosystem"><li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.core/">gsm.core</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.mapping/">gsm.mapping</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.kri/">gsm.kri</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.qtl/">gsm.qtl</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.reporting/">gsm.reporting</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.vizr/">gsm.vizr</a></li>
+    <li><a class="dropdown-item" href="https://gilead-public.github.io/gsm.datasim/">gsm.datasim</a></li>
+  </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><a class="dropdown-item" href="../examples/example_demo.html">gsm.datasim Demo</a></li>
@@ -28,6 +38,7 @@
     <li><a class="dropdown-item" href="../examples/example_domain_registry.html">Domain Registry</a></li>
     <li><a class="dropdown-item" href="../examples/example_multiple_studies.html">Generating Multiple Studies</a></li>
     <li><a class="dropdown-item" href="../examples/example_workflow_driven.html">Workflow-Driven Data Generation</a></li>
+    <li><a class="dropdown-item" href="../testdata-explorer/index.html">Test Data Explorer</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -45,6 +56,25 @@
       <small>Source: <a href="https://github.com/Gilead-Public/gsm.datasim/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.3.0" id="gsmdatasim-v230">gsm.datasim v2.3.0<a class="anchor" aria-label="anchor" href="#gsmdatasim-v230"></a></h2>
+<p>This minor release expands simulated data for site risk assessments and adds tools for exploring and extending the shared test data bundles.</p>
+<ul><li>New <code>Raw_BURDEN</code> domain simulates per-site active-protocol counts for the Site Burden KRI and is included in the test data bundle (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/203" class="external-link">#203</a>).</li>
+<li>New <code>Raw_SDRWORKLOAD</code> domain simulates per-site pending SDR visits and upcoming IMVs for the SDR Workload KRI, covering every threshold boundary, and is included in the test data bundle (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/229" class="external-link">#229</a>).</li>
+<li>Simulated <code>Raw_AE</code> now carries the SAE late flag <code>drv_sae_late_flag</code>, with site patterns that reach every SAE Timeliness status (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/228" class="external-link">#228</a>).</li>
+<li>Simulated <code>Raw_SUBJ</code> now carries <code>drv_sae_exposure_period</code> for participants with at least one SAE (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/228" class="external-link">#228</a>).</li>
+<li>New <code>apply_ae_denominator_derivations()</code> simulates the AE / SAE Rate exposure denominators <code>drv_time_on_study</code> and <code>drv_time_on_treatment</code> on <code>Raw_SUBJ</code> (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/212" class="external-link">#212</a>).</li>
+<li>New <code><a href="../reference/apply_premature_death_derivations.html">apply_premature_death_derivations()</a></code> simulates the four Premature Death fields on <code>Raw_SUBJ</code> (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/213" class="external-link">#213</a>).</li>
+<li>Simulated raw data now includes upstream study disposition fields on every snapshot (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/169" class="external-link">#169</a>).</li>
+<li>Simulated <code>Raw_ENROLL</code> now carries the screen-failure reason <code>sfreas</code>, with Inclusion/Exclusion failures backed by <code>Raw_IE</code> (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/215" class="external-link">#215</a>).</li>
+<li>Simulated data now covers every COD tracker category for deaths, study discontinuations, consent withdrawals and protocol deviations (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/215" class="external-link">#215</a>).</li>
+<li>New <code>death_rate</code> argument to <code><a href="../reference/create_study_config.html">create_study_config()</a></code> and related study builders sets the share of participants with a death record (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/215" class="external-link">#215</a>).</li>
+<li>The test data bundle config accepts <code>raw_domains</code>, which are simulated but not mapped; the bundle now includes <code>Raw_Consents</code> this way (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/215" class="external-link">#215</a>).</li>
+<li>The test data bundle now fills the previous-snapshot and change columns of the <code>reportingResults*</code> objects (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/234" class="external-link">#234</a>).</li>
+<li>New ActionLog simulators (<code><a href="../reference/simulate_action_log.html">simulate_action_log()</a></code> and friends) generate synthetic ActionLog data in grail’s schema, and the test data bundle now includes a matching <code>reportingActionLog</code> (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/134" class="external-link">#134</a>).</li>
+<li>New <code><a href="../reference/Skill_AddDataset.html">Skill_AddDataset()</a></code> installs an AI agent skill that walks through adding raw domains, KRIs or objects to the test data bundles (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/181" class="external-link">#181</a>).</li>
+<li>The pkgdown site has a new Test Data Explorer for browsing objects in any published test data bundle (<a href="https://github.com/Gilead-Public/gsm.datasim/issues/155" class="external-link">#155</a>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.2.0" id="gsmdatasim-v220">gsm.datasim v2.2.0<a class="anchor" aria-label="anchor" href="#gsmdatasim-v220"></a></h2>
 <p>This minor release makes gsm.datasim the source of the shared gsm test data: it builds the bundles that gsm.core serves, and publishes them automatically.</p>
@@ -131,7 +161,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Laura Maxwell, Zelos Zhu, Roman Rogoza.</p>
+  <p>Developed by Laura Maxwell, Zelos Zhu, Roman Rogoza, Jon Harmon.</p>
 </div>
 
 <div class="pkgdown-footer-right">

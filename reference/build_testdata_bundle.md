@@ -52,9 +52,9 @@ The snapshot description (a list), invisibly.
 
 The pipeline is:
 
-1.  Simulate raw data with
-    [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/reference/create_longitudinal_study.md)
-    using the config's seed and parameters.
+1.  Simulate raw data at the configured snapshot dates using the
+    config's seed and parameters, for config `domains` plus
+    `raw_domains`.
 
 2.  Set `Raw_SITE$site_status` to `"Active"` on every snapshot.
 
@@ -66,17 +66,24 @@ The pipeline is:
 4.  Run every `gsm.kri` metric workflow, including inactive ones (so the
     example reports show them), and the `gsm.qtl` metrics.
 
-5.  Run the `gsm.reporting` workflows, then stamp `SnapshotDate` from
-    `snapshot_dates` onto `Reporting_Results` and `Reporting_Bounds`.
+5.  Run the `gsm.reporting` workflows, giving each snapshot the results
+    of the earlier ones so its change columns are filled, then stamp
+    `SnapshotDate` from `snapshot_dates` onto `Reporting_Results` and
+    `Reporting_Bounds`.
 
 6.  Combine reporting tables across snapshots and split them by group
     level.
 
-7.  Write CSVs of the `kri0001` and `cou0001` analytics
-    (`Analysis_Input` and `Analysis_Summary`) from the final snapshot
-    and of the 12 `reporting*` tables.
+7.  Simulate `reportingActionLog` from the site-level reporting tables:
+    one frozen
+    [`simulate_action_log_reviews()`](https://gilead-public.github.io/gsm.datasim/reference/simulate_action_log_reviews.md)
+    extraction per snapshot date.
 
-8.  Write RDS files of `lSource` (the final raw snapshot) and of 14
+8.  Write CSVs of the `kri0001` and `cou0001` analytics
+    (`Analysis_Input` and `Analysis_Summary`) from the final snapshot,
+    of the 12 `reporting*` tables, and of `reportingActionLog`.
+
+9.  Write RDS files of `lSource` (the final raw snapshot) and of 15
     tables read back from those CSVs.
 
 Rows are sorted on explicit keys so identical inputs always produce
@@ -98,9 +105,11 @@ to set that option in your `.Rprofile`.
       snapshot.json
       analytics{Input,Summary}{,_country}.csv
       reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.csv
+      reportingActionLog.csv
       lSource.rds
       analytics{Input,Summary}.rds
       reporting{Results,Groups,Bounds,Metrics}{,_country,_study}.rds
+      reportingActionLog.rds
 
 ## Snapshot
 

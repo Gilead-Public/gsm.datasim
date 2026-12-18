@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gsm.datasim</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,10 +34,22 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/domain-registry.html">Understanding the Domain Registry</a></li>
-    <li><a class="dropdown-item" href="articles/study-setup.html">Setting up Clinical Studies with gsm.datasim</a></li>
+    <li><a class="dropdown-item" href="articles/testdata-bundles.html">Test data bundles</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-ecosystem" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Ecosystem</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-ecosystem">
+<li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.core/">gsm.core</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.mapping/">gsm.mapping</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.kri/">gsm.kri</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.qtl/">gsm.qtl</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.reporting/">gsm.reporting</a></li>
+    <li><a class="external-link dropdown-item" href="https://gilead-public.github.io/gsm.vizr/">gsm.vizr</a></li>
+    <li><a class="dropdown-item" href="https://gilead-public.github.io/gsm.datasim/">gsm.datasim</a></li>
+  </ul>
+</li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
@@ -46,6 +58,7 @@
     <li><a class="dropdown-item" href="examples/example_domain_registry.html">Domain Registry</a></li>
     <li><a class="dropdown-item" href="examples/example_multiple_studies.html">Generating Multiple Studies</a></li>
     <li><a class="dropdown-item" href="examples/example_workflow_driven.html">Workflow-Driven Data Generation</a></li>
+    <li><a class="dropdown-item" href="testdata-explorer/index.html">Test Data Explorer</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -66,6 +79,7 @@
 <div class="page-header"><h1 id="gsmdatasim">gsm.datasim<a class="anchor" aria-label="anchor" href="#gsmdatasim"></a>
 </h1></div>
 <!-- badges: start -->
+
 
 
 <!-- badges: end -->
@@ -118,6 +132,14 @@
 <div class="section level2">
 <h2 id="key-functions">Key Functions<a class="anchor" aria-label="anchor" href="#key-functions"></a>
 </h2>
+<div class="section level3">
+<h3 id="study-disposition-test-data">Study disposition test data<a class="anchor" aria-label="anchor" href="#study-disposition-test-data"></a>
+</h3>
+<p>Raw snapshots include <code>drv_study_disposition</code>, <code>drv_last_contact_dt</code>, <code>drv_withdrawn_dt</code>, <code>drv_death_dt</code>, <code>drv_ae_death_dt</code>, and <code>rbqm_flags</code> on <code>Raw_SUBJ</code>, including participants who are not enrolled. These fields are recomputed after source-domain generation on every snapshot.</p>
+<p>The simulation follows the <strong>draft</strong> status and date-precedence rules in <a href="https://github.com/Gilead-BioStats/gsm.roadmap/issues/61" class="external-link">gsm.roadmap#61</a>. It does not settle the open metric-denominator or definition questions. <code>drv_withdrawn_dt</code> is the provisional spelling used by the related mapping; the upstream withdrawal-date contract still needs DWG confirmation. Withdrawal and death dates come from the simulated consent, death, and fatal AE records, not from Study Completion reasons alone.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">snap</span><span class="op">$</span><span class="va">Raw_SUBJ</span><span class="op">$</span><span class="va">drv_study_disposition</span>, useNA <span class="op">=</span> <span class="st">"ifany"</span><span class="op">)</span></span></code></pre></div>
+</div>
 <div class="section level3">
 <h3 id="study-generation">Study generation<a class="anchor" aria-label="anchor" href="#study-generation"></a>
 </h3>
@@ -215,6 +237,42 @@
 </table>
 </div>
 <div class="section level3">
+<h3 id="actionlog-simulation">ActionLog simulation<a class="anchor" aria-label="anchor" href="#actionlog-simulation"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>Description</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/simulate_risk_signal_work_items.html">simulate_risk_signal_work_items()</a></code></td>
+<td>Create synthetic <code>grail.ado::GetWorkItems()</code>-compatible risk signals</td>
+</tr>
+<tr>
+<td><code><a href="reference/project_action_log_domains.html">project_action_log_domains()</a></code></td>
+<td>Project work items to source-neutral <code>AllRiskSignals</code> and <code>Actions</code> domains</td>
+</tr>
+<tr>
+<td><code><a href="reference/simulate_action_log_domains.html">simulate_action_log_domains()</a></code></td>
+<td>Generate work items plus both source-neutral inbound domains</td>
+</tr>
+<tr>
+<td><code><a href="reference/simulate_action_log.html">simulate_action_log()</a></code></td>
+<td>Build a final synthetic ActionLog from the projected domains</td>
+</tr>
+<tr>
+<td><code><a href="reference/simulate_action_log_lookback_scenarios.html">simulate_action_log_lookback_scenarios()</a></code></td>
+<td>Generate deterministic three-snapshot histories for configurable lookback tests</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
 <h3 id="export">Export<a class="anchor" aria-label="anchor" href="#export"></a>
 </h3>
 <table class="table">
@@ -236,10 +294,11 @@
 <h3 id="local-gsm-test-data">Local gsm test data<a class="anchor" aria-label="anchor" href="#local-gsm-test-data"></a>
 </h3>
 <p>When you develop gsm packages locally (e.g. with <code>devtools::load_all()</code>), gsm.core can build its test data (<code><a href="https://gilead-public.github.io/gsm.core/reference/lSource.html" class="external-link">gsm.core::lSource</a></code>, etc.) from your local code instead of a published build. Register gsm.datasim as the builder once:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">gsm.datasim</span><span class="fu">::</span><span class="fu"><a href="reference/use_gsm_datasim.html">use_gsm_datasim</a></span><span class="op">(</span><span class="op">)</span>            <span class="co"># ~/.Rprofile</span></span>
 <span><span class="fu">gsm.datasim</span><span class="fu">::</span><span class="fu"><a href="reference/use_gsm_datasim.html">use_gsm_datasim</a></span><span class="op">(</span><span class="st">"project"</span><span class="op">)</span>   <span class="co"># ./.Rprofile</span></span></code></pre></div>
 <p>This adds <code>options(gsm.testdata_builder = "gsm.datasim::build_testdata_bundle")</code>. Restart R; gsm.core then builds the data once, caches it, and reuses it in later sessions.</p>
+<p>See the <a href="https://gilead-public.github.io/gsm.datasim/articles/testdata-bundles.html">Test data bundles</a> article for how the shared test data is built and published, and how to add a domain to it.</p>
 </div>
 </div>
 <div class="section level2">
@@ -248,7 +307,7 @@
 <div class="section level3">
 <h3 id="data-generation-only-no-pipeline">Data generation only (no pipeline)<a class="anchor" aria-label="anchor" href="#data-generation-only-no-pipeline"></a>
 </h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data_only</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/create_longitudinal_study.html">create_longitudinal_study</a></span><span class="op">(</span></span>
 <span>  study_id      <span class="op">=</span> <span class="st">"DATA-001"</span>,</span>
 <span>  participants  <span class="op">=</span> <span class="fl">200</span>,</span>
@@ -263,7 +322,7 @@
 <div class="section level3">
 <h3 id="increased-outlier-prevalence">Increased outlier prevalence<a class="anchor" aria-label="anchor" href="#increased-outlier-prevalence"></a>
 </h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/quick_longitudinal_study.html">quick_longitudinal_study</a></span><span class="op">(</span></span>
 <span>  study_name        <span class="op">=</span> <span class="st">"DEMO-OUTLIER-HIGH"</span>,</span>
 <span>  participants      <span class="op">=</span> <span class="fl">200</span>,</span>
@@ -275,7 +334,7 @@
 <div class="section level3">
 <h3 id="stepwise-pipeline-execution">Stepwise pipeline execution<a class="anchor" aria-label="anchor" href="#stepwise-pipeline-execution"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Step 1 — raw data</span></span>
 <span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/create_longitudinal_study.html">create_longitudinal_study</a></span><span class="op">(</span></span>
 <span>  study_id      <span class="op">=</span> <span class="st">"STEP-001"</span>,</span>
@@ -297,7 +356,7 @@
 <div class="section level3">
 <h3 id="low-level-config-api">Low-level config API<a class="anchor" aria-label="anchor" href="#low-level-config-api"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/create_study_config.html">create_study_config</a></span><span class="op">(</span></span>
 <span>  study_id          <span class="op">=</span> <span class="st">"CUSTOM-001"</span>,</span>
 <span>  participant_count <span class="op">=</span> <span class="fl">300</span>,</span>
@@ -316,7 +375,7 @@
 <div class="section level3">
 <h3 id="multiple-studies">Multiple studies<a class="anchor" aria-label="anchor" href="#multiple-studies"></a>
 </h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">studies</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/create_multiple_longitudinal_studies.html">create_multiple_longitudinal_studies</a></span><span class="op">(</span></span>
 <span>  study_names   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TRIAL-001"</span>, <span class="st">"TRIAL-002"</span>, <span class="st">"TRIAL-003"</span><span class="op">)</span>,</span>
 <span>  participants  <span class="op">=</span> <span class="fl">200</span>,</span>
@@ -327,9 +386,42 @@
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
+<h3 id="actionlog-histories">ActionLog histories<a class="anchor" aria-label="anchor" href="#actionlog-histories"></a>
+</h3>
+<p>ActionLog simulation is self-contained: it does not connect to Azure DevOps, require credentials, or install private packages. It generates raw ADO-compatible work items, source-neutral <code>AllRiskSignals</code> and <code>Actions</code> domains, and a final synthetic ActionLog for downstream workflow tests. The AA integration repository separately checks these schemas against the owning <code>grail.ado</code> and <code>grail</code> implementations.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kri_results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  StudyID <span class="op">=</span> <span class="st">"DEMO-001"</span>,</span>
+<span>  SnapshotDate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2026-01-01"</span>, <span class="st">"2026-02-01"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  GroupLevel <span class="op">=</span> <span class="st">"Site"</span>,</span>
+<span>  GroupID <span class="op">=</span> <span class="st">"1001"</span>,</span>
+<span>  MetricID <span class="op">=</span> <span class="st">"Analysis_kri0001"</span>,</span>
+<span>  Flag <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">simulated</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/simulate_action_log.html">simulate_action_log</a></span><span class="op">(</span></span>
+<span>  <span class="va">kri_results</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">134</span>,</span>
+<span>  duplicate_probability <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  include_intermediates <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">simulated</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "work_items" "all_risk_signals" "actions" "action_log"</span></span>
+<span></span>
+<span><span class="va">lookback</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/simulate_action_log_lookback_scenarios.html">simulate_action_log_lookback_scenarios</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">lookback</span><span class="op">$</span><span class="va">expectations</span></span>
+<span><span class="co">#&gt;         Scenario GroupID Lookback1 Lookback2 Lookback3</span></span>
+<span><span class="co">#&gt; 1     older-open    1001     FALSE     FALSE      TRUE</span></span>
+<span><span class="co">#&gt; 2  recent-closed    1002     FALSE      TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 3   current-open    1003      TRUE      TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 4      no-action    1004     FALSE     FALSE     FALSE</span></span>
+<span><span class="co">#&gt; 5 awaiting-triage    1005     FALSE     FALSE     FALSE</span></span></code></pre></div>
+</div>
+<div class="section level3">
 <h3 id="export-1">Export<a class="anchor" aria-label="anchor" href="#export-1"></a>
 </h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/export_study_data.html">export_study_data</a></span><span class="op">(</span></span>
 <span>  study      <span class="op">=</span> <span class="va">study</span>,</span>
 <span>  output_dir <span class="op">=</span> <span class="st">"./output"</span>,</span>
@@ -355,7 +447,7 @@
 <h2 id="domain-registry">Domain Registry<a class="anchor" aria-label="anchor" href="#domain-registry"></a>
 </h2>
 <p>The Domain Registry is an extensible system for per-domain data generation. Each entry defines how data should be generated for a single <code>Raw_*</code> dataset — independently testable and overridable without modifying core generation code.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">registry</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_domain_registry.html">get_domain_registry</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Registry-backed domains:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">registry</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 <p>Domains not yet in the registry are handled by a legacy dispatcher and can be migrated incrementally.</p>
@@ -397,6 +489,7 @@
 <li>Laura Maxwell <br><small class="roles"> Author, maintainer </small>   </li>
 <li>Zelos Zhu <br><small class="roles"> Author </small>   </li>
 <li>Roman Rogoza <br><small class="roles"> Author </small>   </li>
+<li>Jon Harmon <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0003-4781-4346" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
@@ -404,6 +497,7 @@
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a></li>
 <li><a href="https://github.com/Gilead-Public/gsm.datasim/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/Gilead-Public/gsm.datasim/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev" alt="R-CMD-check"></a></li>
 <li><a href="https://github.com/Gilead-Public/gsm.datasim/actions/workflows/test-coverage.yaml" class="external-link"><img src="https://github.com/Gilead-Public/gsm.datasim/actions/workflows/test-coverage.yaml/badge.svg?branch=dev" alt="test-coverage"></a></li>
 <li><a href="https://github.com/Gilead-Public/gsm.datasim/actions/workflows/pkgdown-all.yaml" class="external-link"><img src="https://github.com/Gilead-Public/gsm.datasim/actions/workflows/pkgdown-all.yaml/badge.svg?branch=dev" alt="pkgdown-all"></a></li>
@@ -415,7 +509,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Laura Maxwell, Zelos Zhu, Roman Rogoza.</p>
+  <p>Developed by Laura Maxwell, Zelos Zhu, Roman Rogoza, Jon Harmon.</p>
 </div>
 
 <div class="pkgdown-footer-right">
