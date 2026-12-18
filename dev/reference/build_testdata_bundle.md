@@ -52,9 +52,8 @@ The snapshot description (a list), invisibly.
 
 The pipeline is:
 
-1.  Simulate raw data with
-    [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md)
-    using the config's seed and parameters, for config `domains` plus
+1.  Simulate raw data at the configured snapshot dates using the
+    config's seed and parameters, for config `domains` plus
     `raw_domains`.
 
 2.  Set `Raw_SITE$site_status` to `"Active"` on every snapshot.
