@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Generate token
-        uses: gilead-public/gsm.utils/generate-token@fix-166
+        uses: gilead-public/gsm.utils/generate-token@actions-v1
         id: token
         with:
           app-id: ${{ secrets.CM_BOT_APP_ID }}
@@ -91,13 +91,13 @@ jobs:
           owner: ${{ github.repository_owner }}
           fallback-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Check out repo
-        uses: gilead-public/gsm.utils/checkout@fix-166
+        uses: gilead-public/gsm.utils/checkout@actions-v1
         with:
           token: ${{ steps.token.outputs.token }}
       # Dependencies (including Remotes) resolve from this branch's
       # DESCRIPTION.
       - name: Install R and dependencies
-        uses: gilead-public/gsm.utils/install@fix-166
+        uses: gilead-public/gsm.utils/install@actions-v1
         with:
           token: ${{ steps.token.outputs.token }}
           use-public-rspm: true
