@@ -306,7 +306,41 @@ test_that("a full death rate can be generated across snapshots", {
   )
   for (snapshot in snapshots) {
     expect_equal(nrow(snapshot$Raw_Death), nrow(snapshot$Raw_SUBJ))
+    expect_setequal(snapshot$Raw_Death$subjid, snapshot$Raw_SUBJ$subjid)
+    expect_false(anyDuplicated(snapshot$Raw_Death$subjid) > 0L)
   }
+})
+
+test_that("workflow snapshots reconcile IE failures and premature death fields", {
+  test_at_log_threshold()
+  domains <- list(
+    Raw_SUBJ = data.frame(
+      subjid = c("S0007", "S0008"), enrollyn = c("N", "Y"),
+      enrolldt = as.Date(c(NA, "2025-01-01"))
+    ),
+    Raw_ENROLL = data.frame(subjid = "S0007", enrollyn = "N"),
+    Raw_IE = data.frame(subjid = character(), ietestcd = character(), ieorres = character()),
+    Raw_Death = data.frame(subjid = "S0008", death_dt = as.Date("2025-01-15"))
+  )
+  local_mocked_bindings(
+    .registry_prerequisites_met = function(...) TRUE,
+    generate_domain_from_registry = function(data_type, ...) domains[[data_type]]
+  )
+  result <- .generate_single_snapshot(
+    combined_specs = lapply(domains, function(x) list()),
+    domain_n = lapply(domains, nrow),
+    registry = list(),
+    start_date = as.Date("2025-01-01"),
+    end_date = as.Date("2025-01-31"),
+    snapshot_idx = 1L,
+    snapshot_count = 1L,
+    snapshot_width = "months",
+    study_id = "TEST",
+    previous_data = list()
+  )
+  expect_true("S0007" %in% result$Raw_IE$subjid)
+  expect_equal(result$Raw_SUBJ$drv_days_lapsed_enrl_death[2], 15L)
+  expect_equal(result$Raw_SUBJ$drv_premature_death_status[2], "Premature Death (1-30 days)")
 })
 
 test_that("generate_data_from_workflows respects desired_domains filter (#106)", {

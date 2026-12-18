@@ -12,7 +12,7 @@ Raw_Death <- function(data, previous_data, spec, startDate, ...) {
   }
 
   n <- inps$n - previous_row_num
-  if (n == 0) {
+  if (n <= 0) {
     return(dataset)
   }
 
@@ -21,7 +21,11 @@ Raw_Death <- function(data, previous_data, spec, startDate, ...) {
   }
 
   args <- list(
-    subjid = list(n, external_subjid = data$Raw_SUBJ$subjid, replace = FALSE),
+    subjid = list(
+      n,
+      external_subjid = setdiff(data$Raw_SUBJ$subjid, dataset$subjid),
+      replace = FALSE
+    ),
     studyid = list(n, data$Raw_STUDY$protocol_number[[1]]),
     death_dt = list(n, startDate),
     deathcls = list(n),
@@ -54,6 +58,36 @@ deathcls <- function(n, ...) {
     prob = c(0.40, 0.25, 0.15, 0.10, 0.10),
     replace = TRUE
   )
+}
+
+# Keep completion reasons and the configured cumulative death count consistent.
+.reconcile_death_records <- function(death, studcomp, subj, n_previous = 0L) {
+  if (
+    is.null(death) || is.null(studcomp) || is.null(subj) ||
+      !("subjid" %in% names(death)) ||
+      !all(c("subjid", "compyn", "compreas") %in% names(studcomp)) ||
+      !all(c("subjid", "enrollyn") %in% names(subj))
+  ) {
+    return(list(death = death, studcomp = studcomp))
+  }
+  eligible <- as.character(subj$subjid[subj$enrollyn %in% "Y"])
+  required <- unique(as.character(studcomp$subjid[
+    studcomp$compyn %in% "N" & studcomp$compreas %in% "Death" &
+      studcomp$subjid %in% eligible
+  ]))
+  needed <- setdiff(required, as.character(death$subjid))
+  slots <- which(seq_len(nrow(death)) > n_previous &
+    !(as.character(death$subjid) %in% required))
+  count <- min(length(needed), length(slots))
+  if (count > 0L) {
+    death$subjid[slots[seq_len(count)]] <- needed[seq_len(count)]
+  }
+  unbacked <- setdiff(required, as.character(death$subjid))
+  studcomp$compreas[
+    studcomp$subjid %in% unbacked & studcomp$compyn %in% "N" &
+      studcomp$compreas %in% "Death"
+  ] <- "Physician Decision"
+  list(death = death, studcomp = studcomp)
 }
 
 #' Time deaths relative to enrollment
@@ -108,9 +142,23 @@ apply_death_timing <- function(death, subj, endDate, n_previous = 0L,
   pool <- subj_id[!is.na(avail_all) & avail_all >= 31L]
   pool <- setdiff(pool, as.character(death$subjid))
   pool <- pool[order(num_id(pool))]
+  required <- if (!is.null(studcomp) &&
+      all(c("subjid", "compyn", "compreas") %in% names(studcomp))) {
+    as.character(studcomp$subjid[
+      studcomp$compyn %in% "N" & studcomp$compreas %in% "Death"
+    ])
+  } else {
+    character()
+  }
+  required_hits <- match(required, subj_id)
+  required <- required[
+    !is.na(required_hits) & !is.na(avail_all[required_hits]) &
+      avail_all[required_hits] >= 1L
+  ]
 
   for (i in seq_len(nrow(death))[seq_len(nrow(death)) > n_previous]) {
-    late <- i %% 3L == 0L && length(pool) > 0
+    late <- i %% 3L == 0L && length(pool) > 0 &&
+      !(as.character(death$subjid[[i]]) %in% required)
     if (late) {
       death$subjid[[i]] <- pool[[1]]
       pool <- pool[-1]

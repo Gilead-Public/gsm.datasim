@@ -5,7 +5,7 @@
 #'
 #' The pipeline is:
 #'
-#' 1. Simulate raw data with [create_longitudinal_study()] using the config's
+#' 1. Simulate raw data at the configured snapshot dates using the config's
 #'    seed and parameters, for config `domains` plus `raw_domains`.
 #' 2. Set `Raw_SITE$site_status` to `"Active"` on every snapshot.
 #' 3. Map each snapshot with `gsm.mapping::Ingest()` and the `gsm.mapping`
@@ -444,17 +444,17 @@ read_testdata_object <- function(path, name) {
     .rng_normal_kind = "Inversion",
     .rng_sample_kind = "Rejection"
   )
-  study <- create_longitudinal_study(
+  domains <- c(config$domains, config$raw_domains)
+  validate_study_inputs(config$participants, config$sites, config$snapshots, domains)
+  snapshots <- .generate_study_snapshots_at_dates(
     study_id = config$study_id,
     participants = config$participants,
     sites = config$sites,
-    snapshots = config$snapshots,
-    interval = config$interval,
-    domains = c(config$domains, config$raw_domains),
-    run_analytics = FALSE,
-    run_reporting = FALSE
+    start_dates = config$snapshot_dates - 28,
+    snapshot_width = parse_interval_to_snapshot_width(config$interval),
+    mappings = ensure_core_mappings(domains)
   )
-  snapshots <- unname(study$raw_data)
+  snapshots <- unname(snapshots)
   # mark every site Active so all sites appear in reports.
   lapply(snapshots, function(snap) {
     snap$Raw_SITE$site_status <- "Active"

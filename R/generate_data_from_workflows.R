@@ -519,6 +519,10 @@ generate_data_from_workflows <- function(
     )
   }
 
+  if (!is.null(data$Raw_IE)) {
+    data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
+  }
+
   if (!is.null(data$Raw_AE)) {
     overridden_columns <- intersect(
       c("drv_sae_late_flag", "mincreated_dts"),
@@ -539,7 +543,10 @@ generate_data_from_workflows <- function(
     derived_columns <- c(
       "drv_last_contact_dt", "drv_withdrawn_dt", "drv_death_dt",
       "drv_ae_death_dt", "drv_study_disposition", "rbqm_flags",
-      "drv_time_on_study", "drv_time_on_treatment", "drv_sae_exposure_period"
+      "drv_time_on_study", "drv_time_on_treatment", "drv_sae_exposure_period",
+      "drv_enrollment_dt", "drv_days_lapsed_enrl_death",
+      "drv_premature_death_status", "drv_treatment_related_death",
+      "drv_ae_medra_coded_terms"
     )
     overridden_columns <- intersect(
       derived_columns, names(column_overrides$Raw_SUBJ)
@@ -552,6 +559,18 @@ generate_data_from_workflows <- function(
       }
       subj
     }
+    if ("enrolldt" %in% names(data$Raw_SUBJ) &&
+        !("drv_enrollment_dt" %in% overridden_columns)) {
+      data$Raw_SUBJ$drv_enrollment_dt <- as.Date(data$Raw_SUBJ$enrolldt)
+      data$Raw_SUBJ$drv_enrollment_dt[!(data$Raw_SUBJ$enrollyn %in% "Y")] <- as.Date(NA)
+    }
+    data$Raw_SUBJ <- restore_overrides(apply_premature_death_derivations(
+      data$Raw_SUBJ,
+      Raw_Death = data$Raw_Death,
+      Raw_AE = data$Raw_AE,
+      Raw_STUDCOMP = data$Raw_STUDCOMP,
+      endDate = end_date
+    ))
     data$Raw_SUBJ <- restore_overrides(
       apply_disposition_derivations(data, endDate = end_date)
     )

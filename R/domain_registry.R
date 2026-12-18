@@ -632,7 +632,10 @@ get_domain_registry <- function() {
         args <- list(
           subjid = list(
             d$n,
-            external_subjid = context$data$Raw_SUBJ$subjid,
+            external_subjid = setdiff(
+              context$data$Raw_SUBJ$subjid,
+              d$dataset$subjid
+            ),
             replace = FALSE
           ),
           studyid = list(d$n, context$data$Raw_STUDY$protocol_number[[1]]),

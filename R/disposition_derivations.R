@@ -185,10 +185,12 @@ apply_disposition_derivations <- function(data, endDate) {
   }
   exposure_start <- subject_dates(main_consent, "cons_dt")
 
-  fallback_columns <- c("drv_enrollment_dt", "enrolldt", "firstparticipantdate", "firstdosedate")
-  for (column in intersect(fallback_columns, names(subj))) {
-    replace <- is.na(exposure_start) & !is.na(as.Date(subj[[column]]))
-    exposure_start[replace] <- as.Date(subj[[column]])[replace]
+  if (is.null(consent_source)) {
+    fallback_columns <- c("drv_enrollment_dt", "enrolldt", "firstparticipantdate", "firstdosedate")
+    for (column in intersect(fallback_columns, names(subj))) {
+      replace <- is.na(exposure_start) & !is.na(as.Date(subj[[column]]))
+      exposure_start[replace] <- as.Date(subj[[column]])[replace]
+    }
   }
 
   exposure_end <- rep(as.Date(NA), n)
