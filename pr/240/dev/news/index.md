@@ -111,7 +111,10 @@ adds tools for exploring and extending the shared test data bundles.
   - `Raw_Consents` adds consent withdrawals that match `Raw_STUDCOMP`,
     giving the “Withdrawal by Participant” disposition. Every “Withdrew
     Consent” participant gets one, so no simulated disposition is
-    “Blank”.
+    “Blank”. Every enrolled participant also gets an initial main-study
+    consent (`constype` “CONSENT”), dated on enrollment, which starts
+    `drv_sae_exposure_period`. The `Consents` mapping keeps only
+    withdrawals, so mapped data is unchanged.
   - `Raw_PD` adds a “Stratification error” category.
 - New `death_rate` argument to
   [`create_study_config()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_study_config.md),

@@ -78,7 +78,7 @@
 <li>
 <code>Raw_STUDCOMP</code> adds a “Physician Decision” reason, giving the “Study Discontinuation: Other” disposition.</li>
 <li>
-<code>Raw_Consents</code> adds consent withdrawals that match <code>Raw_STUDCOMP</code>, giving the “Withdrawal by Participant” disposition. Every “Withdrew Consent” participant gets one, so no simulated disposition is “Blank”.</li>
+<code>Raw_Consents</code> adds consent withdrawals that match <code>Raw_STUDCOMP</code>, giving the “Withdrawal by Participant” disposition. Every “Withdrew Consent” participant gets one, so no simulated disposition is “Blank”. Every enrolled participant also gets an initial main-study consent (<code>constype</code> “CONSENT”), dated on enrollment, which starts <code>drv_sae_exposure_period</code>. The <code>Consents</code> mapping keeps only withdrawals, so mapped data is unchanged.</li>
 <li>
 <code>Raw_PD</code> adds a “Stratification error” category.</li>
 </ul></li>
