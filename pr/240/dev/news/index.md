@@ -9,7 +9,8 @@ adds tools for exploring and extending the shared test data bundles.
   participants with at least one SAE. The integer is calculated from
   main-study consent through the study-disposition end date, using
   `(end - start) + 1`; participants without an SAE or with incomplete
-  start/end dates receive `NA`.
+  start/end dates receive `NA`. Enrollment is used as a fallback only
+  when no consent extract is provided.
 - Simulated `Raw_AE` now carries the SAE late flag `drv_sae_late_flag`
   from the SAE Timeliness data spec (Gilead-BioStats/gsm.roadmap#451):
   `NA` for non-serious AEs, `"Y"`/`"N"` for SAEs. Each site’s SAEs
@@ -41,7 +42,8 @@ adds tools for exploring and extending the shared test data bundles.
   Workload KRI. Every threshold boundary (15, 16, 20 and 21 pending
   visits, with and without an upcoming IMV) is present, and about 8% of
   sites are left without a row. It is in the test data bundle and leaves
-  the other simulated domains unchanged
+  the other simulated domains unchanged. The bundle simulates raw data
+  at its configured reporting snapshot dates
   ([\#229](https://github.com/Gilead-Public/gsm.datasim/issues/229),
   Gilead-BioStats/gsm.roadmap#451).
 - New
@@ -116,7 +118,9 @@ adds tools for exploring and extending the shared test data bundles.
   [`create_longitudinal_study()`](https://gilead-public.github.io/gsm.datasim/dev/reference/create_longitudinal_study.md),
   [`generate_data_from_workflows()`](https://gilead-public.github.io/gsm.datasim/dev/reference/generate_data_from_workflows.md)
   and related study builders sets the share of participants with a death
-  record. The default (1/85) leaves output unchanged
+  record. The default is 1/85. Study completion death reasons use
+  available death slots; excess reasons are changed to “Physician
+  Decision” so the target is preserved
   ([\#617](https://github.com/Gilead-Public/gsm.datasim/issues/617)).
 - The test data bundle config accepts `raw_domains`, which are simulated
   but not mapped. The bundle now simulates `Raw_Consents` this way, so
