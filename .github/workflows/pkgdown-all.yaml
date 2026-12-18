@@ -31,7 +31,7 @@ permissions:
   actions: read
 jobs:
   call-pkgdown-core:
-    uses: gilead-public/gsm.utils/.github/workflows/pkgdown-core.yaml@actions-v1
+    uses: gilead-public/gsm.utils/.github/workflows/pkgdown-core.yaml@fix-166
     with:
       # These inputs only actually matter for workflow_dispatch; otherwise
       # they're automatically determined.
