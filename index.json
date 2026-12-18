@@ -30,6 +30,10 @@
       "tag": "data-34c4aad75d34",
       "first_built_at": "2026-12-15T23:22:28Z"
     },
+    "3d13611a0431622404b60322b655ae3c495b22fe5d61613a83c5983fc8846806": {
+      "tag": "data-3d13611a0431",
+      "first_built_at": "2026-12-18T20:56:33Z"
+    },
     "3f4536747641e40d7fb7834150037e3e12967fee0ab826d44b88d8e68305e49d": {
       "tag": "data-3f4536747641",
       "first_built_at": "2026-12-09T22:19:39Z"
@@ -112,6 +116,50 @@
     }
   },
   "builds": [
+    {
+      "inputs_hash": "706845f3a4f9d1720ab1f2472c221ea548287c21cdb51414e7ede8e243127ad8",
+      "fingerprint": "3d13611a0431622404b60322b655ae3c495b22fe5d61613a83c5983fc8846806",
+      "tag": "data-3d13611a0431",
+      "source": "main",
+      "built_at": "2026-12-18T20:56:33Z",
+      "packages": [
+        {
+          "package": "gsm.core",
+          "version": "1.4.1",
+          "remote_sha": "e9daf7222b1d9f5c5f1f569f9518668d27389b69"
+        },
+        {
+          "package": "gsm.datasim",
+          "version": "2.2.0",
+          "remote_sha": "8189375da0908a682d6d1255ac173570e490e9fb"
+        },
+        {
+          "package": "gsm.kri",
+          "version": "1.9.0",
+          "remote_sha": "e461a2909d3c126c1ad180f738eacb25b38f1c96"
+        },
+        {
+          "package": "gsm.mapping",
+          "version": "1.4.0",
+          "remote_sha": "64ae48427356e0f8038e811b6582b00a2523eecb"
+        },
+        {
+          "package": "gsm.qtl",
+          "version": "1.4.0",
+          "remote_sha": "10d61781495e7b15231860b2f7879c6e00b792d0"
+        },
+        {
+          "package": "gsm.reporting",
+          "version": "1.1.9",
+          "remote_sha": "ba5cd2233660ce6a137804281ecdd85ce0375a69"
+        },
+        {
+          "package": "workr",
+          "version": "1.1.1",
+          "remote_sha": "f8346be02ed3e10971d96441ac82e13a49c0cd4f"
+        }
+      ]
+    },
     {
       "inputs_hash": "402e79902b5d824bfd305367d61b572cc6f9d624bf81968adde3c0ddb8432914",
       "fingerprint": "c17253b47208192e4ee1dc134102da604c4dd648adac23e619b77a28513e4ddc",
