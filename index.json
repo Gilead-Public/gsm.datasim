@@ -110,12 +110,60 @@
       "tag": "data-c8b16a00cb99",
       "first_built_at": "2026-12-07T20:24:25Z"
     },
+    "e30a386b0421bf45330a59c9c882d54f7516c30a8b29fea5a8f3314a99b5b010": {
+      "tag": "data-e30a386b0421",
+      "first_built_at": "2026-12-18T23:04:39Z"
+    },
     "fa59ca03f2973adc331e48785ac514f685d49e50cddd7ae23452913c95acf200": {
       "tag": "data-fa59ca03f297",
       "first_built_at": "2026-12-11T16:52:04Z"
     }
   },
   "builds": [
+    {
+      "inputs_hash": "8b0b6361b1fd4cbf7a9e60cfd9f454bc976fbef485b5adecb9b01733a25d9974",
+      "fingerprint": "e30a386b0421bf45330a59c9c882d54f7516c30a8b29fea5a8f3314a99b5b010",
+      "tag": "data-e30a386b0421",
+      "source": "main",
+      "built_at": "2026-12-18T23:04:39Z",
+      "packages": [
+        {
+          "package": "gsm.core",
+          "version": "1.4.1",
+          "remote_sha": "e9daf7222b1d9f5c5f1f569f9518668d27389b69"
+        },
+        {
+          "package": "gsm.datasim",
+          "version": "2.3.0",
+          "remote_sha": "1421904effca81d18648fed02c0531e234158e9d"
+        },
+        {
+          "package": "gsm.kri",
+          "version": "1.10.0",
+          "remote_sha": "6907d331ec93c473604cd5a70ba08111a41675b4"
+        },
+        {
+          "package": "gsm.mapping",
+          "version": "1.4.0",
+          "remote_sha": "64ae48427356e0f8038e811b6582b00a2523eecb"
+        },
+        {
+          "package": "gsm.qtl",
+          "version": "1.4.0",
+          "remote_sha": "10d61781495e7b15231860b2f7879c6e00b792d0"
+        },
+        {
+          "package": "gsm.reporting",
+          "version": "1.1.9",
+          "remote_sha": "ba5cd2233660ce6a137804281ecdd85ce0375a69"
+        },
+        {
+          "package": "workr",
+          "version": "1.1.1",
+          "remote_sha": "f8346be02ed3e10971d96441ac82e13a49c0cd4f"
+        }
+      ]
+    },
     {
       "inputs_hash": "36433a5f71efd31169aaeeae12bcfc734f8d4bf3853d74fda9c2ba518675bad6",
       "fingerprint": "c17253b47208192e4ee1dc134102da604c4dd648adac23e619b77a28513e4ddc",
