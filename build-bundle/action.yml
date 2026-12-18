@@ -1,5 +1,5 @@
 name: "Build test data bundle"
-description: "Installs gsm.datasim (with its Suggests and Remotes) at a given commit, plus any extra packages, and builds the shared gsm test data bundle with build_testdata_bundle(). Doesn't publish anything; see publish-bundle. Requires R (e.g. gsm.utils/install)."
+description: "Installs gsm.datasim (with its Suggests and Remotes) at a given commit, plus any extra packages (resolving Gilead Remotes with gsm.utils::pkg()), and builds the shared gsm test data bundle with build_testdata_bundle(). Doesn't publish anything; see publish-bundle. Requires R (e.g. gsm.utils/install)."
 inputs:
   token:
     description: "Token used to install packages from GitHub."
@@ -11,7 +11,7 @@ inputs:
     description: "gsm.datasim commit (SHA) or branch to install. A SHA is recorded as RemoteSha."
     required: true
   extra-packages:
-    description: "Space-separated pak refs installed after gsm.datasim, e.g. 'local::.' to build with a PR's version of an input package. Their own Remotes are installed too and win over gsm.datasim's."
+    description: "Space-separated pak refs installed (with their Suggests) after gsm.datasim, e.g. 'local::.' to build with a PR's version of an input package. Their own Remotes are installed too and win over gsm.datasim's."
     default: ""
   allow-local:
     description: "Passed to build_testdata_bundle(allow_local=). Must be 'true' when extra-packages installs local (non-GitHub) packages."
@@ -19,6 +19,9 @@ inputs:
   bundle-dir:
     description: "Directory to write the bundle to. Defaults to $RUNNER_TEMP/bundle."
     default: ""
+  installer-ref:
+    description: "Git ref of Gilead-Public/gsm.utils whose pkg() installs the packages."
+    default: dev
 outputs:
   bundle-dir:
     description: "Directory containing the bundle (snapshot.json, RDS and CSV files)."
@@ -32,25 +35,78 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - name: Install gsm.utils
+      shell: Rscript {0}
+      env:
+        GITHUB_PAT: ${{ inputs.token }}
+        TOOL_LIB: ${{ runner.temp }}/gsm.datasim-build-bundle-lib
+        INSTALLER_REF: ${{ inputs.installer-ref }}
+      run: |
+        if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
+        # Keep gsm.utils out of the package library, so gsm.datasim and the
+        # extra packages control which versions get installed.
+        lib <- Sys.getenv("TOOL_LIB")
+        dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+        pak::pkg_install(
+          c("any::gh", paste0("Gilead-Public/gsm.utils@", Sys.getenv("INSTALLER_REF"))),
+          lib = lib,
+          upgrade = TRUE,
+          ask = FALSE
+        )
     - name: Install gsm.datasim and extra packages
       shell: Rscript {0}
       env:
         GITHUB_PAT: ${{ inputs.token }}
+        TOOL_LIB: ${{ runner.temp }}/gsm.datasim-build-bundle-lib
         PKG: github::${{ inputs.repo }}@${{ inputs.ref }}
         EXTRA: ${{ inputs.extra-packages }}
       run: |
-        if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
+        # Load everything in the tool library (gsm.utils, gh, and their
+        # dependencies, some of which are only used via `pkg::fn()`), then
+        # install only into the package library, so pak never has to replace
+        # a loaded package.
+        lib_paths <- .libPaths()
+        lib <- lib_paths[[1]]
+        tool_lib <- Sys.getenv("TOOL_LIB")
+        .libPaths(tool_lib)
+        for (tool_pkg in rownames(installed.packages(tool_lib))) {
+          invisible(loadNamespace(tool_pkg))
+        }
+        .libPaths(lib_paths)
+
+        # pkg() resolves conflicting Gilead Remotes (e.g. gsm.kri@dev wanting
+        # gsm.qtl@dev while gsm.datasim pins gsm.qtl@main), which fail in pak.
         # Suggests holds the input packages build_testdata_bundle() needs
         # (gsm.mapping, gsm.kri, ...); the calling package may not depend on them.
-        pak::pkg_install(Sys.getenv("PKG"), dependencies = TRUE, upgrade = FALSE)
+        cat("::group::Install gsm.datasim\n")
+        gsm.utils::pkg(
+          Sys.getenv("PKG"),
+          lib = lib,
+          upgrade = FALSE,
+          ask = FALSE,
+          dependencies = TRUE
+        )
+        cat("::endgroup::\n")
         ref <- sub(".*@", "", Sys.getenv("PKG"))
-        sha <- utils::packageDescription("gsm.datasim")$RemoteSha
+        sha <- utils::packageDescription("gsm.datasim", lib.loc = lib)$RemoteSha
         if (grepl("^[0-9a-f]{40}$", ref) && !identical(sha, ref)) {
           stop("gsm.datasim RemoteSha is ", if (is.null(sha)) "missing" else sha, ", expected ", ref, ".")
         }
         extra <- strsplit(trimws(Sys.getenv("EXTRA")), "\\s+")[[1]]
         extra <- extra[nzchar(extra)]
-        if (length(extra)) pak::pkg_install(extra, dependencies = TRUE, upgrade = FALSE)
+        if (length(extra)) {
+          # A separate call, so the extra packages' own Remotes win over
+          # gsm.datasim's.
+          cat("::group::Install extra packages\n")
+          gsm.utils::pkg(
+            extra,
+            lib = lib,
+            upgrade = FALSE,
+            ask = FALSE,
+            dependencies = TRUE
+          )
+          cat("::endgroup::\n")
+        }
     - name: Build bundle
       id: build
       shell: bash
