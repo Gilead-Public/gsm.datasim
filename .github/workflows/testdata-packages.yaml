@@ -26,11 +26,11 @@ jobs:
       # older push or a dispatch from another branch must not roll back
       # packages.json.
       - name: Check out dev
-        uses: gilead-public/gsm.utils/checkout@fix-171
+        uses: gilead-public/gsm.utils/checkout@actions-v1
         with:
           ref: dev
       - name: Check out data-index
-        uses: gilead-public/gsm.utils/checkout@fix-171
+        uses: gilead-public/gsm.utils/checkout@actions-v1
         with:
           ref: data-index
           path: .data-index
