@@ -14,8 +14,11 @@ read_testdata_config(
 }
 \value{
 A list with elements \code{seed}, \code{study_id}, \code{participants}, \code{sites},
-\code{snapshots}, \code{interval}, \code{snapshot_dates} (\code{Date}), \code{domains}, and
-\code{extra_mappings}.
+\code{snapshots}, \code{interval}, \code{snapshot_dates} (\code{Date}), \code{domains},
+\code{extra_mappings}, and \code{raw_domains}. \code{raw_domains} are simulated with
+\code{domains} but have no mapping workflow run, for raw inputs (such as
+\code{Consents}, whose mapping needs gsm.endpoints) that only feed simulated
+derivations.
 }
 \description{
 Reads the simulation parameters used by \code{\link[=build_testdata_bundle]{build_testdata_bundle()}}. The

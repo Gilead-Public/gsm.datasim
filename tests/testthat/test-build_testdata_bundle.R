@@ -16,6 +16,14 @@ test_that("read_testdata_config() returns the checked-in simulation parameters (
   expect_null(cfg$package_versions)
 })
 
+test_that("read_testdata_config() reads raw_domains, defaulting to none (#617)", {
+  cfg <- read_testdata_config()
+  expect_contains(cfg$raw_domains, "Consents")
+  expect_false("Consents" %in% cfg$domains)
+  cfg$raw_domains <- NULL
+  expect_identical(read_testdata_config(cfg)$raw_domains, character())
+})
+
 test_that("read_testdata_config() rejects inconsistent configs (#151)", {
   cfg <- read_testdata_config()
   cfg$snapshot_dates <- cfg$snapshot_dates[1:2]
@@ -124,7 +132,7 @@ test_that(".split_reporting() splits combined reporting tables by group level (#
   expect_s3_class(out$reportingResults$SnapshotDate, "Date")
 })
 
-test_that("build_testdata_bundle() writes the expected CSV and RDS files (#151)", {
+test_that("build_testdata_bundle() writes the expected CSV and RDS files (#134, #151)", {
   out <- build_fake_bundle()
   reporting <- paste0(
     rep(
@@ -146,7 +154,8 @@ test_that("build_testdata_bundle() writes the expected CSV and RDS files (#151)"
         "analyticsSummary",
         "analyticsInput_country",
         "analyticsSummary_country",
-        reporting
+        reporting,
+        "reportingActionLog"
       ),
       ".csv"
     )
@@ -154,7 +163,13 @@ test_that("build_testdata_bundle() writes the expected CSV and RDS files (#151)"
   expect_setequal(
     list.files(out, "[.]rds$"),
     paste0(
-      c("lSource", "analyticsInput", "analyticsSummary", reporting),
+      c(
+        "lSource",
+        "analyticsInput",
+        "analyticsSummary",
+        reporting,
+        "reportingActionLog"
+      ),
       ".rds"
     )
   )
@@ -191,9 +206,9 @@ test_that("build_testdata_bundle() applies post-processing, combining, sorting, 
 test_that(".simulate_bundle_snapshots() passes config through, seeds, and restores the RNG (#151)", {
   skip_if_not_installed("withr")
   seen <- NULL
-  local_mocked_bindings(create_longitudinal_study = function(...) {
+  local_mocked_bindings(.generate_study_snapshots_at_dates = function(...) {
     seen <<- list(args = list(...), draw = stats::runif(1))
-    list(raw_data = list(a = fake_raw_snapshot(1), b = fake_raw_snapshot(2)))
+    list(a = fake_raw_snapshot(1), b = fake_raw_snapshot(2))
   })
   cfg <- small_bundle_config()
   withr::local_seed(99)
@@ -205,14 +220,12 @@ test_that(".simulate_bundle_snapshots() passes config through, seeds, and restor
   fields <- c(
     "study_id",
     "participants",
-    "sites",
-    "snapshots",
-    "interval",
-    "domains"
+    "sites"
   )
   expect_equal(seen$args[fields], cfg[fields])
-  expect_false(seen$args$run_analytics)
-  expect_false(seen$args$run_reporting)
+  expect_equal(seen$args$start_dates + 28, cfg$snapshot_dates)
+  expect_equal(seen$args$snapshot_width, parse_interval_to_snapshot_width(cfg$interval))
+  expect_equal(seen$args$mappings, ensure_core_mappings(c(cfg$domains, cfg$raw_domains)))
   expect_null(names(snaps))
   expect_true(all(vapply(
     snaps,
@@ -311,6 +324,8 @@ test_that(".run_bundle_pipeline() chains mapping, metrics, and reporting and sta
   )
   out <- .run_bundle_pipeline(fake_raw_snapshot(1), wfs, as.Date("2025-02-01"))
 
+  expect_null(seen$reporting$Reporting_Results_Longitudinal)
+  expect_identical(seen$reporting$dSnapshotDate, as.Date("2025-02-01"))
   expect_identical(seen$metrics$lWorkflows, wfs$metrics)
   expect_identical(seen$reporting$lWorkflows, wfs$metrics)
   expect_identical(seen$reporting$lAnalyzed, out$analyzed)
@@ -326,7 +341,57 @@ test_that(".run_bundle_pipeline() chains mapping, metrics, and reporting and sta
   expect_null(out$reporting$Reporting_Groups$SnapshotDate)
 })
 
-test_that("snapshot.json follows the refresh snapshot format (#151)", {
+test_that(".run_bundle_pipeline() gives the reporting workflows the earlier snapshots (#234)", {
+  skip_if_no_bundle_pipeline()
+  seen <- list()
+  local_mocked_bindings(
+    Ingest = function(raw, spec) list(Raw_SUBJ = raw$Raw_SUBJ),
+    .package = "gsm.mapping"
+  )
+  local_mocked_bindings(
+    RunWorkflows = function(lWorkflows, lData) {
+      seen[[lWorkflows$stage]] <<- lData
+      list(Reporting_Results = data.frame(x = 1), Reporting_Bounds = data.frame(x = 1))
+    },
+    .package = "workr"
+  )
+  wfs <- list(
+    spec = list(),
+    mappings = list(stage = "mappings"),
+    metrics = list(stage = "metrics"),
+    reporting = list(stage = "reporting")
+  )
+  previous <- data.frame(GroupID = "S1", SnapshotDate = as.Date("2025-02-01"))
+  .run_bundle_pipeline(fake_raw_snapshot(1), wfs, as.Date("2025-03-01"), previous)
+
+  expect_identical(seen$reporting$Reporting_Results_Longitudinal, previous)
+  expect_null(seen$mappings$Reporting_Results_Longitudinal)
+})
+
+test_that("build_testdata_bundle() runs each snapshot with the results of the earlier ones (#234)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  seen <- list()
+  local_fake_bundle_stages()
+  local_mocked_bindings(
+    .run_bundle_pipeline = function(raw, workflows, snapshot_date, previous = NULL) {
+      # list() keeps a NULL as an element.
+      seen <<- c(seen, list(previous))
+      fake_pipeline(raw, workflows, snapshot_date)
+    }
+  )
+  local_fake_package_versions()
+  build_testdata_bundle(withr::local_tempdir(), small_bundle_config())
+
+  expect_length(seen, 2)
+  expect_null(seen[[1]])
+  expect_identical(
+    seen[[2]],
+    fake_pipeline(NULL, NULL, as.Date("2025-02-01"))$reporting$Reporting_Results
+  )
+})
+
+test_that("snapshot.json follows the refresh snapshot format (#134, #151)", {
   skip_if_no_bundle_pipeline()
   out <- build_fake_bundle()
   expect_false(file.exists(file.path(out, "manifest.json")))
@@ -341,8 +406,8 @@ test_that("snapshot.json follows the refresh snapshot format (#151)", {
 
   rds <- list.files(out, "[.]rds$")
   csv <- list.files(out, "[.]csv$")
-  expect_length(rds, 15)
-  expect_length(csv, 16)
+  expect_length(rds, 16)
+  expect_length(csv, 17)
   # CSVs stay in the bundle but not in objects (#188).
   expect_setequal(names(m$objects), sub("[.]rds$", "", rds))
   for (nm in names(m$objects)) {
@@ -804,13 +869,33 @@ test_that("ancestors of tempdir() are rejected as output_dir (#151)", {
 test_that("bundle simulation ignores the caller's RNG kind (#151)", {
   skip_if_not_installed("withr")
   seen <- NULL
-  local_mocked_bindings(create_longitudinal_study = function(...) {
+  local_mocked_bindings(.generate_study_snapshots_at_dates = function(...) {
     seen <<- RNGkind()
-    list(raw_data = list())
+    list()
   })
   withr::local_rng_version("3.5.0")
   .simulate_bundle_snapshots(small_bundle_config())
   expect_equal(seen, c("Mersenne-Twister", "Inversion", "Rejection"))
+})
+
+test_that("bundle workload dates match configured reporting snapshots", {
+  test_at_log_threshold()
+  skip_if_not_installed("withr")
+  skip_if_not_installed("gsm.mapping")
+  cfg <- small_bundle_config()
+  cfg$participants <- 50
+  cfg$sites <- 10
+  cfg$domains <- "SDRWORKLOAD"
+  cfg$raw_domains <- character()
+  snapshots <- .simulate_bundle_snapshots(cfg)
+  for (i in seq_along(snapshots)) {
+    workload <- snapshots[[i]]$Raw_SDRWORKLOAD
+    expect_gt(nrow(workload), 0L)
+    expect_true(all(workload$as_of_date == cfg$snapshot_dates[[i]]))
+    upcoming <- workload$next_imv_start_date[workload$upcoming_imv_flag == "Yes"]
+    expect_true(all(upcoming >= cfg$snapshot_dates[[i]]))
+    expect_true(all(upcoming <= cfg$snapshot_dates[[i]] + 41L))
+  }
 })
 
 test_that(".write_csvs() writes LF line endings on every platform (#187)", {
@@ -866,8 +951,260 @@ test_that("the bundle's lSource$Raw_AE carries death-linked fatal AEs (#142)", {
   lSource <- read_testdata_object(out, "lSource")
   ae <- lSource$Raw_AE
   expect_in(c("aeout", "aereldrv", "aesdth"), names(ae))
-  fatal <- ae$aeout %in% "Fatal" |
+  fatal <- ae$aeout %in%
+    "Fatal" |
     ae$aesdth %in% "Yes" |
     as.character(ae$aetoxgr) %in% "5"
   expect_true(any(ae$subjid[fatal] %in% lSource$Raw_Death$subjid))
+})
+
+test_that("the bundle's lSource$Raw_AE carries an SAE late flag reaching every SAE Timeliness status (#228)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  local_mocked_bindings(
+    .bundle_workflows = function(config) list(),
+    .run_bundle_pipeline = fake_pipeline
+  )
+  local_fake_package_versions()
+  out <- withr::local_tempdir()
+  # The shipped config: the tiny test config has too few sites for every status.
+  build_testdata_bundle(out, read_testdata_config())
+
+  lSource <- read_testdata_object(out, "lSource")
+  ae <- lSource$Raw_AE
+  sae <- ae$aeser %in% "Y"
+  expect_type(ae$drv_sae_late_flag, "character")
+  expect_true(all(is.na(ae$drv_sae_late_flag[!sae])))
+  expect_in(ae$drv_sae_late_flag[sae], c("Y", "N"))
+
+  entry <- as.Date(format(ae$mincreated_dts, "%Y-%m-%d"))
+  expect_identical(
+    ae$drv_sae_late_flag[sae] == "Y",
+    as.integer(entry - ae$aest_dt)[sae] > 1
+  )
+
+  # Statuses in reporting (EDC entry) order, as the KRI reads them.
+  ae$invid <- lSource$Raw_SUBJ$invid[match(ae$subjid, lSource$Raw_SUBJ$subjid)]
+  ae$entry <- entry
+  ae <- ae[sae, ]
+  ae <- ae[order(ae$invid, ae$entry, ae$aest_dt), ]
+  status <- vapply(
+    split(ae$drv_sae_late_flag, ae$invid),
+    sae_timeliness_status_naive,
+    integer(1)
+  )
+  any_late <- tapply(ae$drv_sae_late_flag == "Y", ae$invid, any)[names(status)]
+  expect_true(any(status == 2L)) # Red
+  expect_true(any(status == 1L)) # Yellow
+  expect_true(any(status == 0L & any_late)) # recovered to Green
+  expect_true(any(status == 0L & !any_late)) # only on-time SAEs
+  expect_true(any(!unique(lSource$Raw_SUBJ$invid) %in% names(status))) # no SAEs
+})
+ test_that("the bundle's lSource$Raw_SDRWORKLOAD covers the SDR Workload scenarios (#229)", {
+  skip_if_not_installed("withr")
+  skip_if_no_bundle_pipeline()
+  skip_if(
+    !nzchar(system.file("workflow", "1_mappings", "SDRWORKLOAD.yaml", package = "gsm.mapping")),
+    "installed gsm.mapping has no SDRWORKLOAD mapping"
+  )
+  local_mocked_bindings(
+    .bundle_workflows = function(config) list(),
+    .run_bundle_pipeline = fake_pipeline
+  )
+  local_fake_package_versions()
+  out <- withr::local_tempdir()
+  cfg <- small_bundle_config()
+  cfg$sites <- 20
+  build_testdata_bundle(out, cfg)
+
+  lSource <- read_testdata_object(out, "lSource")
+  sdr <- lSource$Raw_SDRWORKLOAD
+  expect_contains(names(sdr), c(
+    "study_id", "site_id", "pending_sdr_visit_count", "upcoming_imv_flag",
+    "next_imv_start_date", "as_of_date"
+  ))
+  expect_true(all(sdr$site_id %in% lSource$Raw_SITE$pi_number))
+  expect_true(any(!lSource$Raw_SITE$pi_number %in% sdr$site_id))
+  boundary <- paste(rep(c(15, 16, 20, 21), 2), rep(c("No", "Yes"), each = 4))
+  expect_in(boundary, paste(sdr$pending_sdr_visit_count, sdr$upcoming_imv_flag))
+})
+
+test_that(".runnable_metric_workflows() skips workflows needing non-mapped inputs (#134)", {
+  metrics <- list(
+    kri0001 = list(meta = list(ID = "kri0001"), spec = list(Mapped_AE = list(), Mapped_SUBJ = list())),
+    srs0001 = list(meta = list(ID = "srs0001")),
+    srs0002 = list(meta = list(ID = "srs0002"),
+      spec = list(Analysis_Summary = list(), Reporting_ActionLog = list())),
+    kri0013 = list(meta = list(ID = "kri0013"), spec = list(Mapped_PK = list()))
+  )
+  mapped <- list(Mapped_AE = data.frame(), Mapped_SUBJ = data.frame())
+  expect_message(
+    kept <- .runnable_metric_workflows(metrics, mapped),
+    "srs0002"
+  )
+  # A missing Mapped_* input is a simulation gap and still reaches the run.
+  expect_named(kept, c("kri0001", "srs0001", "kri0013"))
+  expect_no_message(expect_identical(
+    .runnable_metric_workflows(metrics[c("kri0001", "srs0001")], mapped),
+    metrics[c("kri0001", "srs0001")]
+  ))
+})
+
+test_that("build_testdata_bundle() builds reportingActionLog from the build's reporting data (#134)", {
+  skip_if_no_bundle_pipeline()
+  out <- build_fake_bundle()
+  log <- read_testdata_object(out, "reportingActionLog")
+  results <- readRDS(file.path(out, "reportingResults.rds"))
+  expect_gt(nrow(log), 0)
+
+  # One frozen extraction per snapshot.
+  expect_setequal(unique(log$ExtractionDate), unique(results$SnapshotDate))
+  expect_true(all(log$SnapshotDate <= log$ExtractionDate))
+
+  # Every row is a flagged site KRI result from this build.
+  flagged <- results[results$Flag != 0, ]
+  key <- function(x) paste(x$SnapshotDate, x$GroupID, x$MetricID)
+  expect_true(all(key(log) %in% key(flagged)))
+  expect_true(all(log$GroupLevel == "Site"))
+  expect_true(all(startsWith(log$MetricID, "Analysis_kri")))
+
+  # Labels come from reportingGroups and reportingMetrics.
+  expect_equal(unique(log$GroupLabel[log$GroupID == "2"]), "Lee")
+  expect_equal(unique(log$Country[log$GroupID == "2"]), "Japan")
+  expect_equal(
+    unique(log$MetricAbbreviation[log$MetricID == "Analysis_kri0001"]),
+    "AE"
+  )
+
+  # A finding flagged earlier but green now is closed.
+  now_green <- log[
+    log$GroupID == "1" &
+      log$MetricID == "Analysis_kri0001" &
+      log$ExtractionDate == as.Date("2025-03-01"),
+  ]
+  expect_gt(nrow(now_green), 0)
+  expect_true(all(now_green$State == "Closed Action"))
+
+  # Lifecycle dates are frozen across extractions.
+  created <- tapply(log$CreatedDate, log$RiskSignalID, function(x) {
+    length(unique(x))
+  })
+  expect_true(all(created == 1))
+
+  expect_setequal(names(log), names(.action_log_types))
+  expect_equal(
+    vapply(log, function(x) class(x)[[1]], character(1))[
+      names(.action_log_types)
+    ],
+    .action_log_types
+  )
+  expect_identical(read_testdata_object(out, "reportingActionLog.csv"), log)
+})
+
+test_that(".bundle_action_log() ignores the caller's RNG state and kind (#134)", {
+  skip_if_not_installed("withr")
+  reporting <- fake_pipeline(NULL, NULL, as.Date("2025-02-01"))$reporting
+  tables <- .split_reporting(reporting)
+  expected <- .bundle_action_log(tables)
+  withr::local_seed(
+    99,
+    .rng_kind = "Knuth-TAOCP-2002",
+    .rng_normal_kind = "Box-Muller"
+  )
+  before <- .Random.seed
+  expect_identical(.bundle_action_log(tables), expected)
+  expect_identical(.Random.seed, before)
+  expect_equal(RNGkind()[1:2], c("Knuth-TAOCP-2002", "Box-Muller"))
+})
+
+test_that(".bundle_action_log() returns a typed empty log when nothing is flagged (#134)", {
+  skip_if_not_installed("withr")
+  reporting <- fake_pipeline(NULL, NULL, as.Date("2025-03-01"))$reporting
+  reporting$Reporting_Results$Flag <- 0
+  log <- .bundle_action_log(.split_reporting(reporting))
+  expect_equal(nrow(log), 0)
+  expect_setequal(names(log), names(.action_log_types))
+})
+
+test_that(".bundle_action_log() keeps action IDs stable across extractions (#134)", {
+  skip_if_not_installed("withr")
+  # Open (one action) in the first extraction, Closed (two actions) in the
+  # second, so the simulator's ID scheme differs between extractions.
+  d <- as.Date(c("2025-02-01", "2025-03-01"))
+  reporting <- list(
+    reportingResults = data.frame(
+      StudyID = "S",
+      SnapshotDate = d,
+      GroupLevel = "Site",
+      GroupID = "1",
+      MetricID = "Analysis_kri0001",
+      Flag = c(1, 0)
+    ),
+    reportingMetrics = data.frame(MetricID = "Analysis_kri0001"),
+    reportingGroups = data.frame(
+      GroupLevel = "Site", GroupID = "1", Param = "Country", Value = "US"
+    )
+  )
+  log <- .bundle_action_log(reporting)
+  expect_setequal(log$State, c("Open Action", "Closed Action"))
+  expect_true(all(grepl("^ACT-", log$ActionID)))
+  expect_identical(
+    log$ActionURL,
+    paste0("https://example.invalid/actions/", log$ActionID)
+  )
+  first <- log[log$ActionID == log$ActionID[log$ExtractionDate == d[[1]]], ]
+  expect_equal(nrow(first), 2)
+  expect_equal(unique(first$ActionCreatedDate), min(first$ActionCreatedDate))
+})
+
+test_that(".read_bundle_csv() applies registered column types (#134)", {
+  skip_if_not_installed("withr")
+  dir <- withr::local_tempdir()
+  utils::write.csv(
+    data.frame(
+      GroupID = "001",
+      RiskSignalID = "007",
+      ExtractionDate = "2025-02-01",
+      ActionResolvedDate = NA,
+      RelevantSnapshotFlag = TRUE,
+      ActionCriticality = NA,
+      RiskSignalAge = 3L,
+      ActionID = NA
+    ),
+    file.path(dir, "reportingActionLog.csv"),
+    row.names = FALSE
+  )
+  x <- .read_bundle_csv("reportingActionLog", dir)
+  expect_identical(x$GroupID, "001")
+  expect_identical(x$RiskSignalID, "007")
+  expect_identical(x$ExtractionDate, as.Date("2025-02-01"))
+  expect_identical(x$ActionResolvedDate, as.Date(NA))
+  expect_identical(x$RelevantSnapshotFlag, TRUE)
+  expect_identical(x$ActionCriticality, NA)
+  expect_identical(x$RiskSignalAge, 3)
+  expect_identical(x$ActionID, NA_character_)
+})
+
+test_that(".freeze_action_log_lifecycle() keeps first-observed lifecycle dates (#134)", {
+  d <- as.Date(c("2025-02-01", "2025-03-01"))
+  log <- data.frame(
+    StudyID = "S",
+    SnapshotDate = d[[1]],
+    ExtractionDate = d,
+    RiskSignalID = "1",
+    ActionID = "A",
+    State = c("Open Action", "Closed Action"),
+    CreatedDate = d,
+    ResolvedDate = as.Date(c(NA, "2025-03-01")),
+    ActionCreatedDate = d,
+    ActionResolvedDate = as.Date(c(NA, "2025-03-01")),
+    RiskSignalAge = 0
+  )
+  out <- .freeze_action_log_lifecycle(log[2:1, ])
+  out <- out[order(out$ExtractionDate), ]
+  expect_equal(out$CreatedDate, rep(d[[1]], 2))
+  expect_equal(out$ActionCreatedDate, rep(d[[1]], 2))
+  expect_equal(out$ResolvedDate, as.Date(c(NA, "2025-03-01")))
+  # Open: age runs to extraction; resolved: to resolution.
+  expect_equal(out$RiskSignalAge, c(1, 29))
 })

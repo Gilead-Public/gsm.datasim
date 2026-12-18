@@ -16,7 +16,8 @@ generate_data_from_workflows(
   domain_counts = NULL,
   desired_domains = NULL,
   column_overrides = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1/85
 )
 }
 \arguments{
@@ -49,8 +50,10 @@ each itself a named list of domain data.frames.}
 \emph{final} row counts (e.g. \code{list(Raw_AE = 300, Raw_LB = 500)}). In
 multi-snapshot mode these are the targets for the \emph{last} snapshot; earlier
 snapshots ramp up via \code{count_gen()}. Domains not listed here receive a
-default based on heuristic multipliers of \code{n_participants}. Exception:
-\code{Raw_VS} is generated per subject-visit, so its value is a \emph{subject}
+default based on heuristic multipliers of \code{n_participants}. When
+\code{Raw_SUBJ} is present, default \code{Raw_Death} counts follow each snapshot's
+subject count and \code{death_rate}. \code{Raw_VS} is generated per subject-visit,
+so its value is a \emph{subject}
 count (capped at the enrolled roster); each selected subject contributes
 one row per scheduled visit.}
 
@@ -99,6 +102,10 @@ vitals must then be among them), else the vitals the domain names, else
 the top-level \code{vVitals}, else all eight. \code{vVitals} cannot be set inside
 a vital.
 }}
+
+\item{death_rate}{Expected share of participants with a \code{Raw_Death}
+record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
+historical death volume; raise it to populate death-based breakdowns.}
 }
 \value{
 When \code{snapshot_count == 1}, a named list of \code{data.frame}s (one per

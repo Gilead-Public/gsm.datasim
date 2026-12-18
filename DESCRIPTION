@@ -1,10 +1,12 @@
 Package: gsm.datasim
 Title: Synthetic Test Data Generator
-Version: 2.2.0
+Version: 2.3.0
 Authors@R: c(
     person("Laura", "Maxwell", , "laura.maxwell@atorusresearch.com", role = c("aut", "cre")),
     person("Zelos", "Zhu", , "zelos.zhu@atorusresearch.com", role = "aut"),
     person("Roman", "Rogoza", , "roman.rogoza@atorusresearch.com", role = "aut"),
+    person("Jon", "Harmon", , "jon.harmon@atorusresearch.com", role = "aut",
+           comment = c(ORCID = "0000-0003-4781-4346")),
     person("Gilead Sciences", role = "cph")
   )
 Description: Generates synthetic clinical trial data for testing and
@@ -44,6 +46,7 @@ Suggests:
     gsm.qtl,
     gsm.reporting,
     knitr,
+    pkgload,
     rmarkdown,
     testthat (>= 3.2.0),
     withr
@@ -56,7 +59,7 @@ Remotes:
     gsm.qtl=Gilead-Public/gsm.qtl@main,
     gsm.reporting=Gilead-Public/gsm.reporting@main,
     workr=Gilead-Public/workr@main
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

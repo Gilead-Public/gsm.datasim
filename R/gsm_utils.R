@@ -143,7 +143,7 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
     sdrgcomp_count = ceiling(subject_count / 10),
     studcomp_count = ceiling(subject_count / 10),
     consents_count = ceiling(subject_count / 75),
-    death_count = ceiling(subject_count / 85),
+    death_count = .death_count(subject_count, sp$death_rate),
     anticancer_count = ceiling(subject_count / 75)
   )
 
@@ -270,7 +270,8 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       data$Raw_STUDCOMP <- apply_ipns_studcomp(
         data$Raw_STUDCOMP,
         data$Raw_SUBJ,
-        endDate = end_dates[[snapshot_idx]]
+        endDate = end_dates[[snapshot_idx]],
+        allow_death = !isTRUE(sp$death_rate == 0)
       )
     }
     if ("Raw_IE" %in% names(data)) {
@@ -280,6 +281,7 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
       data$Raw_IE <- data$Raw_IE %>%
         dplyr::slice_sample(n = round(participant_count / 3)) %>%
         dplyr::filter(!(subjid %in% unenrolled))
+      data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
     }
     if ("Raw_Randomization" %in% names(data)) {
       data$Raw_Randomization <- data$Raw_Randomization %>%
@@ -287,10 +289,63 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
         dplyr::filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         dplyr::ungroup()
     }
+    if (!is.null(data$Raw_Death)) {
+      aligned <- .reconcile_death_records(
+        data$Raw_Death, data$Raw_STUDCOMP, data$Raw_SUBJ,
+        n_previous = NROW(previous_data$Raw_Death)
+      )
+      data$Raw_Death <- aligned$death
+      data$Raw_STUDCOMP <- aligned$studcomp
+      data$Raw_Death <- apply_death_timing(
+        data$Raw_Death,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(previous_data$Raw_Death),
+        studcomp = data$Raw_STUDCOMP
+      )
+    }
+    if (!is.null(data$Raw_Consents)) {
+      data$Raw_Consents <- apply_consent_withdrawals(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(.consent_withdrawal_rows(previous_data$Raw_Consents))
+      )
+      data$Raw_Consents <- apply_main_study_consents(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
     }
+    if (!is.null(data$Raw_AE)) {
+      data$Raw_AE <- apply_sae_late_flags(
+        data$Raw_AE,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
+    if (!is.null(data$Raw_SUBJ)) {
+      data$Raw_SUBJ <- apply_premature_death_derivations(
+        data$Raw_SUBJ,
+        Raw_Death = data$Raw_Death,
+        Raw_AE = data$Raw_AE,
+        Raw_STUDCOMP = data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
 
+    data$Raw_SUBJ <- apply_disposition_derivations(
+      data,
+      endDate = end_dates[[snapshot_idx]]
+    )
+    data$Raw_SUBJ <- apply_ae_denominator_derivations(
+      data$Raw_SUBJ,
+      endDate = end_dates[[snapshot_idx]]
+    )
     snapshots[[snapshot_idx]] <- data
     logger::log_info(glue::glue(
       " -- Snapshot {snapshot_idx} added successfully"
@@ -460,7 +515,8 @@ generate_study_snapshots <- function(
   base_date = NULL,
   outlier_intensity = 1,
   risk_profile = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1 / 85
 ) {
   snapshot_width <- parse_interval_to_snapshot_width(interval)
 
@@ -478,6 +534,18 @@ generate_study_snapshots <- function(
     start_dates <- seq(base_date, length.out = snapshots, by = snapshot_width)
   }
 
+  .generate_study_snapshots_at_dates(
+    study_id, participants, sites, start_dates, snapshot_width, mappings,
+    outlier_intensity, risk_profile, verbose, death_rate
+  )
+}
+
+.generate_study_snapshots_at_dates <- function(
+  study_id, participants, sites, start_dates, snapshot_width, mappings,
+  outlier_intensity = 1, risk_profile = NULL, verbose = FALSE,
+  death_rate = 1 / 85
+) {
+  snapshots <- length(start_dates)
   # Ramp up participants and sites gradually across snapshots, mimicking real
   # enrollment patterns (the same approach used in generate_rawdata_for_single_study).
   # NOTE: the ramp is applied inside the generation loop via count_gen(); a single
@@ -488,7 +556,8 @@ generate_study_snapshots <- function(
     participant_count = participants,
     site_count = sites,
     outlier_intensity = outlier_intensity,
-    risk_profile = risk_profile
+    risk_profile = risk_profile,
+    death_rate = death_rate
   )
 
   config <- set_temporal_config(

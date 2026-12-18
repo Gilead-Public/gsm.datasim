@@ -13,7 +13,8 @@ quick_longitudinal_study(
   include_pipeline = FALSE,
   outlier_intensity = 1,
   risk_profile = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  death_rate = 1/85
 )
 }
 \arguments{
@@ -51,6 +52,10 @@ a vital.
 }}
 
 \item{verbose}{Whether to print progress/output messages}
+
+\item{death_rate}{Expected share of participants with a \code{Raw_Death}
+record, a single number between 0 and 1. The default, \code{1 / 85}, keeps the
+historical death volume; raise it to populate death-based breakdowns.}
 }
 \value{
 LongitudinalStudy object with complete data and analytics

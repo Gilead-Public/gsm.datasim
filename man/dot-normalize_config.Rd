@@ -13,7 +13,8 @@
 The normalized config.
 }
 \description{
-Coerces \code{snapshot_dates} to \code{Date} and \code{domains}/\code{extra_mappings} to
-character (\code{extra_mappings} defaults to empty).
+Coerces \code{snapshot_dates} to \code{Date} and \code{domains}/\code{extra_mappings}/
+\code{raw_domains} to character (\code{extra_mappings} and \code{raw_domains} default to
+empty).
 }
 \keyword{internal}

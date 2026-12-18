@@ -51,7 +51,9 @@ test_that("generate_rawdata_for_single_study post-processes IE and Randomization
 
   first <- snapshots[[1]]
   unenrolled <- first$Raw_SUBJ$subjid[first$Raw_SUBJ$enrollyn == "N"]
-  expect_disjoint(first$Raw_IE$subjid, unenrolled)
+  # Only I/E screen failures keep IE rows among unenrolled subjects (#215).
+  ie_unenrolled <- intersect(first$Raw_IE$subjid, unenrolled)
+  expect_in(screen_failure_reason(ie_unenrolled), "I/E")
   # Only the earliest randomization record per subject survives.
   expect_equal(anyDuplicated(first$Raw_Randomization$subjid), 0L)
 })

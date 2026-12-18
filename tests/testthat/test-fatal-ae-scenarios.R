@@ -4,7 +4,10 @@
 # qualifying and non-qualifying fatal-AE cases linked to Raw_Death.
 
 is_fatal_ae <- function(ae) {
-  ae$aeout %in% "Fatal" | as.character(ae$aetoxgr) %in% "5" | ae$aesdth %in% "Yes"
+  ae$aeout %in%
+    "Fatal" |
+    as.character(ae$aetoxgr) %in% "5" |
+    ae$aesdth %in% "Yes"
 }
 
 make_fatal_ae_fixture <- function() {
@@ -22,7 +25,11 @@ make_fatal_ae_fixture <- function() {
       aetoxgr = c(1L, 2L, 1L, 2L, 5L, 2L, rep(1L, 10)),
       aeongo = "N",
       aerel = "N",
-      aeout = c(rep("Recovered/Resolved", 4), "Fatal", rep("Recovered/Resolved", 11)),
+      aeout = c(
+        rep("Recovered/Resolved", 4),
+        "Fatal",
+        rep("Recovered/Resolved", 11)
+      ),
       aereldrv = "No",
       aesdth = c(rep("No", 4), "Yes", rep("No", 11)),
       stringsAsFactors = FALSE
@@ -95,16 +102,24 @@ test_that("Raw_AE returns previous data when it already exceeds the target count
   data <- make_ae_data()
   spec <- make_ae_spec()
   first <- Raw_AE(
-    data, list(), spec,
-    startDate = as.Date("2012-01-01"), endDate = as.Date("2012-12-31"),
-    n = 6, split_vars = ae_split
+    data,
+    list(),
+    spec,
+    startDate = as.Date("2012-01-01"),
+    endDate = as.Date("2012-12-31"),
+    n = 6,
+    split_vars = ae_split
   )
   # Seeded scenario rows can push the carried-forward frame past the next
   # snapshot's target; that must not request a negative row count.
   again <- Raw_AE(
-    data, previous_data = list(Raw_AE = first), spec = spec,
-    startDate = as.Date("2012-01-01"), endDate = as.Date("2012-12-31"),
-    n = 4, split_vars = ae_split
+    data,
+    previous_data = list(Raw_AE = first),
+    spec = spec,
+    startDate = as.Date("2012-01-01"),
+    endDate = as.Date("2012-12-31"),
+    n = 4,
+    split_vars = ae_split
   )
   expect_identical(again, first)
 })
@@ -165,6 +180,84 @@ test_that("apply_fatal_ae_scenarios is idempotent across snapshots (#142)", {
   expect_equal(twice, once, ignore_attr = TRUE)
 })
 
+test_that("new fatal SAEs do not inherit derived metadata from the template (#228)", {
+  fx <- make_fatal_ae_fixture()
+  fx$Raw_AE$mincreated_dts <- as.POSIXct("2025-01-01", tz = "UTC")
+  fx$Raw_AE$drv_sae_late_flag <- "N"
+
+  res <- apply_fatal_ae_scenarios(fx$Raw_AE, fx$Raw_Death)
+  seeded <- res[res$mdrpt_nsv %in% names(fatal_ae_terms), ]
+
+  expect_true(all(is.na(seeded$mincreated_dts)))
+  expect_true(all(is.na(seeded$drv_sae_late_flag)))
+})
+
+test_that("fatal SAE metadata survives advancing snapshot cutoffs (#228)", {
+  fx <- make_fatal_ae_fixture()
+  fx$Raw_AE$aeser <- "N"
+  fx$Raw_AE$aeser[1] <- "Y"
+  fx$Raw_AE$aest_dt <- as.Date("2025-01-01")
+  fx$Raw_AE$mincreated_dts <- as.POSIXct("2025-01-01", tz = "UTC")
+  fx$Raw_AE$drv_sae_late_flag <- NA_character_
+
+  raw_subj <- data.frame(
+    subjid = unique(fx$Raw_AE$subjid),
+    invid = "X1008",
+    stringsAsFactors = FALSE
+  )
+  first_death <- data.frame(
+    subjid = "S001",
+    death_dt = as.Date("2025-01-31"),
+    stringsAsFactors = FALSE
+  )
+  first <- apply_fatal_ae_scenarios(fx$Raw_AE, first_death)
+  first <- apply_sae_late_flags(
+    first,
+    raw_subj,
+    endDate = as.Date("2025-01-31")
+  )
+  old_event <- first[
+    first$subjid == "S001" & first$mdrpt_nsv == "Cardiac arrest",
+  ]
+
+  later_deaths <- rbind(
+    first_death,
+    data.frame(
+      subjid = "S002",
+      death_dt = as.Date("2025-02-27"),
+      stringsAsFactors = FALSE
+    )
+  )
+  later <- apply_fatal_ae_scenarios(first, later_deaths)
+  new_events <- later$subjid == "S002" &
+    later$mdrpt_nsv %in% names(fatal_ae_terms)
+
+  expect_true(all(is.na(later$drv_sae_late_flag[new_events])))
+
+  later <- apply_sae_late_flags(
+    later,
+    raw_subj,
+    endDate = as.Date("2025-02-28")
+  )
+  old_event_later <- later[
+    later$subjid == "S001" & later$mdrpt_nsv == "Cardiac arrest",
+  ]
+  new_events_later <- later[new_events, ]
+
+  expect_identical(
+    old_event_later$drv_sae_late_flag,
+    old_event$drv_sae_late_flag
+  )
+  expect_identical(old_event_later$mincreated_dts, old_event$mincreated_dts)
+  expect_false(anyNA(new_events_later$drv_sae_late_flag))
+  expect_true(all(
+    as.Date(new_events_later$mincreated_dts) >= new_events_later$aest_dt
+  ))
+  expect_true(all(
+    as.Date(new_events_later$mincreated_dts) <= as.Date("2025-02-28")
+  ))
+})
+
 test_that("apply_fatal_ae_scenarios preserves column types (#142)", {
   fx <- make_fatal_ae_fixture()
   res <- apply_fatal_ae_scenarios(fx$Raw_AE, fx$Raw_Death)
@@ -177,7 +270,10 @@ test_that("apply_fatal_ae_scenarios preserves column types (#142)", {
 
 test_that("apply_fatal_ae_scenarios leaves legacy or incomplete inputs unchanged (#142)", {
   fx <- make_fatal_ae_fixture()
-  legacy <- fx$Raw_AE[, setdiff(names(fx$Raw_AE), c("aeout", "aereldrv", "aesdth"))]
+  legacy <- fx$Raw_AE[, setdiff(
+    names(fx$Raw_AE),
+    c("aeout", "aereldrv", "aesdth")
+  )]
 
   expect_identical(apply_fatal_ae_scenarios(legacy, fx$Raw_Death), legacy)
   expect_identical(apply_fatal_ae_scenarios(fx$Raw_AE, NULL), fx$Raw_AE)

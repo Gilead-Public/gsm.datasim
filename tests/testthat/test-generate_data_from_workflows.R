@@ -234,6 +234,163 @@ test_that("generate_data_from_workflows respects domain_counts (#106)", {
   expect_equal(nrow(result$Raw_MYDOM), 25)
 })
 
+test_that("default death targets follow snapshot subject counts", {
+  test_at_log_threshold()
+  calls <- 0L
+  local_mocked_bindings(
+    count_gen = function(max_n, SnapshotCount) {
+      if (max_n == 60) {
+        calls <<- calls + 1L
+        if (calls == 1L) c(10, 30, 60) else c(20, 40, 60)
+      } else if (max_n == 30) {
+        c(5, 15, 30)
+      } else {
+        c(2, 8, max_n)
+      }
+    },
+    .generate_single_snapshot = function(domain_n, ...) domain_n
+  )
+  wf <- list(wf1 = list(
+    meta = list(),
+    spec = list(
+      Raw_SUBJ = list(subjid = list(type = "character")),
+      Raw_Death = list(subjid = list(type = "character"))
+    ),
+    steps = list()
+  ))
+  targets <- function(...) {
+    calls <<- 0L
+    generate_data_from_workflows(wf, n_participants = 60, snapshot_count = 3, ...)
+  }
+  counts <- function(x, domain) unname(vapply(x, function(s) s[[domain]], numeric(1)))
+
+  full <- targets(death_rate = 1)
+  expect_equal(counts(full, "Raw_SUBJ"), c(10, 30, 60))
+  expect_equal(counts(full, "Raw_Death"), counts(full, "Raw_SUBJ"))
+
+  partial <- targets(death_rate = 0.1, domain_counts = list(Raw_SUBJ = 30))
+  expect_equal(counts(partial, "Raw_Death"), c(1, 2, 3))
+
+  default <- targets()
+  expect_equal(counts(default, "Raw_Death"), c(1, 1, 1))
+
+  zero <- targets(death_rate = 0)
+  expect_equal(counts(zero, "Raw_Death"), c(0, 0, 0))
+
+  overridden <- targets(death_rate = 1, domain_counts = list(Raw_Death = 24))
+  expect_equal(counts(overridden, "Raw_Death"), c(2, 8, 24))
+
+  single <- generate_data_from_workflows(
+    wf, n_participants = 60, death_rate = 0.1,
+    domain_counts = list(Raw_SUBJ = 30)
+  )
+  expect_equal(single$Raw_Death, 3)
+})
+
+test_that("a full death rate can be generated across snapshots", {
+  test_at_log_threshold()
+  skip_if_not_installed("gsm.mapping")
+  workflows <- workr::MakeWorkflowList(
+    strPath = "workflow/1_mappings",
+    strNames = c("STUDY", "SITE", "SUBJ", "Death"),
+    strPackage = "gsm.mapping"
+  )
+  set.seed(42)
+  snapshots <- generate_data_from_workflows(
+    workflows,
+    n_participants = 60,
+    n_sites = 6,
+    snapshot_count = 3,
+    death_rate = 1,
+    desired_domains = c("Raw_STUDY", "Raw_SITE", "Raw_SUBJ", "Raw_Death")
+  )
+  for (snapshot in snapshots) {
+    expect_equal(nrow(snapshot$Raw_Death), nrow(snapshot$Raw_SUBJ))
+    expect_setequal(snapshot$Raw_Death$subjid, snapshot$Raw_SUBJ$subjid)
+    expect_false(anyDuplicated(snapshot$Raw_Death$subjid) > 0L)
+  }
+})
+
+test_that("workflow snapshots reconcile IE failures and premature death fields", {
+  test_at_log_threshold()
+  domains <- list(
+    Raw_SUBJ = data.frame(
+      subjid = c("S0007", "S0008"), enrollyn = c("N", "Y"),
+      enrolldt = as.Date(c(NA, "2025-01-01"))
+    ),
+    Raw_ENROLL = data.frame(subjid = "S0007", enrollyn = "N"),
+    Raw_IE = data.frame(subjid = character(), ietestcd = character(), ieorres = character()),
+    Raw_Death = data.frame(subjid = "S0008", death_dt = as.Date("2025-01-15"))
+  )
+  local_mocked_bindings(
+    .registry_prerequisites_met = function(...) TRUE,
+    generate_domain_from_registry = function(data_type, ...) domains[[data_type]]
+  )
+  result <- .generate_single_snapshot(
+    combined_specs = lapply(domains, function(x) list()),
+    domain_n = lapply(domains, nrow),
+    registry = list(),
+    start_date = as.Date("2025-01-01"),
+    end_date = as.Date("2025-01-31"),
+    snapshot_idx = 1L,
+    snapshot_count = 1L,
+    snapshot_width = "months",
+    study_id = "TEST",
+    previous_data = list()
+  )
+  expect_true("S0007" %in% result$Raw_IE$subjid)
+  # Death timing re-dates S0008's death 9 days after enrollment.
+  expect_equal(result$Raw_SUBJ$drv_days_lapsed_enrl_death[2], 9L)
+  expect_equal(result$Raw_SUBJ$drv_premature_death_status[2], "Premature Death (1-30 days)")
+})
+
+test_that("workflow snapshots time deaths from enrollment unless overridden", {
+  test_at_log_threshold()
+  domains <- list(
+    Raw_SUBJ = data.frame(
+      subjid = c("S0001", "S0002"), enrollyn = c("Y", "Y"),
+      enrolldt = as.Date(c("2025-01-20", "2025-01-01"))
+    ),
+    Raw_Death = data.frame(
+      subjid = c("S0001", "S0002"),
+      death_dt = as.Date(c("2025-01-05", "2025-01-10"))
+    )
+  )
+  local_mocked_bindings(
+    .registry_prerequisites_met = function(...) TRUE,
+    generate_domain_from_registry = function(data_type, ...) domains[[data_type]]
+  )
+  run <- function(previous_data = list(), column_overrides = NULL) {
+    .generate_single_snapshot(
+      combined_specs = lapply(domains, function(x) list()),
+      domain_n = lapply(domains, nrow),
+      registry = list(),
+      start_date = as.Date("2025-01-01"),
+      end_date = as.Date("2025-03-31"),
+      snapshot_idx = 1L,
+      snapshot_count = 1L,
+      snapshot_width = "months",
+      study_id = "TEST",
+      previous_data = previous_data,
+      column_overrides = column_overrides
+    )
+  }
+
+  # The independently drawn S0001 death precedes enrollment until re-timed.
+  result <- run()
+  lapsed <- result$Raw_SUBJ$drv_days_lapsed_enrl_death
+  expect_true(all(lapsed >= 1L))
+  expect_false(anyNA(result$Raw_SUBJ$drv_premature_death_status))
+
+  # Rows carried over from an earlier snapshot keep their dates.
+  kept <- run(previous_data = list(Raw_Death = domains$Raw_Death))
+  expect_equal(kept$Raw_Death, domains$Raw_Death)
+
+  # An explicit death date override is not re-timed.
+  overridden <- run(column_overrides = list(Raw_Death = list(death_dt = as.Date("2025-01-05"))))
+  expect_equal(overridden$Raw_Death$death_dt, rep(as.Date("2025-01-05"), 2))
+})
+
 test_that("generate_data_from_workflows respects desired_domains filter (#106)", {
   set.seed(42)
   test_at_log_threshold()

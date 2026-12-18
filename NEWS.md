@@ -1,3 +1,23 @@
+# gsm.datasim v2.3.0
+
+This minor release expands simulated data for site risk assessments and adds tools for exploring and extending the shared test data bundles.
+
+- New `Raw_BURDEN` domain simulates per-site active-protocol counts for the Site Burden KRI and is included in the test data bundle (#203).
+- New `Raw_SDRWORKLOAD` domain simulates per-site pending SDR visits and upcoming IMVs for the SDR Workload KRI, covering every threshold boundary, and is included in the test data bundle (#229).
+- Simulated `Raw_AE` now carries the SAE late flag `drv_sae_late_flag`, with site patterns that reach every SAE Timeliness status (#228).
+- Simulated `Raw_SUBJ` now carries `drv_sae_exposure_period` for participants with at least one SAE (#228).
+- New `apply_ae_denominator_derivations()` simulates the AE / SAE Rate exposure denominators `drv_time_on_study` and `drv_time_on_treatment` on `Raw_SUBJ` (#212).
+- New `apply_premature_death_derivations()` simulates the four Premature Death fields on `Raw_SUBJ` (#213).
+- Simulated raw data now includes upstream study disposition fields on every snapshot (#169).
+- Simulated `Raw_ENROLL` now carries the screen-failure reason `sfreas`, with Inclusion/Exclusion failures backed by `Raw_IE` (#215).
+- Simulated data now covers every COD tracker category for deaths, study discontinuations, consent withdrawals and protocol deviations (#215).
+- New `death_rate` argument to `create_study_config()` and related study builders sets the share of participants with a death record (#215).
+- The test data bundle config accepts `raw_domains`, which are simulated but not mapped; the bundle now includes `Raw_Consents` this way (#215).
+- The test data bundle now fills the previous-snapshot and change columns of the `reportingResults*` objects (#234).
+- New ActionLog simulators (`simulate_action_log()` and friends) generate synthetic ActionLog data in grail's schema, and the test data bundle now includes a matching `reportingActionLog` (#134).
+- New `Skill_AddDataset()` installs an AI agent skill that walks through adding raw domains, KRIs or objects to the test data bundles (#181).
+- The pkgdown site has a new Test Data Explorer for browsing objects in any published test data bundle (#155).
+
 # gsm.datasim v2.2.0
 
 This minor release makes gsm.datasim the source of the shared gsm test data: it builds the bundles that gsm.core serves, and publishes them automatically.

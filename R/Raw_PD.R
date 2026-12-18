@@ -52,7 +52,7 @@ dvdecod <- function(n, Raw_SUBJ_data = NULL, ...) {
     NULL
   }
 
-  sample_categorical_with_hotspots(
+  res <- sample_categorical_with_hotspots(
     values = c(
       "Informed Consent",
       "Missing Data",
@@ -68,6 +68,13 @@ dvdecod <- function(n, Raw_SUBJ_data = NULL, ...) {
     key_col = "subjid",
     site_col = "invid"
   )
+
+  # Relabel every fifth Study Procedures draw (~6% of PDs) as a
+  # stratification error, used by the strat0001 COD metric. This is
+  # deterministic so the RNG stream and the I/E PD share are unchanged.
+  procedures <- which(res == "Study Procedures")
+  res[procedures[seq_along(procedures) %% 5L == 0L]] <- "Stratification error"
+  res
 }
 
 dvterm <- function(n, ...) {

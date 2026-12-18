@@ -32,7 +32,8 @@ pd_dvdecod_values <- c(
   "Missing Data",
   "Study Procedures",
   "Inclusion Criteria",
-  "Exclusion Criteria"
+  "Exclusion Criteria",
+  "Stratification error"
 )
 
 pk_split <- list("subjid_visit_pkdat")
@@ -49,7 +50,8 @@ studcomp_compreas_values <- c(
   "",
   "Lost to Follow-Up",
   "Death",
-  "Withdrew Consent"
+  "Withdrew Consent",
+  "Physician Decision"
 )
 
 visit_split <- list("subjid_repeated", "invid_repeated")

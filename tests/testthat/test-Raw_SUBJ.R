@@ -139,3 +139,11 @@ test_that("time on treatment counts from first dose and is NA when never dosed (
   expect_equal(res$timeontreatment, as.integer(end - res$firstdosedate))
   expect_true(any(is.na(res$timeontreatment) & !is.na(res$enrolldt)))
 })
+
+test_that("subjid(ordered = TRUE) takes the first ids without RNG draws (#617)", {
+  set.seed(1)
+  before <- .Random.seed
+  expect_equal(subjid(2, external_subjid = c("S3", "S1", "S2"), ordered = TRUE), c("S3", "S1"))
+  expect_identical(.Random.seed, before)
+  expect_error(subjid(4, external_subjid = c("S1", "S2"), ordered = TRUE))
+})

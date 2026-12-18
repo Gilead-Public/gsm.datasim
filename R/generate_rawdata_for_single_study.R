@@ -248,10 +248,12 @@ generate_snapshots_from_combined_specs <- function(
   combined_specs,
   mappings,
   strStartDate = "2012-01-01",
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
   # Resolve up front so a bad profile fails before any snapshot work.
   .validate_risk_profile(risk_profile)
+  .validate_death_rate(death_rate)
 
   # Generate start and end dates for snapshots
   start_dates <- seq(
@@ -273,7 +275,7 @@ generate_snapshots_from_combined_specs <- function(
   sdrgcomp_count <- ceiling(subject_count / 10)
   studcomp_count <- ceiling(subject_count / 10)
   consents_count <- ceiling(subject_count / 75)
-  death_count <- ceiling(subject_count / 85)
+  death_count <- .death_count(subject_count, death_rate)
   anticancer_count <- ceiling(subject_count / 75)
 
   snapshots <- list()
@@ -410,7 +412,8 @@ generate_snapshots_from_combined_specs <- function(
       data$Raw_STUDCOMP <- apply_ipns_studcomp(
         data$Raw_STUDCOMP,
         data$Raw_SUBJ,
-        endDate = end_dates[[snapshot_idx]]
+        endDate = end_dates[[snapshot_idx]],
+        allow_death = !isTRUE(death_rate == 0)
       )
     }
     if (!("gilda_STUDY" %in% mappings)) {
@@ -423,6 +426,7 @@ generate_snapshots_from_combined_specs <- function(
       data$Raw_IE <- data$Raw_IE %>%
         slice_sample(n = round(ParticipantCount / 3)) %>%
         filter(!(subjid %in% unenrolled))
+      data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
     }
     if ("Raw_Randomization" %in% names(data)) {
       data$Raw_Randomization <- data$Raw_Randomization %>%
@@ -430,9 +434,62 @@ generate_snapshots_from_combined_specs <- function(
         filter(rgmn_dt == min(rgmn_dt, na.rm = TRUE)) %>%
         ungroup()
     }
+    if (!is.null(data$Raw_Death)) {
+      aligned <- .reconcile_death_records(
+        data$Raw_Death, data$Raw_STUDCOMP, data$Raw_SUBJ,
+        n_previous = NROW(previous_data$Raw_Death)
+      )
+      data$Raw_Death <- aligned$death
+      data$Raw_STUDCOMP <- aligned$studcomp
+      data$Raw_Death <- apply_death_timing(
+        data$Raw_Death,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(previous_data$Raw_Death),
+        studcomp = data$Raw_STUDCOMP
+      )
+    }
+    if (!is.null(data$Raw_Consents)) {
+      data$Raw_Consents <- apply_consent_withdrawals(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]],
+        n_previous = NROW(.consent_withdrawal_rows(previous_data$Raw_Consents))
+      )
+      data$Raw_Consents <- apply_main_study_consents(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
       data$Raw_AE <- apply_fatal_ae_scenarios(data$Raw_AE, data$Raw_Death)
     }
+    if (!is.null(data$Raw_AE)) {
+      data$Raw_AE <- apply_sae_late_flags(
+        data$Raw_AE,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
+    if (!is.null(data$Raw_SUBJ)) {
+      data$Raw_SUBJ <- apply_premature_death_derivations(
+        data$Raw_SUBJ,
+        Raw_Death = data$Raw_Death,
+        Raw_AE = data$Raw_AE,
+        Raw_STUDCOMP = data$Raw_STUDCOMP,
+        endDate = end_dates[[snapshot_idx]]
+      )
+    }
+    data$Raw_SUBJ <- apply_disposition_derivations(
+      data,
+      endDate = end_dates[[snapshot_idx]]
+    )
+    data$Raw_SUBJ <- apply_ae_denominator_derivations(
+      data$Raw_SUBJ,
+      endDate = end_dates[[snapshot_idx]]
+    )
     snapshots[[snapshot_idx]] <- data
     logger::log_info(glue::glue(
       " -- Snapshot {snapshot_idx} added successfully"
@@ -451,7 +508,7 @@ generate_snapshots_from_combined_specs <- function(
 #'
 #' This function is deprecated. Please use the study configuration approach
 #' instead: [create_study_config()], [add_dataset_config()], and
-#' [generate_study_data()]. See `vignette("study-setup", package = "gsm.datasim")`
+#' [generate_study_data()]. See `vignette("gsm.datasim", package = "gsm.datasim")`
 #' for a full walkthrough.
 #'
 #' @param SnapshotCount Number of snapshots to generate.
@@ -482,14 +539,15 @@ generate_rawdata_for_single_study <- function(
   package,
   strStartDate = "2012-01-01",
   desired_specs = NULL,
-  risk_profile = NULL
+  risk_profile = NULL,
+  death_rate = 1 / 85
 ) {
   lifecycle::deprecate_warn(
     when = "1.1.3",
     what = "generate_rawdata_for_single_study()",
     details = paste0(
       "Please use create_study_config(), add_dataset_config(), and generate_study_data() instead. ",
-      "See vignette(\"study-setup\", package = \"gsm.datasim\") for a full walkthrough."
+      "See vignette(\"gsm.datasim\", package = \"gsm.datasim\") for a full walkthrough."
     )
   )
   combined_specs <- load_specs(workflow_path, mappings, package)
@@ -507,6 +565,7 @@ generate_rawdata_for_single_study <- function(
     combined_specs = prepared_specs,
     mappings = mappings,
     strStartDate = strStartDate,
-    risk_profile = risk_profile
+    risk_profile = risk_profile,
+    death_rate = death_rate
   )
 }

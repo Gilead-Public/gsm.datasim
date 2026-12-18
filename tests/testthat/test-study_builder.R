@@ -97,6 +97,14 @@ test_that("validate_study_config() rejects invalid parameters", {
   }
 })
 
+test_that("create_study_config() stores death_rate, defaulting to one death per 85 participants (#617)", {
+  expect_equal(create_study_config()$study_params$death_rate, 1 / 85)
+  expect_equal(create_study_config(death_rate = 0.1)$study_params$death_rate, 0.1)
+  for (val in list(-0.1, 1.5, "a", c(0.1, 0.2), NA_real_)) {
+    expect_error(create_study_config(death_rate = val), "death_rate")
+  }
+})
+
 test_that("validate_study_config() validates risk_profile", {
   config <- create_study_config(risk_profile = list(dPctRed = "bad"))
   expect_error(validate_study_config(config))
