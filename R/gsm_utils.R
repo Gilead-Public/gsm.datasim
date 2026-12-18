@@ -290,6 +290,12 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
         dplyr::ungroup()
     }
     if (!is.null(data$Raw_Death)) {
+      aligned <- .reconcile_death_records(
+        data$Raw_Death, data$Raw_STUDCOMP, data$Raw_SUBJ,
+        n_previous = NROW(previous_data$Raw_Death)
+      )
+      data$Raw_Death <- aligned$death
+      data$Raw_STUDCOMP <- aligned$studcomp
       data$Raw_Death <- apply_death_timing(
         data$Raw_Death,
         data$Raw_SUBJ,
@@ -304,7 +310,12 @@ run_domain_generation_loop <- function(combined_specs, config, source_domains) {
         data$Raw_SUBJ,
         data$Raw_STUDCOMP,
         endDate = end_dates[[snapshot_idx]],
-        n_previous = NROW(previous_data$Raw_Consents)
+        n_previous = NROW(.consent_withdrawal_rows(previous_data$Raw_Consents))
+      )
+      data$Raw_Consents <- apply_main_study_consents(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
       )
     }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {
@@ -523,6 +534,18 @@ generate_study_snapshots <- function(
     start_dates <- seq(base_date, length.out = snapshots, by = snapshot_width)
   }
 
+  .generate_study_snapshots_at_dates(
+    study_id, participants, sites, start_dates, snapshot_width, mappings,
+    outlier_intensity, risk_profile, verbose, death_rate
+  )
+}
+
+.generate_study_snapshots_at_dates <- function(
+  study_id, participants, sites, start_dates, snapshot_width, mappings,
+  outlier_intensity = 1, risk_profile = NULL, verbose = FALSE,
+  death_rate = 1 / 85
+) {
+  snapshots <- length(start_dates)
   # Ramp up participants and sites gradually across snapshots, mimicking real
   # enrollment patterns (the same approach used in generate_rawdata_for_single_study).
   # NOTE: the ramp is applied inside the generation loop via count_gen(); a single

@@ -519,6 +519,35 @@ generate_data_from_workflows <- function(
     )
   }
 
+  if (!is.null(data$Raw_IE)) {
+    data$Raw_IE <- apply_ie_screen_failures(data$Raw_IE, data$Raw_ENROLL)
+  }
+
+  # Align deaths with enrollment before the premature-death derivations.
+  # Explicit subject or date overrides win, so timing is skipped for them.
+  if (!is.null(data$Raw_Death) &&
+      length(intersect(c("subjid", "death_dt"), names(column_overrides$Raw_Death))) == 0) {
+    data$Raw_Death <- apply_death_timing(
+      data$Raw_Death,
+      data$Raw_SUBJ,
+      endDate = end_date,
+      n_previous = NROW(previous_data$Raw_Death),
+      studcomp = data$Raw_STUDCOMP
+    )
+  }
+
+  if (!is.null(data$Raw_Consents) &&
+      length(intersect(
+        c("subjid", "cons_dt", "constype", "conscat"),
+        names(column_overrides$Raw_Consents)
+      )) == 0) {
+    data$Raw_Consents <- apply_main_study_consents(
+      data$Raw_Consents,
+      data$Raw_SUBJ,
+      endDate = end_date
+    )
+  }
+
   if (!is.null(data$Raw_AE)) {
     overridden_columns <- intersect(
       c("drv_sae_late_flag", "mincreated_dts"),
@@ -539,7 +568,10 @@ generate_data_from_workflows <- function(
     derived_columns <- c(
       "drv_last_contact_dt", "drv_withdrawn_dt", "drv_death_dt",
       "drv_ae_death_dt", "drv_study_disposition", "rbqm_flags",
-      "drv_time_on_study", "drv_time_on_treatment", "drv_sae_exposure_period"
+      "drv_time_on_study", "drv_time_on_treatment", "drv_sae_exposure_period",
+      "drv_enrollment_dt", "drv_days_lapsed_enrl_death",
+      "drv_premature_death_status", "drv_treatment_related_death",
+      "drv_ae_medra_coded_terms"
     )
     overridden_columns <- intersect(
       derived_columns, names(column_overrides$Raw_SUBJ)
@@ -552,6 +584,18 @@ generate_data_from_workflows <- function(
       }
       subj
     }
+    if ("enrolldt" %in% names(data$Raw_SUBJ) &&
+        !("drv_enrollment_dt" %in% overridden_columns)) {
+      data$Raw_SUBJ$drv_enrollment_dt <- as.Date(data$Raw_SUBJ$enrolldt)
+      data$Raw_SUBJ$drv_enrollment_dt[!(data$Raw_SUBJ$enrollyn %in% "Y")] <- as.Date(NA)
+    }
+    data$Raw_SUBJ <- restore_overrides(apply_premature_death_derivations(
+      data$Raw_SUBJ,
+      Raw_Death = data$Raw_Death,
+      Raw_AE = data$Raw_AE,
+      Raw_STUDCOMP = data$Raw_STUDCOMP,
+      endDate = end_date
+    ))
     data$Raw_SUBJ <- restore_overrides(
       apply_disposition_derivations(data, endDate = end_date)
     )

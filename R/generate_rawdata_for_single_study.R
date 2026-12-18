@@ -412,7 +412,8 @@ generate_snapshots_from_combined_specs <- function(
       data$Raw_STUDCOMP <- apply_ipns_studcomp(
         data$Raw_STUDCOMP,
         data$Raw_SUBJ,
-        endDate = end_dates[[snapshot_idx]]
+        endDate = end_dates[[snapshot_idx]],
+        allow_death = !isTRUE(death_rate == 0)
       )
     }
     if (!("gilda_STUDY" %in% mappings)) {
@@ -434,6 +435,12 @@ generate_snapshots_from_combined_specs <- function(
         ungroup()
     }
     if (!is.null(data$Raw_Death)) {
+      aligned <- .reconcile_death_records(
+        data$Raw_Death, data$Raw_STUDCOMP, data$Raw_SUBJ,
+        n_previous = NROW(previous_data$Raw_Death)
+      )
+      data$Raw_Death <- aligned$death
+      data$Raw_STUDCOMP <- aligned$studcomp
       data$Raw_Death <- apply_death_timing(
         data$Raw_Death,
         data$Raw_SUBJ,
@@ -448,7 +455,12 @@ generate_snapshots_from_combined_specs <- function(
         data$Raw_SUBJ,
         data$Raw_STUDCOMP,
         endDate = end_dates[[snapshot_idx]],
-        n_previous = NROW(previous_data$Raw_Consents)
+        n_previous = NROW(.consent_withdrawal_rows(previous_data$Raw_Consents))
+      )
+      data$Raw_Consents <- apply_main_study_consents(
+        data$Raw_Consents,
+        data$Raw_SUBJ,
+        endDate = end_dates[[snapshot_idx]]
       )
     }
     if (all(c("Raw_AE", "Raw_Death") %in% names(data))) {

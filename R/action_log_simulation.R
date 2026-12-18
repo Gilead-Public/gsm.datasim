@@ -893,7 +893,8 @@ simulate_action_log <- function(
 #'
 #' Assigns reproducible Open, Closed, No Action and Awaiting Triage states to
 #' actual flagged site/KRI snapshots. Previously flagged, currently green
-#' findings receive Closed states. Snapshot dates remain proxies: no verified
+#' findings receive Closed states, with the first subsequent green snapshot as
+#' the resolution-date proxy. Snapshot dates remain proxies: no verified
 #' decision dates or coverage are manufactured. Row order does not affect output.
 #'
 #' @param df_results Reporting results with StudyID, Date SnapshotDate,
@@ -935,8 +936,21 @@ simulate_action_log_reviews <- function(
   flagged$State <- latest$State[match(pair_key(flagged), pair_key(latest))]
   flagged <- flagged[order(flagged$SnapshotDate, flagged$GroupLevel, flagged$GroupID, flagged$MetricID), , drop = FALSE]
   counts <- ifelse(flagged$State == "Closed Action", 2L, ifelse(flagged$State == "Open Action", 1L, 0L))
-  simulate_action_log(flagged, seed = 134, extraction_date = extraction_date,
+  action_log <- simulate_action_log(flagged, seed = 134, extraction_date = extraction_date,
     work_item_id_start = work_item_id_start, actions_per_signal = counts)
+  green <- results[!is.na(results$Flag) & results$Flag == 0, , drop = FALSE]
+  for (i in seq_len(nrow(action_log))) {
+    if (action_log$State[[i]] != "Closed Action") next
+    dates <- green$SnapshotDate[
+      pair_key(green) == pair_key(action_log[i, , drop = FALSE]) &
+        green$SnapshotDate > action_log$SnapshotDate[[i]]
+    ]
+    if (length(dates)) {
+      action_log$ResolvedDate[[i]] <- min(dates)
+      action_log$ActionResolvedDate[[i]] <- min(dates)
+    }
+  }
+  action_log
 }
 
 #' Simulate deterministic Action Log lookback scenarios

@@ -198,6 +198,29 @@ death_days <- function(death, subj) {
   as.integer(death$death_dt - enrl) + 1L
 }
 
+test_that("completion deaths use available death slots without increasing the target", {
+  d <- make_death_timing_data()
+  studcomp <- data.frame(
+    subjid = c("S0001", "S0002", "S0003", "S0004", "S0005", "S0006", "S0007"),
+    compyn = "N",
+    compreas = "Death"
+  )
+  reconciled <- .reconcile_death_records(d$death, studcomp, d$subj, n_previous = 1L)
+  expect_equal(nrow(reconciled$death), nrow(d$death))
+  expect_identical(reconciled$death[1, ], d$death[1, ])
+  required <- reconciled$studcomp$subjid[reconciled$studcomp$compreas == "Death"]
+  expect_true(all(required %in% reconciled$death$subjid))
+  expect_equal(sum(reconciled$studcomp$compreas == "Physician Decision"), 1L)
+
+  timed <- apply_death_timing(
+    reconciled$death, d$subj, d$end, n_previous = 1L,
+    studcomp = reconciled$studcomp
+  )
+  expect_equal(nrow(timed), nrow(d$death))
+  expect_true(all(required %in% timed$subjid))
+  expect_false(anyDuplicated(timed$subjid) > 0L)
+})
+
 test_that("apply_death_timing dates new deaths 1-30 days after enrollment and moves every third into 31-90 days (#617)", {
   d <- make_death_timing_data()
 
@@ -376,6 +399,39 @@ test_that("death_rate = 0 leaves no unbacked Death completion reasons (#617)", {
   for (snapshot in snapshots) {
     expect_equal(NROW(snapshot$Raw_Death), 0)
     expect_false(any(snapshot$Raw_STUDCOMP$compreas %in% "Death"))
+  }
+  set.seed(1234)
+  legacy <- suppressWarnings(generate_rawdata_for_single_study(
+    SnapshotCount = 2,
+    SnapshotWidth = "months",
+    ParticipantCount = 300,
+    SiteCount = 6,
+    StudyID = "TEST",
+    workflow_path = "workflow/1_mappings",
+    mappings = mappings,
+    package = "gsm.mapping",
+    death_rate = 0
+  ))
+  for (snapshot in legacy) {
+    expect_equal(NROW(snapshot$Raw_Death), 0)
+    expect_false(any(snapshot$Raw_STUDCOMP$compreas %in% "Death"))
+  }
+})
+
+test_that("study completion death reasons fit within the configured death target", {
+  test_at_log_threshold()
+  skip_if_not_installed("gsm.mapping")
+  mappings <- c("SUBJ", "ENROLL", "STUDY", "SITE", "STUDCOMP", "Death")
+  set.seed(1234)
+  snapshots <- suppressWarnings(generate_study_snapshots(
+    "TEST", 300, 6, 2, "1 month", mappings
+  ))
+  for (snapshot in snapshots) {
+    expect_equal(nrow(snapshot$Raw_Death), .death_count(nrow(snapshot$Raw_SUBJ)))
+    reasons <- snapshot$Raw_STUDCOMP
+    reasons <- reasons$subjid[reasons$compyn %in% "N" & reasons$compreas %in% "Death"]
+    enrolled <- snapshot$Raw_SUBJ$subjid[snapshot$Raw_SUBJ$enrollyn %in% "Y"]
+    expect_true(all(intersect(reasons, enrolled) %in% snapshot$Raw_Death$subjid))
   }
 })
 

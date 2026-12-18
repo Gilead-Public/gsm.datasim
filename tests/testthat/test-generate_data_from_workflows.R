@@ -306,7 +306,89 @@ test_that("a full death rate can be generated across snapshots", {
   )
   for (snapshot in snapshots) {
     expect_equal(nrow(snapshot$Raw_Death), nrow(snapshot$Raw_SUBJ))
+    expect_setequal(snapshot$Raw_Death$subjid, snapshot$Raw_SUBJ$subjid)
+    expect_false(anyDuplicated(snapshot$Raw_Death$subjid) > 0L)
   }
+})
+
+test_that("workflow snapshots reconcile IE failures and premature death fields", {
+  test_at_log_threshold()
+  domains <- list(
+    Raw_SUBJ = data.frame(
+      subjid = c("S0007", "S0008"), enrollyn = c("N", "Y"),
+      enrolldt = as.Date(c(NA, "2025-01-01"))
+    ),
+    Raw_ENROLL = data.frame(subjid = "S0007", enrollyn = "N"),
+    Raw_IE = data.frame(subjid = character(), ietestcd = character(), ieorres = character()),
+    Raw_Death = data.frame(subjid = "S0008", death_dt = as.Date("2025-01-15"))
+  )
+  local_mocked_bindings(
+    .registry_prerequisites_met = function(...) TRUE,
+    generate_domain_from_registry = function(data_type, ...) domains[[data_type]]
+  )
+  result <- .generate_single_snapshot(
+    combined_specs = lapply(domains, function(x) list()),
+    domain_n = lapply(domains, nrow),
+    registry = list(),
+    start_date = as.Date("2025-01-01"),
+    end_date = as.Date("2025-01-31"),
+    snapshot_idx = 1L,
+    snapshot_count = 1L,
+    snapshot_width = "months",
+    study_id = "TEST",
+    previous_data = list()
+  )
+  expect_true("S0007" %in% result$Raw_IE$subjid)
+  # Death timing re-dates S0008's death 9 days after enrollment.
+  expect_equal(result$Raw_SUBJ$drv_days_lapsed_enrl_death[2], 9L)
+  expect_equal(result$Raw_SUBJ$drv_premature_death_status[2], "Premature Death (1-30 days)")
+})
+
+test_that("workflow snapshots time deaths from enrollment unless overridden", {
+  test_at_log_threshold()
+  domains <- list(
+    Raw_SUBJ = data.frame(
+      subjid = c("S0001", "S0002"), enrollyn = c("Y", "Y"),
+      enrolldt = as.Date(c("2025-01-20", "2025-01-01"))
+    ),
+    Raw_Death = data.frame(
+      subjid = c("S0001", "S0002"),
+      death_dt = as.Date(c("2025-01-05", "2025-01-10"))
+    )
+  )
+  local_mocked_bindings(
+    .registry_prerequisites_met = function(...) TRUE,
+    generate_domain_from_registry = function(data_type, ...) domains[[data_type]]
+  )
+  run <- function(previous_data = list(), column_overrides = NULL) {
+    .generate_single_snapshot(
+      combined_specs = lapply(domains, function(x) list()),
+      domain_n = lapply(domains, nrow),
+      registry = list(),
+      start_date = as.Date("2025-01-01"),
+      end_date = as.Date("2025-03-31"),
+      snapshot_idx = 1L,
+      snapshot_count = 1L,
+      snapshot_width = "months",
+      study_id = "TEST",
+      previous_data = previous_data,
+      column_overrides = column_overrides
+    )
+  }
+
+  # The independently drawn S0001 death precedes enrollment until re-timed.
+  result <- run()
+  lapsed <- result$Raw_SUBJ$drv_days_lapsed_enrl_death
+  expect_true(all(lapsed >= 1L))
+  expect_false(anyNA(result$Raw_SUBJ$drv_premature_death_status))
+
+  # Rows carried over from an earlier snapshot keep their dates.
+  kept <- run(previous_data = list(Raw_Death = domains$Raw_Death))
+  expect_equal(kept$Raw_Death, domains$Raw_Death)
+
+  # An explicit death date override is not re-timed.
+  overridden <- run(column_overrides = list(Raw_Death = list(death_dt = as.Date("2025-01-05"))))
+  expect_equal(overridden$Raw_Death$death_dt, rep(as.Date("2025-01-05"), 2))
 })
 
 test_that("generate_data_from_workflows respects desired_domains filter (#106)", {

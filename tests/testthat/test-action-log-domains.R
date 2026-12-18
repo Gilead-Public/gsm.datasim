@@ -57,6 +57,27 @@ test_that("review scenarios preserve day-90 and day-91 proxy boundaries (#134)",
   expect_true(all(is.na(dismissed$ActionID)))
 })
 
+test_that("review scenarios date closures at the first green snapshot", {
+  results <- data.frame(
+    StudyID = "SYNTHETIC-STUDY",
+    SnapshotDate = as.Date(c("2025-01-01", "2025-02-01", "2025-03-01", "2025-04-01")),
+    GroupLevel = "Site",
+    GroupID = "0001",
+    MetricID = "Analysis_kri0001",
+    Flag = c(1, 1, 0, 0)
+  )
+  february <- simulate_action_log_reviews(results, extraction_date = as.Date("2025-02-01"))
+  march <- simulate_action_log_reviews(results, extraction_date = as.Date("2025-03-01"))
+  april <- simulate_action_log_reviews(results, extraction_date = as.Date("2025-04-01"))
+
+  expect_true(all(february$State == "Open Action"))
+  expect_true(all(march$State == "Closed Action"))
+  expect_true(all(march$ResolvedDate == as.Date("2025-03-01")))
+  expect_true(all(march$ActionResolvedDate == as.Date("2025-03-01")))
+  expect_true(all(april$ResolvedDate == as.Date("2025-03-01")))
+  expect_true(all(april$ActionResolvedDate == as.Date("2025-03-01")))
+})
+
 test_that("simulate_action_log_domains projects PR 121 source-neutral domains (#134)", {
   simulated <- simulate_action_log_domains(
     make_domain_results(),

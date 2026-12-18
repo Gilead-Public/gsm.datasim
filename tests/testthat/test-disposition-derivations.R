@@ -76,6 +76,7 @@ test_that("SAE exposure period is subject-level and follows consent/disposition 
   data$Raw_AE$aeser <- c("Y", "N")
   data$Raw_AE$aest_dt <- as.Date(c("2026-02-01", "2026-02-15"))
   data$Raw_SUBJ$enrolldt <- as.Date("2026-01-01")
+  data$Raw_Consents <- NULL
 
   result <- apply_disposition_derivations(data, as.Date("2026-12-31"))
 
@@ -86,6 +87,23 @@ test_that("SAE exposure period is subject-level and follows consent/disposition 
   data$Raw_AE$aeser <- rep("N", nrow(data$Raw_AE))
   no_sae <- apply_disposition_derivations(data, as.Date("2026-12-31"))
   expect_true(all(is.na(no_sae$drv_sae_exposure_period)))
+})
+
+test_that("a delivered consent extract does not fall back for missing consent dates", {
+  data <- disposition_source_fixture()
+  data$Raw_AE$aeser <- c("Y", "Y")
+  data$Raw_Consents <- data.frame(
+    subjid = c("P-11", "P-12"),
+    constype = c("CONSENT", "CONSENT"),
+    conscat = c("MAIN STUDY CONSENT", "OPTIONAL CONSENT"),
+    cons_dt = as.Date(c("2026-01-10", "2026-01-10"))
+  )
+
+  result <- apply_disposition_derivations(data, as.Date("2026-12-31"))
+  expect_equal(result$drv_sae_exposure_period[11], 32L)
+  expect_true(is.na(result$drv_sae_exposure_period[12]))
+  data$Raw_Consents$cons_dt[1] <- as.Date(NA)
+  expect_true(is.na(apply_disposition_derivations(data, as.Date("2026-12-31"))$drv_sae_exposure_period[11]))
 })
 
 test_that("disposition advances on later snapshots without new participants (#169)", {

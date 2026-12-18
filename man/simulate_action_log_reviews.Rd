@@ -24,6 +24,7 @@ A canonical ActionLog data frame.
 \description{
 Assigns reproducible Open, Closed, No Action and Awaiting Triage states to
 actual flagged site/KRI snapshots. Previously flagged, currently green
-findings receive Closed states. Snapshot dates remain proxies: no verified
+findings receive Closed states, with the first subsequent green snapshot as
+the resolution-date proxy. Snapshot dates remain proxies: no verified
 decision dates or coverage are manufactured. Row order does not affect output.
 }

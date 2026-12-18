@@ -206,9 +206,9 @@ test_that("build_testdata_bundle() applies post-processing, combining, sorting, 
 test_that(".simulate_bundle_snapshots() passes config through, seeds, and restores the RNG (#151)", {
   skip_if_not_installed("withr")
   seen <- NULL
-  local_mocked_bindings(create_longitudinal_study = function(...) {
+  local_mocked_bindings(.generate_study_snapshots_at_dates = function(...) {
     seen <<- list(args = list(...), draw = stats::runif(1))
-    list(raw_data = list(a = fake_raw_snapshot(1), b = fake_raw_snapshot(2)))
+    list(a = fake_raw_snapshot(1), b = fake_raw_snapshot(2))
   })
   cfg <- small_bundle_config()
   withr::local_seed(99)
@@ -220,15 +220,12 @@ test_that(".simulate_bundle_snapshots() passes config through, seeds, and restor
   fields <- c(
     "study_id",
     "participants",
-    "sites",
-    "snapshots",
-    "interval"
+    "sites"
   )
   expect_equal(seen$args[fields], cfg[fields])
-  # raw_domains are simulated alongside domains but never mapped.
-  expect_equal(seen$args$domains, c(cfg$domains, cfg$raw_domains))
-  expect_false(seen$args$run_analytics)
-  expect_false(seen$args$run_reporting)
+  expect_equal(seen$args$start_dates + 28, cfg$snapshot_dates)
+  expect_equal(seen$args$snapshot_width, parse_interval_to_snapshot_width(cfg$interval))
+  expect_equal(seen$args$mappings, ensure_core_mappings(c(cfg$domains, cfg$raw_domains)))
   expect_null(names(snaps))
   expect_true(all(vapply(
     snaps,
@@ -872,13 +869,33 @@ test_that("ancestors of tempdir() are rejected as output_dir (#151)", {
 test_that("bundle simulation ignores the caller's RNG kind (#151)", {
   skip_if_not_installed("withr")
   seen <- NULL
-  local_mocked_bindings(create_longitudinal_study = function(...) {
+  local_mocked_bindings(.generate_study_snapshots_at_dates = function(...) {
     seen <<- RNGkind()
-    list(raw_data = list())
+    list()
   })
   withr::local_rng_version("3.5.0")
   .simulate_bundle_snapshots(small_bundle_config())
   expect_equal(seen, c("Mersenne-Twister", "Inversion", "Rejection"))
+})
+
+test_that("bundle workload dates match configured reporting snapshots", {
+  test_at_log_threshold()
+  skip_if_not_installed("withr")
+  skip_if_not_installed("gsm.mapping")
+  cfg <- small_bundle_config()
+  cfg$participants <- 50
+  cfg$sites <- 10
+  cfg$domains <- "SDRWORKLOAD"
+  cfg$raw_domains <- character()
+  snapshots <- .simulate_bundle_snapshots(cfg)
+  for (i in seq_along(snapshots)) {
+    workload <- snapshots[[i]]$Raw_SDRWORKLOAD
+    expect_gt(nrow(workload), 0L)
+    expect_true(all(workload$as_of_date == cfg$snapshot_dates[[i]]))
+    upcoming <- workload$next_imv_start_date[workload$upcoming_imv_flag == "Yes"]
+    expect_true(all(upcoming >= cfg$snapshot_dates[[i]]))
+    expect_true(all(upcoming <= cfg$snapshot_dates[[i]] + 41L))
+  }
 })
 
 test_that(".write_csvs() writes LF line endings on every platform (#187)", {

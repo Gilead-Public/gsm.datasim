@@ -570,7 +570,13 @@ get_domain_registry <- function() {
         ceiling(counts$subject_count[snapshot_idx] / 75)
       },
       generate_fn = function(context) {
-        d <- .delta("Raw_Consents", context$previous_data, context$n)
+        previous_data <- context$previous_data
+        if (!is.null(previous_data$Raw_Consents)) {
+          previous_data$Raw_Consents <- .consent_withdrawal_rows(
+            previous_data$Raw_Consents
+          )
+        }
+        d <- .delta("Raw_Consents", previous_data, context$n)
         if (d$n <= 0) {
           return(d$dataset)
         }
@@ -632,7 +638,10 @@ get_domain_registry <- function() {
         args <- list(
           subjid = list(
             d$n,
-            external_subjid = context$data$Raw_SUBJ$subjid,
+            external_subjid = setdiff(
+              context$data$Raw_SUBJ$subjid,
+              d$dataset$subjid
+            ),
             replace = FALSE
           ),
           studyid = list(d$n, context$data$Raw_STUDY$protocol_number[[1]]),
