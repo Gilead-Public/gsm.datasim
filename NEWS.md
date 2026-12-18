@@ -1,4 +1,4 @@
-# gsm.datasim (development version)
+# gsm.datasim v2.3.0
 
 This minor release expands simulated data for site risk assessments and adds tools for exploring and extending the shared test data bundles.
 
