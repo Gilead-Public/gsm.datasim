@@ -70,8 +70,8 @@ jobs:
           fi
           # Already built (e.g. dispatched twice): nothing to do.
           if [ "$go" = "true" ] && [ -n "${sha:-}" ] &&
-            curl -fsSL "$INDEX?t=$(date +%s)" 2>/dev/null | PACKAGE="${repo#*/}" SHA="$sha" jq -e '
-              any(.builds[].packages[]; .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' > /dev/null; then
+            curl -fsSL "$INDEX?t=$(date +%s)" 2>/dev/null | PACKAGE="${repo#*/}" SHA="$sha" BRANCH="$BRANCH" jq -e '
+              any(.builds[] | select(.source == $ENV.BRANCH) | .packages[]; .package == $ENV.PACKAGE and .remote_sha == $ENV.SHA)' > /dev/null; then
             go=false
             echo "::notice::Skipping: index.json already records $TRIGGERED_BY."
             echo "Skipped: \`$TRIGGERED_BY\` is already in index.json." >> "$GITHUB_STEP_SUMMARY"
